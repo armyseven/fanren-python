@@ -1,13 +1,70 @@
 {% extends "base.html" %}
-{% block title %}练习 · {{ app_name }}{% endblock %}
-{% block status_lesson %}练习{% endblock %}
+{% block title %}刷题 · {{ app_name }}{% endblock %}
+{% block status_lesson %}刷题{% endblock %}
 
 {% block sidebar %}
-<div class="sidebar-head"><span class="muted">错题本会自动收集做错的题</span></div>
+<div class="sidebar-head"><span class="muted">按科目刷题 · 错题自动收集</span></div>
+<nav class="tree">
+  <ul class="tree-list">
+    {% for s in subjects_list %}
+    <li>
+      <a class="tree-lesson {% if s.key == current_subject %}is-current{% endif %}"
+         href="/practice?subject={{ s.key }}">
+        <span class="tree-dot" aria-hidden="true"></span>
+        <span class="tree-lesson-title">{{ s.icon }} {{ s.name }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</nav>
 {% endblock %}
 
 {% block content %}
-<h1 class="lesson-title">练习</h1>
+<h1 class="lesson-title">刷题</h1>
+<p class="lesson-meta">五门科目 · 顺序学习与随机刷题</p>
+
+<section class="block">
+  <h2 class="section-title">选择科目</h2>
+  <div class="subject-grid">
+    {% for s in subjects_list %}
+    <a class="subject-card {% if s.key == current_subject %}is-current{% endif %}"
+       href="/practice?subject={{ s.key }}">
+      <span class="subject-icon" aria-hidden="true">{{ s.icon }}</span>
+      <span class="subject-name">{{ s.name }}</span>
+      <span class="subject-count">{{ s.total }} 题</span>
+      <span class="subject-sub">{{ s.subtitle }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if bank_stats %}
+<section class="block">
+  <h2 class="section-title">{{ current_subject_name }} · 按章刷</h2>
+  <p class="prose dim">按章节顺序推进，每章抽取 5 道。</p>
+  <div class="chip-row">
+    {% for s in bank_stats.stages %}
+    <a class="chip" href="/drill?subject={{ current_subject }}&stage={{ s.stage }}">
+      {{ s.title or ('第 ' ~ s.stage ~ ' 章') }} · {{ s.size }}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="section-title">随机刷题</h2>
+  <p class="prose dim">不限章节，从本科目全部题目里随机抽 5 道。</p>
+  <div class="row-actions">
+    <a class="btn btn-primary"
+       href="/drill?subject={{ current_subject }}&stage={{ bank_stats.stages[0].stage }}&random=1">
+      随机 5 道
+    </a>
+    <a class="btn btn-ghost" href="/drill?subject={{ current_subject }}&stage={{ bank_stats.stages[0].stage }}&n=10">
+      一次 10 道
+    </a>
+  </div>
+</section>
+{% endif %}
 
 <section class="block">
   <h2 class="section-title">错题本</h2>
@@ -16,7 +73,7 @@
     {% for item in wrong %}
     <li class="wrong-item {% if item.solved %}is-solved{% endif %}">
       <div class="wrong-main">
-        <a class="wrong-prompt" href="/learn/{{ item.lesson_id }}">{{ item.prompt }}</a>
+        <a class="wrong-prompt" href="/practice">{{ item.prompt }}</a>
         <p class="wrong-answer muted">你的答案：{{ item.your_answer }}</p>
       </div>
       <span class="tag {% if item.solved %}tag-ok{% else %}tag-err{% endif %}">
@@ -25,31 +82,17 @@
     </li>
     {% endfor %}
   </ul>
-  {% else %}
+{% else %}
   <div class="empty">
-    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
-      <rect x="10" y="12" width="44" height="40" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
-      <line x1="20" y1="24" x2="44" y2="24" stroke="currentColor" stroke-width="1.5"></line>
-      <line x1="20" y1="32" x2="38" y2="32" stroke="currentColor" stroke-width="1.5"></line>
-      <line x1="20" y1="40" x2="34" y2="40" stroke="currentColor" stroke-width="1.5"></line>
-    </svg>
-    <p>还没有错题，去做几道练习试试。</p>
-    <a class="btn btn-primary" href="/learn/L1-01">去第一课</a>
+    <p>还没有错题，去刷几道试试。</p>
+    <a class="btn btn-primary" href="/drill?subject={{ current_subject }}&stage=1">开始刷题</a>
   </div>
-  {% endif %}
-</section>
-
-<section class="block">
-  <h2 class="section-title">按阶段刷题</h2>
-  <div class="chip-row">
-    {% for stage in stages %}
-    <a class="chip" href="/learn/{{ stage.lessons[0].id if stage.lessons else 'L1-01' }}">L{{ stage.stage }} {{ stage.title }}</a>
-    {% endfor %}
-  </div>
+{% endif %}
 </section>
 {% endblock %}
 
 {% block panel %}
 <div class="panel-head"><span>说明</span></div>
+<p class="prose dim">Python 题库按题号确定性生成（64000 道）；Linux / Docker / K8s / 驾照为精选概念题。</p>
 <p class="prose dim">做错的题会进错题本，重做正确后标记「已攻克」。</p>
 {% endblock %}

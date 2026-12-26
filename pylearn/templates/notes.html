@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}笔记 · {{ app_name }}{% endblock %}
+{% block status_lesson %}笔记{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-head"><span class="muted">Markdown 笔记 · 支持图片与附件</span></div>
+<nav class="tree">
+  <ul class="tree-list">
+    {% if tags %}
+    <li class="tree-section-title">标签</li>
+    {% for t in tags %}
+    <li>
+      <a class="tree-lesson" href="/notes?tag={{ t }}">
+        <span class="tree-dot" aria-hidden="true"></span>
+        <span class="tree-lesson-title"># {{ t }}</span>
+      </a>
+    </li>
+    {% endfor %}
+    {% endif %}
+  </ul>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="lesson-title">笔记</h1>
+    <p class="lesson-meta">共 {{ notes|length }} 条 · Markdown 格式</p>
+  </div>
+  <div class="row-actions">
+    <button class="btn btn-primary" data-action="note-new">新建笔记</button>
+    <button class="btn btn-ghost" data-action="note-import">导入</button>
+  </div>
+</div>
+
+<section class="block">
+  <div class="chip-row">
+    <a class="chip is-active" href="/notes">全部</a>
+    {% for t in tags %}
+    <a class="chip" href="/notes?tag={{ t }}"># {{ t }}</a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if notes %}
+<section class="block">
+  <ul class="note-list">
+    {% for n in notes %}
+    <li class="note-item">
+      <a class="note-link" href="/notes/{{ n.id }}">
+        <span class="note-title">{{ n.title }}</span>
+        <span class="note-meta muted">{{ n.updated_at }} · {{ n.body|length }} 字</span>
+      </a>
+      {% if n.tag_list %}
+      <div class="note-tags">
+        {% for t in n.tag_list %}<span class="tag">{{ t }}</span>{% endfor %}
+      </div>
+      {% endif %}
+      <p class="note-excerpt muted">{{ n.body[:120] | replace("\n", " ") }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<div class="empty">
+  <p>还没有笔记。点右上角「新建笔记」开始写。</p>
+</div>
+{% endif %}
+
+<!-- 导入对话框 -->
+<div class="modal" id="import-modal" hidden>
+  <div class="modal-box">
+    <h2 class="modal-title">导入笔记</h2>
+    <p class="prose dim">支持 Markdown（.md）和本应用导出的压缩包（.zip）。</p>
+    <input type="file" id="import-file" accept=".md,.markdown,.zip,text/markdown,application/zip">
+    <div class="row-actions">
+      <button class="btn btn-primary" data-action="import-confirm">导入</button>
+      <button class="btn btn-ghost" data-action="modal-close">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新建对话框 -->
+<div class="modal" id="new-modal" hidden>
+  <div class="modal-box">
+    <h2 class="modal-title">新建笔记</h2>
+    <input class="input" type="text" id="new-title" placeholder="标题">
+    <input class="input" type="text" id="new-tags" placeholder="标签，用逗号分隔">
+    <div class="row-actions">
+      <button class="btn btn-primary" data-action="new-confirm">创建</button>
+      <button class="btn btn-ghost" data-action="modal-close">取消</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block panel %}
+<div class="panel-head"><span>说明</span></div>
+<p class="prose dim">笔记存本地 SQLite，附件存 App 私有目录，不联网也能用。</p>
+<p class="prose dim">导出支持 Markdown、HTML、PDF、ZIP（含附件）。导入支持 Markdown 和 ZIP。</p>
+{% endblock %}

@@ -11,6 +11,15 @@ from pylearn.templating import render
 STATIC_CACHE_BUST = __import__("time").time().__int__()
 
 
+def subjects_list() -> list[dict]:
+    """科目清单。单独包一层：模板里要用，但不想让 pages 顶层 import 整个题库
+    （题库会读 JSON 数据文件，首屏不该为它付这笔开销）。"""
+    from pylearn.bank import subjects
+
+    return subjects.subjects()
+
+
+
 def _base(**extra) -> dict:
     stages = loader.load_all()
     ctx = {
@@ -21,6 +30,11 @@ def _base(**extra) -> dict:
         "python_version": config.python_version(),
         "interpreter": config.interpreter_path(),
         "app_name": config.APP_NAME,
+        "author": config.AUTHOR,
+        "author_email": config.AUTHOR_EMAIL,
+        "author_github": config.AUTHOR_GITHUB,
+        "column_name": config.COLUMN_NAME,
+        "column_subtitle": config.COLUMN_SUBTITLE,
         "static_v": STATIC_CACHE_BUST,
         "active": "",
     }
@@ -43,7 +57,8 @@ def index(handler) -> None:
         if last:
             break
     handler.send_html(render("index.html", **_base(
-        active="courses", done=done, total=total, last_lesson=last)))
+        active="courses", done=done, total=total, last_lesson=last,
+        subjects_list=subjects_list())))
 
 
 def lesson(handler, lesson_id: str) -> None:
@@ -59,12 +74,163 @@ def lesson(handler, lesson_id: str) -> None:
 
 
 def practice(handler) -> None:
+    from pylearn.bank import subjects
+
+    key = _subject_arg(handler)
+    try:
+        mod = subjects.bank_of(key)
+        stats = mod.stats()
+    except Exception:  # noqa: BLE001 —— 某科数据坏了不该让整页 500
+        stats = None
     handler.send_html(render("practice.html", **_base(
-        active="practice", wrong=progress.list_wrong())))
+        active="practice", wrong=progress.list_wrong(),
+        bank_total=sum(s["total"] for s in subjects.subjects()),
+        bank_stats=stats,
+        subjects_list=subjects.subjects(),
+        current_subject=key,
+        current_subject_name=subjects.get_subject(key).name)))
+
+
+def drill(handler) -> None:
+    """题库刷题页。首屏服务端渲染（题目由 bank 现场生成，不依赖 JS 拉取）。
+
+    `seed` 决定这一页出哪 5 道题。不传就用时间戳，所以每次点「再来五道」都是新的。
+    `random=1` 时忽略章节，从本科目全库抽题（随机刷题模式）。
+    """
+    import time
+
+    from pylearn.bank import subjects
+
+    key = _subject_arg(handler)
+    try:
+        stage = int((handler.query.get("stage") or ["1"])[0])
+    except ValueError:
+        stage = 1
+    topic = (handler.query.get("topic") or [""])[0] or None
+    seed = (handler.query.get("seed") or [""])[0] or str(int(time.time()))
+    try:
+        n = max(1, min(20, int((handler.query.get("n") or ["5"])[0])))
+    except ValueError:
+        n = 5
+    random_mode = (handler.query.get("random") or [""])[0] == "1"
+
+    mod = subjects.bank_of(key)
+    stages = mod.stats()["stages"]
+    stage = max(stages[0]["stage"], min(stages[-1]["stage"], stage))
+
+    # qid 直达：从搜索页/错题本点进来时只想要那一道题
+    qid = (handler.query.get("qid") or [""])[0].strip()
+    if qid:
+        try:
+            qkey, qinner = subjects.split_qid(qid)
+            item = subjects.bank_of(qkey).get(qinner)
+            # 顺带把科目和章节切到题所在的位置，侧栏高亮才对
+            key = qkey
+            mod = subjects.bank_of(key)
+            stage = item["stage"]
+            stages = mod.stats()["stages"]
+            items = [item]
+            handler.send_html(render("drill.html", **_base(
+                active="practice", drill_items=items, drill_stage=stage,
+                drill_topic=None, drill_topics=mod.topics(stage),
+                drill_size=mod.stage_size(stage), bank_total=mod.total(),
+                drill_stats=mod.stats(), seed_value=seed,
+                drill_subject=key,
+                drill_subject_name=subjects.get_subject(key).name,
+                drill_n=1, drill_random=False,
+                subjects_list=subjects.subjects(),
+                drill_stage_title=(mod.stage_title(stage)
+                                   if hasattr(mod, "stage_title") else ""))))
+            return
+        except Exception:  # noqa: BLE001 —— qid 不合法就退回普通抽题
+            pass
+
+    try:
+        if random_mode:
+            # 随机模式：在所有章节里各抽一部分，拼成 n 道
+            picked: list[dict] = []
+            for st in stages:
+                if len(picked) >= n:
+                    break
+                try:
+                    picked.extend(mod.sample(st["stage"], 1, seed=f"{seed}-{st['stage']}"))
+                except Exception:  # noqa: BLE001 —— 空章节跳过
+                    continue
+            items = picked[:n]
+        else:
+            items = mod.sample(stage, n, topic=topic, seed=seed)
+    except Exception:  # noqa: BLE001
+        items = []
+
+    handler.send_html(render("drill.html", **_base(
+        active="practice", drill_items=items, drill_stage=stage,
+        drill_topic=topic, drill_topics=mod.topics(stage),
+        drill_size=mod.stage_size(stage), bank_total=mod.total(),
+        drill_stats=mod.stats(), seed_value=seed,
+        drill_subject=key, drill_subject_name=subjects.get_subject(key).name,
+        drill_n=n, drill_random=random_mode,
+        subjects_list=subjects.subjects(),
+        drill_stage_title=mod.stage_title(stage) if hasattr(mod, "stage_title") else "")))
+
+
+def _subject_arg(handler) -> str:
+    from pylearn.bank import subjects
+
+    raw = (handler.query.get("subject") or [""])[0]
+    return raw if raw in subjects.SUBJECTS else subjects.DEFAULT_SUBJECT
+
 
 
 def console(handler) -> None:
     handler.send_html(render("console.html", **_base(active="console")))
+
+
+def search_page(handler) -> None:
+    """搜索页。SSR 首屏 —— 搜索结果直接渲染进 HTML，不依赖 JS 拉取。"""
+    from pylearn.bank import search as bank_search
+
+    q = (handler.query.get("q") or [""])[0].strip()
+    subject = (handler.query.get("subject") or [""])[0] or None
+    if subject and subject not in subjects.SUBJECTS:
+        subject = None
+
+    hits: list[dict] = []
+    total = 0
+    if q:
+        try:
+            result = bank_search.search(q, subject=subject)
+            hits = result["hits"]
+            total = result["total"]
+        except Exception:  # noqa: BLE001
+            hits, total = [], 0
+
+    handler.send_html(render("search.html", **_base(
+        active="search", search_query=q, search_hits=hits, search_total=total,
+        search_subject=subject or "", subjects_list=subjects_list())))
+
+
+
+def notes(handler) -> None:
+    """笔记列表页。"""
+    from pylearn.engine import notes as notes_mod
+
+    handler.send_html(render("notes.html", **_base(
+        active="notes", notes=notes_mod.list_all(), tags=notes_mod.all_tags())))
+
+
+def note_detail(handler, note_id: str) -> None:
+    """单条笔记的编辑页。"""
+    from pylearn.engine import notes as notes_mod
+
+    note = notes_mod.get(note_id)
+    if note is None:
+        handler.send_json({"ok": False, "error": "笔记不存在"}, 404)
+        return
+    note["attachments"] = notes_mod.list_attachments(note_id)
+    handler.send_html(render("note_edit.html", **_base(
+        active="notes", note=note, tags=notes_mod.all_tags(),
+        preview=notes_mod.md_to_html(note["body"]))))
+
 
 
 def me(handler) -> None:
@@ -113,4 +279,10 @@ def static_file(handler, rel: str) -> None:
 
 
 def favicon(handler) -> None:
-    handler._send(204, b"", "image/x-icon")
+    """返回 App 图标（浏览器标签页用）。"""
+    src = config.project_root() / "icon.ico"
+    if not src.is_file():
+        handler._send(204, b"", "image/x-icon")
+        return
+    handler._send(200, src.read_bytes(), "image/x-icon",
+                  {"Cache-Control": "public, max-age=86400"})

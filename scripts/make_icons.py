@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""从 assets/icon.svg 生成 Briefcase 要求的全部 App 图标尺寸。
+"""从几何参数生成 Briefcase 要求的全部 App 图标尺寸。
 
 为什么不用 rsvg-convert：构建机上不一定装 librsvg，而 Briefcase 只认 PNG。
-这里用纯 Python 光栅化：先按 SVG 里的图形参数直接绘制（几何简单，全是圆角
-矩形 + 圆 + 一条横条），再用 Pillow 缩放。
+这里用纯 Python 光栅化：所有形状（圆角矩形 / 多边形）坐标写死，再用 Pillow
+缩放。不使用任何字体 —— 否则图标会随构建机的字体而变。
+
+设计：深色底板 + 白色 P + Python 黄 y。
+  近黑底（#0F1115，与 App 界面同色）保证小尺寸下边界稳定；
+  白色 P 与黄色 y 双色对比，48px 下仍能读出字母；
+  黄色取自 Python 品牌色 #FFD43B，唯一可识别的语义锚点。
 
 ⚠️ 禁止手改 android/ 下的任何文件 —— 图标重新生成后要重跑 `briefcase create`。
 
@@ -14,22 +19,17 @@
 from __future__ import annotations
 
 import argparse
-import subprocess
-import sys
+import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets" / "icon.svg"
 OUT_DIR = ROOT / "assets" / "icons"
 
-BG = (15, 17, 21)
-CARD = (27, 31, 39)
-BORDER = (38, 43, 53)
-ACCENT = (108, 140, 255)
-ACCENT_SOFT = (30, 37, 64)
-DOTS = [(248, 81, 73), (210, 153, 34), (63, 185, 80)]
+BG = (15, 17, 21)          # 与 app.css 的 --bg 同色
+WHITE = (255, 255, 255)
+PY_YELLOW = (255, 212, 59)  # Python 品牌黄
 
-#: Briefcase 需要的尺寸（Android：mdpi…xxxhdpi × square/round/adaptive 前景）
+#: Briefcase 需要的密度与像素
 ANDROID_SIZES = {
     "mdpi": 48,
     "hdpi": 72,
@@ -41,64 +41,103 @@ ANDROID_SIZES = {
 SCALE = 4  # 超采样倍数，抗锯齿
 
 
+def _thick_line(draw, p0, p1, width, fill) -> None:
+    """画一条两端平的粗线（旋转矩形），用于字母斜笔画。"""
+    (x0, y0), (x1, y1) = p0, p1
+    dx, dy = x1 - x0, y1 - y0
+    length = math.hypot(dx, dy) or 1.0
+    nx, ny = -dy / length * width / 2, dx / length * width / 2
+    draw.polygon(
+        [
+            (x0 + nx, y0 + ny),
+            (x1 + nx, y1 + ny),
+            (x1 - nx, y1 - ny),
+            (x0 - nx, y0 - ny),
+        ],
+        fill=fill,
+    )
+
+
+def _glyph_layers(total: int, span: int, origin: int = 0) -> tuple["object", "object"]:
+    """在 (origin,origin,origin+span) 区域画字母，返回 (白罩, 黄罩)。
+
+    `total` 始终是整张画布边长 —— paste 用的 mask 必须和画布同尺寸，
+    否则 Pillow 报 "images do not match"。
+    坐标系按 512 设计稿归一化：x 96..406，y 128..384。
+    """
+    from PIL import Image, ImageDraw
+
+    white = Image.new("L", (total, total), 0)
+    yellow = Image.new("L", (total, total), 0)
+    dw = ImageDraw.Draw(white)
+    dy = ImageDraw.Draw(yellow)
+
+    def sx(x: float) -> float:
+        return origin + x / 512 * span
+
+    def sy(y: float) -> float:
+        return origin + y / 512 * span
+
+    stroke = 46 / 512 * span
+
+    # ---- P：竖干 + 圆头碗 ----
+    # 整体偏左，给 y 留出足够负空间：48px 下字母间距必须 >= 3px 才不会粘连。
+    dw.rounded_rectangle(
+        [sx(80), sy(126), sx(126), sy(390)],
+        radius=stroke * 0.15,
+        fill=255,
+    )
+    dw.rounded_rectangle(
+        [sx(80), sy(126), sx(262), sy(278)],
+        radius=(sy(278) - sy(126)) / 2,
+        fill=255,
+    )
+    # 碗里挖空。内孔保持接近正圆（宽 92 / 高 70 单位），太大会把碗壁掏薄，
+    # 48px 下 P 会糊成实心块。
+    dw.rounded_rectangle(
+        [sx(126), sy(170), sx(218), sy(240)],
+        radius=(sy(240) - sy(170)) / 2,
+        fill=0,
+    )
+
+    # ---- y：两笔斜臂 + 竖干（几何式 y，无弯钩） ----
+    # 分叉夹角收大一点，尖端别太细，否则低分辨率下两臂会互相吃掉。
+    arm_l = (sx(300), sy(132))
+    arm_r = (sx(412), sy(132))
+    vertex = (sx(356), sy(244))
+    _thick_line(dy, arm_l, vertex, stroke, 255)
+    _thick_line(dy, arm_r, vertex, stroke, 255)
+    _thick_line(dy, vertex, (sx(356), sy(384)), stroke, 255)
+
+    return white, yellow
+
+
 def render(size: int, *, round_icon: bool = False, adaptive: bool = False) -> "object":
     """渲染一个尺寸。返回 PIL.Image。"""
     from PIL import Image, ImageDraw
 
     s = size * SCALE
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
 
     if adaptive:
-        # adaptive 前景图必须**透明底**：背景由 mipmap-anydpi-v26/ic_launcher.xml 的
-        # <background android:drawable="@color/colorSplashScreenBackground"> 提供。
-        # 这里若铺了深色底，图标会被系统裁成"白底 + 深色小窗"，很难看。
+        # adaptive 前景必须透明底：背景由 @color/colorSplashScreenBackground 提供。
+        # 内容缩到 66% 安全区，否则会被系统裁边。
         inner = int(s * 0.66)
         offset = (s - inner) // 2
-        _draw_mark(draw, offset, offset, inner)
-        return img.resize((size, size), Image.LANCZOS)
-
-    if round_icon:
-        draw.ellipse([0, 0, s - 1, s - 1], fill=BG + (255,))
+        white, yellow = _glyph_layers(s, inner, offset)
     else:
-        draw.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.22),
-                               fill=BG + (255,))
+        draw = ImageDraw.Draw(img)
+        if round_icon:
+            draw.ellipse([0, 0, s - 1, s - 1], fill=BG + (255,))
+        else:
+            draw.rounded_rectangle(
+                [0, 0, s - 1, s - 1], radius=int(s * 0.22), fill=BG + (255,)
+            )
+        white, yellow = _glyph_layers(s, s)
 
-    _draw_mark(draw, 0, 0, s)
+    img.paste(WHITE + (255,), (0, 0, s, s), white)
+    img.paste(PY_YELLOW + (255,), (0, 0, s, s), yellow)
     return img.resize((size, size), Image.LANCZOS)
-
-
-def _draw_mark(draw, ox: int, oy: int, span: int) -> None:
-    """画窗口 + 代码符号。坐标按 span 归一化。"""
-    def p(x: float, y: float) -> tuple[int, int]:
-        return int(ox + x * span), int(oy + y * span)
-
-    # 窗口卡片
-    draw.rounded_rectangle(
-        [*p(0.125, 0.1875), *p(0.875, 0.75)],
-        radius=int(span * 0.078),
-        fill=CARD + (255,),
-        outline=BORDER + (255,),
-        width=max(1, int(span * 0.016)),
-    )
-    # 三个圆点
-    for i, color in enumerate(DOTS):
-        cx = 0.219 + i * 0.086
-        r = span * 0.027
-        x, y = p(cx, 0.281)
-        draw.ellipse([x - r, y - r, x + r, y + r], fill=color + (255,))
-    # 底部进度条槽
-    draw.rounded_rectangle(
-        [*p(0.125, 0.672), *p(0.875, 0.75)],
-        radius=int(span * 0.039),
-        fill=ACCENT_SOFT + (255,),
-    )
-    # 进度条填充
-    draw.rounded_rectangle(
-        [*p(0.1875, 0.688), *p(0.547, 0.734)],
-        radius=int(span * 0.023),
-        fill=ACCENT + (255,),
-    )
 
 
 def main() -> int:
@@ -117,34 +156,19 @@ def main() -> int:
 
     written = 0
     for density, size in ANDROID_SIZES.items():
-        # square
-        img = render(size)
-        path = out / f"icon-{density}.png"
-        img.save(path)
-        written += 1
-        # round
-        img = render(size, round_icon=True)
-        path = out / f"icon-{density}-round.png"
-        img.save(path)
-        written += 1
-        # adaptive 前景（内容缩到 66% 安全区）
-        img = render(size, adaptive=True)
-        path = out / f"icon-{density}-foreground.png"
-        img.save(path)
-        written += 1
-        # adaptive 背景（纯色）
-        from PIL import Image as _Image
-
-        bg = _Image.new("RGBA", (size, size), BG + (255,))
-        bg.save(out / f"icon-{density}-background.png")
-        written += 1
+        render(size).save(out / f"icon-{density}.png")
+        render(size, round_icon=True).save(out / f"icon-{density}-round.png")
+        render(size, adaptive=True).save(out / f"icon-{density}-foreground.png")
+        Image.new("RGBA", (size, size), BG + (255,)).save(
+            out / f"icon-{density}-background.png"
+        )
+        written += 4
 
     # 一份 512 源图，方便以后换尺寸
     render(512).save(out / "icon-512.png")
+    render(48).save(out / "icon-48-preview.png")
 
     print(f"生成 {written} 个图标到 {out}")
-    print("下一步：把 assets/icons/ 下的 PNG 复制到 Briefcase 生成的")
-    print("        android/.../app/src/main/res/mipmap-*/ 对应目录，然后重跑 briefcase create")
     return 0
 
 

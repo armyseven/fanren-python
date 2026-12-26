@@ -1,0 +1,33 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    # 只在 x86_64 上跑：arm64 也能跑测试，但为了速度快选标准 runner
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖
+        run: uv sync --extra dev
+
+      - name: 运行测试
+        run: uv run pytest -q
+
+      - name: 题库抽查校验
+        run: uv run python scripts/check_bank.py
+
+      - name: 题库全量复验
+        if: github.event_name == 'schedule' || contains(github.event.head_commit.message, '[full]')
+        run: uv run python scripts/check_bank.py --full

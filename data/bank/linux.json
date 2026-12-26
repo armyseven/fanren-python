@@ -1,0 +1,2172 @@
+{
+ "subject": "linux",
+ "entries": [
+  {
+   "id": "pwd_cmd",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "在 Linux 中，查看当前所在目录绝对路径的命令是？",
+   "answer": "pwd",
+   "distractors": [
+    "ls",
+    "cd",
+    "where"
+   ],
+   "explain": "pwd = print working directory，输出当前工作目录的绝对路径。cd 是切换目录，ls 是列出内容。",
+   "type": "choice"
+  },
+  {
+   "id": "ls_long",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "`ls -l` 输出中，开头的 `drwxr-xr-x` 第一个字符 `d` 表示？",
+   "answer": "这是一个目录",
+   "distractors": [
+    "这是一个设备文件",
+    "这是一个符号链接",
+    "这是一个可执行文件"
+   ],
+   "explain": "第一个字符表示文件类型：d=目录，-=普通文件，l=符号链接，b/c=块/字符设备。",
+   "type": "choice"
+  },
+  {
+   "id": "ls_hidden",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "要列出包括隐藏文件在内的所有内容，应使用？",
+   "answer": "ls -a",
+   "distractors": [
+    "ls -h",
+    "ls -R",
+    "ls -1"
+   ],
+   "explain": "以 . 开头的文件是隐藏文件，-a (all) 显示全部，-l 是长格式。-A 会排除 . 和 ..。",
+   "type": "choice"
+  },
+  {
+   "id": "mkdir_p",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "一次创建多级目录 `/data/a/b/c`（父目录不存在）应使用？",
+   "answer": "mkdir -p /data/a/b/c",
+   "distractors": [
+    "mkdir /data/a/b/c",
+    "mkdir -r /data/a/b/c",
+    "mkdir -v /data/a/b/c"
+   ],
+   "explain": "-p 会在需要时自动创建父目录，不存在的中间层一并建好；不加 -p 时父目录不存在会报错。",
+   "type": "choice"
+  },
+  {
+   "id": "rm_r",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "递归删除目录及其内容，应使用？",
+   "answer": "rm -r",
+   "distractors": [
+    "rm -f",
+    "rmdir",
+    "rm -d"
+   ],
+   "explain": "rm -r 递归删除；rmdir 只能删空目录；rm -f 强制删文件但不会进目录。",
+   "type": "choice"
+  },
+  {
+   "id": "cp_r",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "复制整个目录（含子目录）应使用？",
+   "answer": "cp -r",
+   "distractors": [
+    "cp -f",
+    "cp -a",
+    "cp -v"
+   ],
+   "explain": "-r 递归复制。-a 是归档模式（保留权限、时间戳、符号链接），等价于 -dR --preserve=all。",
+   "type": "choice"
+  },
+  {
+   "id": "mv_rename",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "把 `a.txt` 改名为 `b.txt` 且在同一目录下，应使用？",
+   "answer": "mv a.txt b.txt",
+   "distractors": [
+    "cp a.txt b.txt",
+    "rename a.txt b.txt",
+    "ln a.txt b.txt"
+   ],
+   "explain": "同一文件系统内 mv 就是改名（不复制数据）；跨目录则是移动。",
+   "type": "choice"
+  },
+  {
+   "id": "find_name",
+   "stage": 1,
+   "topic": "文件查找",
+   "prompt": "按文件名查找 `/var/log` 下所有 .log 文件，正确的是？",
+   "answer": "find /var/log -name '*.log'",
+   "distractors": [
+    "find /var/log -type '*.log'",
+    "grep -r '*.log' /var/log",
+    "ls /var/log/*.log -r"
+   ],
+   "explain": "-name 按名字匹配（需引号防 shell 展开）；-type 是按类型（f/d/l）。",
+   "type": "choice"
+  },
+  {
+   "id": "find_size",
+   "stage": 1,
+   "topic": "文件查找",
+   "prompt": "查找 /data 下大于 100MB 的文件？",
+   "answer": "find /data -size +100M",
+   "distractors": [
+    "find /data -size 100M",
+    "find /data -size -100M",
+    "find /data -large 100M"
+   ],
+   "explain": "+100M 表示大于 100MB，-100M 表示小于；单位可用 k/M/G。",
+   "type": "choice"
+  },
+  {
+   "id": "find_exec",
+   "stage": 1,
+   "topic": "文件查找",
+   "prompt": "查找 /tmp 下所有 .tmp 文件并删除，正确的是？",
+   "answer": "find /tmp -name '*.tmp' -delete",
+   "distractors": [
+    "find /tmp -name '*.tmp' | rm",
+    "find /tmp -name '*.tmp' -rm",
+    "find /tmp -name '*.tmp' -exec rm"
+   ],
+   "explain": "-delete 是 find 内置动作；也可用 -exec rm {} \\;。注意 find 的 -delete 必须放在表达式最后。",
+   "type": "choice"
+  },
+  {
+   "id": "grep_i",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "在文件中忽略大小写搜索关键字，应加哪个参数？",
+   "answer": "-i",
+   "distractors": [
+    "-v",
+    "-n",
+    "-r"
+   ],
+   "explain": "-i = ignore case；-v 反向匹配；-n 显示行号；-r 递归目录。",
+   "type": "choice"
+  },
+  {
+   "id": "grep_v",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "要显示**不包含** ERROR 的行，应使用？",
+   "answer": "grep -v ERROR",
+   "distractors": [
+    "grep -i ERROR",
+    "grep -n ERROR",
+    "grep -c ERROR"
+   ],
+   "explain": "-v 反转匹配结果；-c 只输出匹配行数。",
+   "type": "choice"
+  },
+  {
+   "id": "grep_r",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "递归搜索目录下所有文件内容，应使用？",
+   "answer": "grep -r",
+   "distractors": [
+    "grep -i",
+    "grep -n",
+    "grep -l"
+   ],
+   "explain": "-r 递归；-l 只列出含匹配的文件名；-n 带行号。",
+   "type": "choice"
+  },
+  {
+   "id": "awk_field",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "用 awk 输出每行第 3 个字段，正确的是？",
+   "answer": "awk '{print $3}'",
+   "distractors": [
+    "awk 'print $3'",
+    "awk '{print 3}'",
+    "awk -f $3"
+   ],
+   "explain": "awk 默认以空白分隔字段，$1/$2/$3 取第 n 个，$0 是整行。",
+   "type": "choice"
+  },
+  {
+   "id": "sed_replace",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "把文件中所有 foo 替换为 bar（原地修改），应使用？",
+   "answer": "sed -i 's/foo/bar/g'",
+   "distractors": [
+    "sed 's/foo/bar/'",
+    "sed -i 's/foo/bar/'",
+    "sed -e 's/foo/bar/g'"
+   ],
+   "explain": "-i 原地修改；g 表示每行替换所有匹配（不加 g 只替换第一个）；不加 -i 只输出到标准输出。",
+   "type": "choice"
+  },
+  {
+   "id": "sort_uniq",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "统计文件中每行出现的次数，正确的组合是？",
+   "answer": "sort file | uniq -c",
+   "distractors": [
+    "uniq -c file",
+    "sort file | uniq",
+    "uniq file | sort"
+   ],
+   "explain": "uniq 只能合并**相邻**的重复行，所以必须先用 sort 排序。",
+   "type": "choice"
+  },
+  {
+   "id": "wc_l",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "统计文件行数应使用？",
+   "answer": "wc -l",
+   "distractors": [
+    "wc -c",
+    "wc -w",
+    "wc -m"
+   ],
+   "explain": "wc -l 行数、-w 单词数、-c 字节数、-m 字符数。",
+   "type": "choice"
+  },
+  {
+   "id": "head_tail",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "实时跟踪日志文件新增内容，应使用？",
+   "answer": "tail -f",
+   "distractors": [
+    "head -f",
+    "tail -n",
+    "cat -f"
+   ],
+   "explain": "tail -f 持续输出追加内容；常用组合 tail -f -n 100 看最后 100 行并跟踪。",
+   "type": "choice"
+  },
+  {
+   "id": "chmod_rwx",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "`chmod 755 file` 给文件设置的权限是？",
+   "answer": "所有者可读可写可执行，组和其他人可读可执行",
+   "distractors": [
+    "所有人可读可写可执行",
+    "只有所有者能执行",
+    "所有者只读，其他人可执行"
+   ],
+   "explain": "7=rwx, 5=r-x。三位分别是 所有者/组/其他人。文件用 755 表示可执行脚本。",
+   "type": "choice"
+  },
+  {
+   "id": "chmod_644",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "`chmod 644 file` 的含义是？",
+   "answer": "所有者可读写，组和其他人只读",
+   "distractors": [
+    "所有者可读可写可执行",
+    "所有人只读",
+    "所有者只写"
+   ],
+   "explain": "6=rw-, 4=r--。这是普通数据文件的常见权限。",
+   "type": "choice"
+  },
+  {
+   "id": "chown",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "修改文件所属用户和组，应使用？",
+   "answer": "chown user:group file",
+   "distractors": [
+    "chmod user:group file",
+    "chgrp -u user file",
+    "chattr user file"
+   ],
+   "explain": "chown 改所有者（和组）；chmod 改权限位；chgrp 只改组。",
+   "type": "choice"
+  },
+  {
+   "id": "chmod_u",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "给文件所有者增加执行权限，符号模式写法是？",
+   "answer": "chmod u+x file",
+   "distractors": [
+    "chmod +x u file",
+    "chmod user+x file",
+    "chmod o+x file"
+   ],
+   "explain": "u=所有者(user)，g=组，o=其他，a=所有；+x 表示增加执行位。",
+   "type": "choice"
+  },
+  {
+   "id": "umask",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "umask 022 时，新建普通文件的默认权限是？",
+   "answer": "644",
+   "distractors": [
+    "755",
+    "666",
+    "622"
+   ],
+   "explain": "新建文件基准 666，目录基准 777。666-022=644；777-022=755。",
+   "type": "choice"
+  },
+  {
+   "id": "sticky",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "/tmp 上的 sticky bit（t 权限）作用是？",
+   "answer": "只有文件所有者（或 root）能删除自己创建的文件",
+   "distractors": [
+    "所有用户都能删除任何文件",
+    "文件不能被修改",
+    "目录不能被进入"
+   ],
+   "explain": "sticky bit 防止用户互相删除对方的文件。显示为权限最后一位 t。",
+   "type": "choice"
+  },
+  {
+   "id": "suid",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "SUID 位的作用是？",
+   "answer": "执行时以文件所有者的身份运行",
+   "distractors": [
+    "文件只能被所有者执行",
+    "文件不可被删除",
+    "执行时忽略组权限"
+   ],
+   "explain": "典型例子是 /usr/bin/passwd：普通用户执行时临时获得 root 身份以写 /etc/shadow。",
+   "type": "choice"
+  },
+  {
+   "id": "ps_aux",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "查看所有进程（含其他用户的）的常用命令是？",
+   "answer": "ps aux",
+   "distractors": [
+    "ps -l",
+    "ps -e",
+    "ps"
+   ],
+   "explain": "ps aux 是 BSD 风格，显示所有用户的进程；ps -ef 是等价的 System V 风格。",
+   "type": "choice"
+  },
+  {
+   "id": "kill_9",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "进程不响应 SIGTERM 时，强制终止应发送？",
+   "answer": "kill -9",
+   "distractors": [
+    "kill -1",
+    "kill -15",
+    "kill -0"
+   ],
+   "explain": "-9 是 SIGKILL，进程无法捕获或忽略，直接由内核终止。会丢数据，应先试 -15(SIGTERM)。",
+   "type": "choice"
+  },
+  {
+   "id": "kill_default",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "`kill PID` 不带参数时发送的信号是？",
+   "answer": "SIGTERM(15)",
+   "distractors": [
+    "SIGKILL(9)",
+    "SIGHUP(1)",
+    "SIGINT(2)"
+   ],
+   "explain": "默认 15 是「请求终止」，进程可以做清理；-9 是强制杀死。",
+   "type": "choice"
+  },
+  {
+   "id": "nice",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "降低进程优先级（让它少占 CPU）应使用？",
+   "answer": "nice -n 10 command",
+   "distractors": [
+    "nice -n -10 command",
+    "renice -10",
+    "nice -p 10"
+   ],
+   "explain": "nice 值越大优先级越低（-20 最高，19 最低）。普通用户只能调高 nice 值。",
+   "type": "choice"
+  },
+  {
+   "id": "top_load",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "load average 显示 8.0，机器是 4 核，说明？",
+   "answer": "平均有 8 个任务在等待 CPU，负载偏高",
+   "distractors": [
+    "CPU 使用率 8%",
+    "有 8 个进程运行",
+    "系统即将崩溃"
+   ],
+   "explain": "load 是运行队列长度。4 核机器 load 4 表示刚好满载，8 表示平均 2 倍过载。",
+   "type": "choice"
+  },
+  {
+   "id": "nohup",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "让命令在退出终端后继续运行，应使用？",
+   "answer": "nohup command &",
+   "distractors": [
+    "command &",
+    "bg command",
+    "disown command"
+   ],
+   "explain": "nohup 忽略 SIGHUP；& 放后台。输出默认写 nohup.out。也可用 setsid 或 screen/tmux。",
+   "type": "choice"
+  },
+  {
+   "id": "df_h",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "查看各文件系统磁盘使用情况应使用？",
+   "answer": "df -h",
+   "distractors": [
+    "du -h",
+    "fdisk -l",
+    "lsblk -h"
+   ],
+   "explain": "df 看文件系统层面（挂载点）的使用率；du 看目录占用。",
+   "type": "choice"
+  },
+  {
+   "id": "du_sh",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "统计某目录总占用空间应使用？",
+   "answer": "du -sh /path",
+   "distractors": [
+    "df -sh /path",
+    "du -h /path",
+    "ls -sh /path"
+   ],
+   "explain": "-s 只输出总计，-h 人类可读。-a 会连文件一起列出。",
+   "type": "choice"
+  },
+  {
+   "id": "mount",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "挂载设备 /dev/sdb1 到 /mnt/data，应使用？",
+   "answer": "mount /dev/sdb1 /mnt/data",
+   "distractors": [
+    "mount /mnt/data /dev/sdb1",
+    "ln /dev/sdb1 /mnt/data",
+    "fdisk /dev/sdb1 /mnt/data"
+   ],
+   "explain": "mount 参数顺序是 设备 挂载点。挂载点必须已存在。",
+   "type": "choice"
+  },
+  {
+   "id": "fstab",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "配置开机自动挂载的文件是？",
+   "answer": "/etc/fstab",
+   "distractors": [
+    "/etc/mtab",
+    "/etc/mount.conf",
+    "/etc/disk.conf"
+   ],
+   "explain": "fstab 是静态配置（开机读取）；mtab 是当前已挂载的动态记录。",
+   "type": "choice"
+  },
+  {
+   "id": "lvm_extend",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "LVM 中扩展逻辑卷并扩容文件系统（xfs）的正确顺序？",
+   "answer": "lvextend 后执行 xfs_growfs",
+   "distractors": [
+    "先 xfs_growfs 再 lvextend",
+    "resize2fs 后 lvextend",
+    "pvresize 后直接生效"
+   ],
+   "explain": "顺序必须是先扩 LV 再扩文件系统。xfs 只能扩不能缩，且用 xfs_growfs（不是 resize2fs）。",
+   "type": "choice"
+  },
+  {
+   "id": "systemctl_start",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "启动并设置某服务开机自启，应使用？",
+   "answer": "systemctl enable --now service",
+   "distractors": [
+    "systemctl start service",
+    "service start service",
+    "systemctl enable service"
+   ],
+   "explain": "enable 设置开机自启，start 立即启动，--now 同时做两件事。",
+   "type": "choice"
+  },
+  {
+   "id": "systemctl_status",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "查看服务运行状态和最近日志应使用？",
+   "answer": "systemctl status service",
+   "distractors": [
+    "systemctl log service",
+    "journalctl -f",
+    "ps aux | grep service"
+   ],
+   "explain": "status 会显示 active 状态、PID、内存和最近 10 行日志。",
+   "type": "choice"
+  },
+  {
+   "id": "journalctl_u",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "查看某个 systemd 服务的日志应使用？",
+   "answer": "journalctl -u service",
+   "distractors": [
+    "journalctl service",
+    "dmesg -u service",
+    "tail /var/log/service.log"
+   ],
+   "explain": "-u 指定 unit；-f 实时跟踪；--since 可按时间过滤。",
+   "type": "choice"
+  },
+  {
+   "id": "crontab_e",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "编辑当前用户的定时任务应使用？",
+   "answer": "crontab -e",
+   "distractors": [
+    "vi /etc/crontab",
+    "crontab -l",
+    "at -e"
+   ],
+   "explain": "crontab -e 编辑用户级任务；crontab -l 列出；/etc/crontab 是系统级。",
+   "type": "choice"
+  },
+  {
+   "id": "cron_format",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "cron 表达式 `0 2 * * *` 表示？",
+   "answer": "每天凌晨 2 点执行",
+   "distractors": [
+    "每小时第 0 分执行",
+    "每月 2 号执行",
+    "每周日 2 点执行"
+   ],
+   "explain": "五个字段依次是 分 时 日 月 周。0 2 * * * = 2:00 每天。",
+   "type": "choice"
+  },
+  {
+   "id": "ss_lntp",
+   "stage": 7,
+   "topic": "网络",
+   "prompt": "查看监听端口和对应进程应使用？",
+   "answer": "ss -lntp",
+   "distractors": [
+    "netstat -a",
+    "ss -a",
+    "lsof -i"
+   ],
+   "explain": "ss 是 netstat 的现代替代：-l 监听、-n 数字、-t TCP、-p 进程。",
+   "type": "choice"
+  },
+  {
+   "id": "curl_i",
+   "stage": 7,
+   "topic": "网络",
+   "prompt": "只看 HTTP 响应头不下载正文，应使用？",
+   "answer": "curl -I",
+   "distractors": [
+    "curl -i",
+    "curl -H",
+    "curl -o"
+   ],
+   "explain": "-I 只发 HEAD 请求拿响应头；-i 是把响应头也输出到正文里。",
+   "type": "choice"
+  },
+  {
+   "id": "dig",
+   "stage": 7,
+   "topic": "网络",
+   "prompt": "查询域名 DNS 解析记录应使用？",
+   "answer": "dig example.com",
+   "distractors": [
+    "ping example.com",
+    "nslookup example.com",
+    "host -a example.com"
+   ],
+   "explain": "dig 是 DNS 排查首选，+X 显示详细；nslookup 已逐渐被弃用。",
+   "type": "choice"
+  },
+  {
+   "id": "tcpdump",
+   "stage": 7,
+   "topic": "网络",
+   "prompt": "抓取 80 端口的网络包，应使用？",
+   "answer": "tcpdump port 80",
+   "distractors": [
+    "tcpdump -p 80",
+    "tcpdump port=80",
+    "tcpdump 80"
+   ],
+   "explain": "tcpdump 用 BPF 过滤表达式，语法是 `port 80`、`host 1.2.3.4`。",
+   "type": "choice"
+  },
+  {
+   "id": "firewall_c",
+   "stage": 7,
+   "topic": "网络",
+   "prompt": "firewalld 中永久开放 8080 端口应使用？",
+   "answer": "firewall-cmd --permanent --add-port=8080/tcp",
+   "distractors": [
+    "firewall-cmd --add-port=8080/tcp",
+    "iptables -A INPUT -p tcp --dport 8080 -j ACCEPT",
+    "ufw allow 8080"
+   ],
+   "explain": "--permanent 写入永久配置，但需 reload 才生效（或直接加 --add-port 立即生效）。",
+   "type": "choice"
+  },
+  {
+   "id": "ping_mtu",
+   "stage": 7,
+   "topic": "网络",
+   "prompt": "测试到目标的最大不分片包大小，应使用？",
+   "answer": "ping -M do -s 1472 host",
+   "distractors": [
+    "ping -s 1500 host",
+    "ping -f host",
+    "ping -m 1472 host"
+   ],
+   "explain": "-M do 禁止分片；-s 指定 payload；1472+28(IP/ICMP头)=1500。",
+   "type": "choice"
+  },
+  {
+   "id": "tar_xzf",
+   "stage": 8,
+   "topic": "压缩与打包",
+   "prompt": "解压 .tar.gz 文件应使用？",
+   "answer": "tar -xzf file.tar.gz",
+   "distractors": [
+    "tar -czf file.tar.gz",
+    "tar -xf file.tar.gz",
+    "gunzip file.tar.gz"
+   ],
+   "explain": "c 创建/x 解压，z 处理 gzip，f 指定文件。解压 .tar.bz2 用 j，.tar.xz 用 J。",
+   "type": "choice"
+  },
+  {
+   "id": "gzip_keep",
+   "stage": 8,
+   "topic": "压缩与打包",
+   "prompt": "压缩文件但保留原文件，应使用？",
+   "answer": "gzip -k file",
+   "distractors": [
+    "gzip file",
+    "gzip -c file > file.gz",
+    "zip -k file"
+   ],
+   "explain": "gzip 默认压缩后删除源文件，-k 保留；-c 输出到标准输出。",
+   "type": "choice"
+  },
+  {
+   "id": "pipe",
+   "stage": 9,
+   "topic": "Shell",
+   "prompt": "把 ls 的输出作为 grep 的输入，应使用？",
+   "answer": "ls | grep txt",
+   "distractors": [
+    "ls > grep txt",
+    "ls < grep txt",
+    "ls && grep txt"
+   ],
+   "explain": "| 是管道（前一个的 stdout 作为后一个的 stdin）；> 是重定向到文件。",
+   "type": "choice"
+  },
+  {
+   "id": "redirect_err",
+   "stage": 9,
+   "topic": "Shell",
+   "prompt": "把标准错误重定向到文件，正确的是？",
+   "answer": "command 2> error.log",
+   "distractors": [
+    "command > error.log",
+    "command 1> error.log",
+    "command &> /dev/null 2>&1"
+   ],
+   "explain": "0=stdin,1=stdout,2=stderr。`2>&1` 表示 stderr 也指向 stdout 的当前位置。",
+   "type": "choice"
+  },
+  {
+   "id": "shebang",
+   "stage": 9,
+   "topic": "Shell",
+   "prompt": "Shell 脚本第一行 `#!/bin/bash` 的作用是？",
+   "answer": "指定用哪个解释器执行本脚本",
+   "distractors": [
+    "声明脚本编码",
+    "注释，无作用",
+    "指定脚本作者"
+   ],
+   "explain": "shebang 告诉内核用哪个解释器。也可写成 #!/usr/bin/env bash 以从 PATH 查找。",
+   "type": "choice"
+  },
+  {
+   "id": "set_e",
+   "stage": 9,
+   "topic": "Shell",
+   "prompt": "脚本开头加 `set -e` 的效果是？",
+   "answer": "任何命令返回非零时立即退出脚本",
+   "distractors": [
+    "开启调试模式",
+    "忽略所有错误",
+    "显示每条执行的命令"
+   ],
+   "explain": "set -e 让脚本遇到错误即停；set -x 打印执行轨迹；set -u 未定义变量报错。",
+   "type": "choice"
+  },
+  {
+   "id": "var_quote",
+   "stage": 9,
+   "topic": "Shell",
+   "prompt": "变量可能含空格时，正确引用方式是？",
+   "answer": "cp \"$file\" /tmp/",
+   "distractors": [
+    "cp $file /tmp/",
+    "cp '$file' /tmp/",
+    "cp ${file} /tmp/"
+   ],
+   "explain": "不加引号会被按空格拆词；双引号保留变量展开；单引号不展开。",
+   "type": "choice"
+  },
+  {
+   "id": "test_f",
+   "stage": 9,
+   "topic": "Shell",
+   "prompt": "判断文件存在且为普通文件，应使用？",
+   "answer": "[ -f file ]",
+   "distractors": [
+    "[ -e file ]",
+    "[ -d file ]",
+    "[ file ]"
+   ],
+   "explain": "-f 普通文件、-d 目录、-e 存在（含目录）、-r/-w/-x 权限。",
+   "type": "choice"
+  },
+  {
+   "id": "loop",
+   "stage": 9,
+   "topic": "Shell",
+   "prompt": "遍历当前目录所有 .txt 文件的正确写法？",
+   "answer": "for f in *.txt; do echo \"$f\"; done",
+   "distractors": [
+    "for f in '*.txt'; do echo $f; done",
+    "foreach f in *.txt { echo $f }",
+    "for (*.txt) echo"
+   ],
+   "explain": "通配符不要加引号（否则变成字面量）。$() 或反引号用于命令替换。",
+   "type": "choice"
+  },
+  {
+   "id": "grep_vs_egrep",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "`grep -E` 等价于？",
+   "answer": "egrep",
+   "distractors": [
+    "fgrep",
+    "grep -F",
+    "rgrep"
+   ],
+   "explain": "-E 启用扩展正则（egrep）；-F 按固定字符串匹配（fgrep）。",
+   "type": "choice"
+  },
+  {
+   "id": "ln_s",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "创建符号链接应使用？",
+   "answer": "ln -s target linkname",
+   "distractors": [
+    "ln target linkname",
+    "link target linkname",
+    "cp -s target linkname"
+   ],
+   "explain": "-s 创建软链接；不加 -s 是硬链接（不能跨文件系统，不能指向目录）。",
+   "type": "choice"
+  },
+  {
+   "id": "useradd",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "创建用户并同时创建家目录应使用？",
+   "answer": "useradd -m username",
+   "distractors": [
+    "useradd username",
+    "adduser -m username",
+    "useradd -d username"
+   ],
+   "explain": "-m 创建家目录；-d 指定家目录路径；-g 指定主组。",
+   "type": "choice"
+  },
+  {
+   "id": "sudoers",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "配置 sudo 免密执行的文件是？",
+   "answer": "/etc/sudoers",
+   "distractors": [
+    "/etc/passwd",
+    "/etc/group",
+    "/etc/shadow"
+   ],
+   "explain": "sudoers 定义谁能 sudo 什么；用 visudo 编辑（会做语法检查）。",
+   "type": "choice"
+  },
+  {
+   "id": "env_path",
+   "stage": 9,
+   "topic": "Shell",
+   "prompt": "查看当前 PATH 环境变量应使用？",
+   "answer": "echo $PATH",
+   "distractors": [
+    "printenv PATH",
+    "env | grep PATH",
+    "set PATH"
+   ],
+   "explain": "echo $PATH 最直接；printenv 也能单独打印一个变量。",
+   "type": "choice"
+  },
+  {
+   "id": "which_vs_whereis",
+   "stage": 7,
+   "topic": "网络",
+   "prompt": "查找命令的二进制位置、 man 手册和源码应使用？",
+   "answer": "whereis",
+   "distractors": [
+    "which",
+    "type",
+    "locate"
+   ],
+   "explain": "which 只找可执行文件；whereis 找二进制+源码+man；type 显示是内建还是外部命令。",
+   "type": "choice"
+  },
+  {
+   "id": "ln_hard_vs_soft",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "硬链接和软链接的区别，正确的是？",
+   "answer": "硬链接不能跨文件系统，软链接可以",
+   "distractors": [
+    "软链接不能跨文件系统",
+    "硬链接会占用双倍空间",
+    "两者完全等价"
+   ],
+   "explain": "硬链接是同一个 inode 的多个名字，所以不能跨文件系统、不能指向目录；软链接是独立文件存路径。",
+   "type": "choice"
+  },
+  {
+   "id": "ls_i",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "查看文件的 inode 号应使用？",
+   "answer": "ls -i",
+   "distractors": [
+    "ls -n",
+    "ls -I",
+    "ls -x"
+   ],
+   "explain": "-i 显示 inode 号，用于判断两个文件是否同一份数据（硬链接）。",
+   "type": "choice"
+  },
+  {
+   "id": "stat",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "查看文件的详细信息（含 inode、设备号、访问时间）应使用？",
+   "answer": "stat file",
+   "distractors": [
+    "info file",
+    "detail file",
+    "ls -s file"
+   ],
+   "explain": "stat 显示 inode、权限、大小、三种时间戳（atime/mtime/ctime）。",
+   "type": "choice"
+  },
+  {
+   "id": "touch",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "只更新文件的访问时间而不改内容应使用？",
+   "answer": "touch -a file",
+   "distractors": [
+    "touch -m file",
+    "touch -t file",
+    "touch -c file"
+   ],
+   "explain": "-a 改访问时间，-m 改修改时间，不带参数两个都改。",
+   "type": "choice"
+  },
+  {
+   "id": "file_cmd",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "判断文件的真实类型（不依赖扩展名）应使用？",
+   "answer": "file filename",
+   "distractors": [
+    "type filename",
+    "kind filename",
+    "mime filename"
+   ],
+   "explain": "file 读魔数（magic number）判断类型，比扩展名可靠。",
+   "type": "choice"
+  },
+  {
+   "id": "dirname_basename",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "从路径 /a/b/c.txt 中取出文件名 c.txt 应使用？",
+   "answer": "basename /a/b/c.txt",
+   "distractors": [
+    "dirname /a/b/c.txt",
+    "extname /a/b/c.txt",
+    "name /a/b/c.txt"
+   ],
+   "explain": "basename 取最后一段，dirname 取目录部分。",
+   "type": "choice"
+  },
+  {
+   "id": "readlink",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "查看软链接指向的真实路径应使用？",
+   "answer": "readlink linkname",
+   "distractors": [
+    "realpath linkname",
+    "readlink -f linkname",
+    "ln -l linkname"
+   ],
+   "explain": "readlink 显示链接内容；-f 会解析所有层级并规范化，输出绝对路径。",
+   "type": "choice"
+  },
+  {
+   "id": "tree_cmd",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "以树形结构显示目录应使用？",
+   "answer": "tree",
+   "distractors": [
+    "ls --tree",
+    "find -tree",
+    "dir -t"
+   ],
+   "explain": "tree 是独立命令（可能需安装）。find 也能实现但输出格式不同。",
+   "type": "choice"
+  },
+  {
+   "id": "chmod_go_w",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "去掉组和其他人的写权限应使用？",
+   "answer": "chmod go-w file",
+   "distractors": [
+    "chmod g-o-w file",
+    "chmod -w go file",
+    "chmod 755 go-w file"
+   ],
+   "explain": "符号模式：who(+/-)perm。go 表示 group 和 other 同时操作。",
+   "type": "choice"
+  },
+  {
+   "id": "chattr_i",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "给文件加不可修改属性（连 root 都不能改）应使用？",
+   "answer": "chattr +i file",
+   "distractors": [
+    "chmod +i file",
+    "chown +i file",
+    "chgrp +i file"
+   ],
+   "explain": "chattr +i 是文件系统级属性，root 也改不了，常用于保护关键配置文件。",
+   "type": "choice"
+  },
+  {
+   "id": "lsattr",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "查看文件的扩展属性应使用？",
+   "answer": "lsattr file",
+   "distractors": [
+    "chattr -l file",
+    "attr -l file",
+    "getattr file"
+   ],
+   "explain": "lsattr 列出 chattr 设置的属性（i/a/d 等）。",
+   "type": "choice"
+  },
+  {
+   "id": "du_maxdepth",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "统计目录下一层子目录的占用应使用？",
+   "answer": "du -h --max-depth=1",
+   "distractors": [
+    "du -h -1",
+    "du -h --depth=1",
+    "du -h -L1"
+   ],
+   "explain": "--max-depth=1 只展开一层，避免输出过多。",
+   "type": "choice"
+  },
+  {
+   "id": "dd_if",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "用 dd 把 /dev/sdb 整个克隆成镜像文件应使用？",
+   "answer": "dd if=/dev/sdb of=disk.img",
+   "distractors": [
+    "dd of=/dev/sdb if=disk.img",
+    "cp /dev/sdb disk.img",
+    "cat /dev/sdb > disk.img"
+   ],
+   "explain": "if=input file，of=output file。方向写反会把空镜像写进磁盘，数据全毁。",
+   "type": "choice"
+  },
+  {
+   "id": "mount_bind",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "把一个目录挂载到另一个目录（不涉及设备）应使用？",
+   "answer": "mount --bind /src /dst",
+   "distractors": [
+    "mount -t bind /src /dst",
+    "ln -s /src /dst",
+    "mount -o bind /dst /src"
+   ],
+   "explain": "--bind 把已有目录再挂到别处，常用于容器和 chroot 环境。",
+   "type": "choice"
+  },
+  {
+   "id": "umount_lazy",
+   "stage": 1,
+   "topic": "文件与目录",
+   "prompt": "卸载被占用的文件系统（延迟卸载）应使用？",
+   "answer": "umount -l",
+   "distractors": [
+    "umount -f",
+    "umount -r",
+    "umount --force"
+   ],
+   "explain": "-l 是 lazy（脱离文件系统树，等不再使用时才真正卸载）；-f 是强制（NFS 常用）。",
+   "type": "choice"
+  },
+  {
+   "id": "sed_d",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "删除文件中包含 pattern 的行应使用？",
+   "answer": "sed '/pattern/d'",
+   "distractors": [
+    "sed 's/pattern//d'",
+    "sed -d 'pattern'",
+    "sed '/pattern/r'"
+   ],
+   "explain": "sed 的 d 命令删除匹配行；-p 只打印匹配行（常与 -n 配合）。",
+   "type": "choice"
+  },
+  {
+   "id": "sed_n_p",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "只输出文件的第 5 行应使用？",
+   "answer": "sed -n '5p'",
+   "distractors": [
+    "sed '5p'",
+    "sed -n '5'",
+    "sed '5'"
+   ],
+   "explain": "-n 抑制默认输出，p 打印指定行。不加 -n 会输出全部且第 5 行重复。",
+   "type": "choice"
+  },
+  {
+   "id": "awk_begin",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "在 awk 中处理所有行之前执行一次的块是？",
+   "answer": "BEGIN",
+   "distractors": [
+    "START",
+    "INIT",
+    "PRE"
+   ],
+   "explain": "BEGIN 在处理输入前执行，END 在处理完后执行。常用于打印表头或初始化。",
+   "type": "choice"
+  },
+  {
+   "id": "awk_end",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "awk 中统计总行数并在最后打印应使用？",
+   "answer": "END { print NR }",
+   "distractors": [
+    "BEGIN { print NR }",
+    "END { print NF }",
+    "EOF { print NR }"
+   ],
+   "explain": "NR 是已读行数，NF 是当前行字段数。END 块在所有输入处理完后执行。",
+   "type": "choice"
+  },
+  {
+   "id": "awk_fs",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "awk 指定分隔符为冒号应使用？",
+   "answer": "awk -F: '{print $1}'",
+   "distractors": [
+    "awk -d: '{print $1}'",
+    "awk --sep: '{print $1}'",
+    "awk ': ' '{print $1}'"
+   ],
+   "explain": "-F 指定字段分隔符。默认是空白（空格和制表符）。",
+   "type": "choice"
+  },
+  {
+   "id": "tr",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "把文本全部转成大写应使用？",
+   "answer": "tr 'a-z' 'A-Z'",
+   "distractors": [
+    "toupper",
+    "upper",
+    "tr -u"
+   ],
+   "explain": "tr 做字符映射。也常用于删除字符：tr -d '\\n'。",
+   "type": "choice"
+  },
+  {
+   "id": "cut_d",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "按冒号分隔取每行第一字段应使用？",
+   "answer": "cut -d: -f1",
+   "distractors": [
+    "cut -s: -f1",
+    "cut -f1 -d:",
+    "cut --split : -f1"
+   ],
+   "explain": "-d 指定分隔符，-f 指定字段。-f1,3 可取多个字段。",
+   "type": "choice"
+  },
+  {
+   "id": "sort_n",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "对数字按数值大小排序应使用？",
+   "answer": "sort -n",
+   "distractors": [
+    "sort -d",
+    "sort -v",
+    "sort -r"
+   ],
+   "explain": "默认按字典序，'10' 会排在 '9' 前面。-n 按数值，-V 按版本号。",
+   "type": "choice"
+  },
+  {
+   "id": "sort_k",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "按第 2 个字段排序应使用？",
+   "answer": "sort -k2",
+   "distractors": [
+    "sort -f2",
+    "sort --field=2",
+    "sort -c2"
+   ],
+   "explain": "-k 指定排序键。k2,2 表示只用第 2 个字段排序。",
+   "type": "choice"
+  },
+  {
+   "id": "uniq_d",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "只显示重复的行应使用？",
+   "answer": "uniq -d",
+   "distractors": [
+    "uniq -u",
+    "uniq -c",
+    "uniq -r"
+   ],
+   "explain": "-d 只输出重复行，-u 只输出不重复的行，-c 带计数。",
+   "type": "choice"
+  },
+  {
+   "id": "paste",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "把两个文件按行并排拼接应使用？",
+   "answer": "paste file1 file2",
+   "distractors": [
+    "join file1 file2",
+    "cat file1 file2",
+    "merge file1 file2"
+   ],
+   "explain": "paste 按行并排（默认制表符分隔）；join 按键值关联合并。",
+   "type": "choice"
+  },
+  {
+   "id": "comm",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "比较两个已排序文件的差异应使用？",
+   "answer": "comm file1 file2",
+   "distractors": [
+    "diff file1 file2",
+    "cmp file1 file2",
+    "sdiff file1 file2"
+   ],
+   "explain": "comm 输出三列：只在 file1、只在 file2、两者共有。要求文件已排序。",
+   "type": "choice"
+  },
+  {
+   "id": "xargs",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "把 find 的结果作为参数传给 rm 应使用？",
+   "answer": "find . -name '*.tmp' | xargs rm",
+   "distractors": [
+    "find . -name '*.tmp' > rm",
+    "find . -name '*.tmp' -pipe rm",
+    "find . -name '*.tmp' && rm"
+   ],
+   "explain": "xargs 把 stdin 转成命令行参数。文件名含空格时要用 -print0 + xargs -0。",
+   "type": "choice"
+  },
+  {
+   "id": "tee",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "把输出同时显示在屏幕和写入文件应使用？",
+   "answer": "command | tee file",
+   "distractors": [
+    "command > tee file",
+    "command | split file",
+    "command >> tee file"
+   ],
+   "explain": "tee 复制 stdout：一份给终端，一份给文件。-a 追加。",
+   "type": "choice"
+  },
+  {
+   "id": "wc_c",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "统计文件字节数应使用？",
+   "answer": "wc -c",
+   "distractors": [
+    "wc -b",
+    "wc -s",
+    "wc -l"
+   ],
+   "explain": "-c 字节数，-m 字符数（多字节编码下不同），-l 行数。",
+   "type": "choice"
+  },
+  {
+   "id": "less_search",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "在 less 中向下搜索应使用？",
+   "answer": "/pattern",
+   "distractors": [
+    "?pattern",
+    "spattern",
+    "!pattern"
+   ],
+   "explain": "/ 向下搜，? 向上搜。n 重复上次搜索，N 反向。",
+   "type": "choice"
+  },
+  {
+   "id": "expand_tab",
+   "stage": 2,
+   "topic": "文本处理",
+   "prompt": "把制表符展开成空格应使用？",
+   "answer": "expand",
+   "distractors": [
+    "untab",
+    "tab2space",
+    "detab"
+   ],
+   "explain": "expand 制表符→空格，unexpand 相反。",
+   "type": "choice"
+  },
+  {
+   "id": "chmod_777_risk",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "把文件设为 777 的主要风险是？",
+   "answer": "任何用户都能读写执行，失去权限控制",
+   "distractors": [
+    "文件会变得不可删除",
+    "文件会被系统自动加密",
+    "没有任何风险"
+   ],
+   "explain": "777 意味着所有用户都有全部权限。对可执行文件尤其危险。",
+   "type": "choice"
+  },
+  {
+   "id": "sticky_1777",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "/tmp 目录的权限通常是？",
+   "answer": "1777（drwxrwxrwt）",
+   "distractors": [
+    "777（drwxrwxrwx）",
+    "755（drwxr-xr-x）",
+    "700（drwx------）"
+   ],
+   "explain": "1777 的第一位 1 是 sticky bit，防止用户互相删除文件。",
+   "type": "choice"
+  },
+  {
+   "id": "suid_risk",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "给一个不受信任的程序设置 SUID 的风险是？",
+   "answer": "该程序会以所有者（常是 root）身份运行，可被利用提权",
+   "distractors": [
+    "程序会变慢",
+    "程序会无法删除",
+    "没有任何风险"
+   ],
+   "explain": "SUID 是本地提权的经典途径。只对可信程序设置，且要审计其代码。",
+   "type": "choice"
+  },
+  {
+   "id": "acl_setfacl",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "给单个用户设置精细权限（标准权限不够时）应使用？",
+   "answer": "setfacl -m u:username:rwx file",
+   "distractors": [
+    "chmod u:username:rwx file",
+    "acl -m user:rwx file",
+    "chacl u:username file"
+   ],
+   "explain": "ACL 支持给任意用户/组单独授权。getfacl 查看，setfacl -x 删除。",
+   "type": "choice"
+  },
+  {
+   "id": "getfacl",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "查看文件的 ACL 应使用？",
+   "answer": "getfacl file",
+   "distractors": [
+    "showfacl file",
+    "ls -acl file",
+    "setfacl -l file"
+   ],
+   "explain": "getfacl 输出标准权限 + ACL 条目。",
+   "type": "choice"
+  },
+  {
+   "id": "chown_R",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "递归修改目录下所有文件的所有者应使用？",
+   "answer": "chown -R user:group dir",
+   "distractors": [
+    "chown -r user:group dir",
+    "chown --all user:group dir",
+    "chown -a user:group dir"
+   ],
+   "explain": "-R 递归。改家目录所有者时常用 chown -R user:user ~user。",
+   "type": "choice"
+  },
+  {
+   "id": "default_acl",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "让目录下新建文件自动继承某个 ACL 应使用？",
+   "answer": "setfacl -d -m u:user:rwx dir",
+   "distractors": [
+    "setfacl -m u:user:rwx dir",
+    "setfacl -i -m u:user:rwx dir",
+    "chmod -d u:user:rwx dir"
+   ],
+   "explain": "-d 设置默认 ACL，只对目录有效，新创建的文件/子目录会继承。",
+   "type": "choice"
+  },
+  {
+   "id": "sudo_visudo",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "编辑 /etc/sudoers 的安全方式应使用？",
+   "answer": "visudo",
+   "distractors": [
+    "vi /etc/sudoers",
+    "nano sudoers",
+    "edit /etc/sudoers"
+   ],
+   "explain": "visudo 会在保存前检查语法，避免语法错误导致所有 sudo 失效。",
+   "type": "choice"
+  },
+  {
+   "id": "user_lock",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "锁定用户账号（禁止登录）应使用？",
+   "answer": "usermod -L user",
+   "distractors": [
+    "userdel user",
+    "passwd -d user",
+    "chuser -l user"
+   ],
+   "explain": "-L 锁定（在密码前加 !）；-u 解锁。userdel 是删除账号。",
+   "type": "choice"
+  },
+  {
+   "id": "groupadd",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "创建新用户组应使用？",
+   "answer": "groupadd groupname",
+   "distractors": [
+    "addgroup name",
+    "newgroup name",
+    "useradd -g name"
+   ],
+   "explain": "groupadd 建组；usermod -aG 把用户加入附加组（-a 必须，否则会覆盖原有附加组）。",
+   "type": "choice"
+  },
+  {
+   "id": "id_cmd",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "查看当前用户的 uid、gid 和所属组应使用？",
+   "answer": "id",
+   "distractors": [
+    "whoami -a",
+    "groups -i",
+    "user -i"
+   ],
+   "explain": "id 显示 uid/gid/所有组；whoami 只显示用户名；groups 只显示组。",
+   "type": "choice"
+  },
+  {
+   "id": "last_log",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "查看用户登录历史应使用？",
+   "answer": "last",
+   "distractors": [
+    "loginlog",
+    "history",
+    "w -l"
+   ],
+   "explain": "last 读取 /var/log/wtmp，显示登录/注销记录。",
+   "type": "choice"
+  },
+  {
+   "id": "which_perm",
+   "stage": 3,
+   "topic": "权限管理",
+   "prompt": "查找命令位置时如果 PATH 里有多个同名命令，which 会？",
+   "answer": "返回第一个找到的",
+   "distractors": [
+    "返回全部",
+    "报错",
+    "返回最后一个"
+   ],
+   "explain": "which 按 PATH 顺序找，返回第一个。type -a 会列全部。",
+   "type": "choice"
+  },
+  {
+   "id": "ps_ef",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "ps -ef 中第三列 PPID 表示？",
+   "answer": "父进程 ID",
+   "distractors": [
+    "进程优先级",
+    "进程组 ID",
+    "会话 ID"
+   ],
+   "explain": "PID 是当前进程，PPID 是父进程。PPID=1 表示父进程是 init/systemd。",
+   "type": "choice"
+  },
+  {
+   "id": "kill_signal_list",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "查看系统支持的所有信号应使用？",
+   "answer": "kill -l",
+   "distractors": [
+    "kill -L",
+    "signal -l",
+    "kill --list-all"
+   ],
+   "explain": "kill -l 列出信号名；kill -l 9 反查 9 是什么信号。",
+   "type": "choice"
+  },
+  {
+   "id": "kill_hup",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "让进程重新读取配置文件而不中断服务应发送？",
+   "answer": "SIGHUP(1)",
+   "distractors": [
+    "SIGKILL(9)",
+    "SIGTERM(15)",
+    "SIGINT(2)"
+   ],
+   "explain": "SIGHUP 的常见语义是「重载配置」。nginx、sshd 等都支持。",
+   "type": "choice"
+  },
+  {
+   "id": "pkill",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "按进程名终止进程应使用？",
+   "answer": "pkill processname",
+   "distractors": [
+    "killall -n processname",
+    "kill -name processname",
+    "kill -f processname"
+   ],
+   "explain": "pkill 按名字/属性匹配；killall 也按名字但语义略有差异（有些系统 killall 是杀全部）。",
+   "type": "choice"
+  },
+  {
+   "id": "bg_fg",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "把一个已停止的后台作业调到前台应使用？",
+   "answer": "fg %1",
+   "distractors": [
+    "bg %1",
+    "front %1",
+    "jobs -f %1"
+   ],
+   "explain": "fg 调到前台，bg 让它在后台继续运行。%1 是作业号。",
+   "type": "choice"
+  },
+  {
+   "id": "jobs",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "查看当前 shell 的后台作业应使用？",
+   "answer": "jobs",
+   "distractors": [
+    "ps -j",
+    "bg -l",
+    "list jobs"
+   ],
+   "explain": "jobs 只显示当前 shell 的作业；ps 能看到所有进程。",
+   "type": "choice"
+  },
+  {
+   "id": "lsof",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "查看哪个进程占用了某个端口或文件应使用？",
+   "answer": "lsof -i :8080",
+   "distractors": [
+    "ps -p 8080",
+    "netstat -p 8080",
+    "fuser -l 8080"
+   ],
+   "explain": "lsof -i :端口 查网络；lsof /path 查谁打开了这个文件。",
+   "type": "choice"
+  },
+  {
+   "id": "strace",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "跟踪进程的系统调用应使用？",
+   "answer": "strace -p PID",
+   "distractors": [
+    "ltrace -p PID",
+    "ptrace PID",
+    "debug -s PID"
+   ],
+   "explain": "strace 看系统调用（文件、网络、内存）；ltrace 看库函数调用。排查「卡在哪」很有用。",
+   "type": "choice"
+  },
+  {
+   "id": "vmstat",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "查看系统内存、交换区、IO 和 CPU 的整体状态应使用？",
+   "answer": "vmstat",
+   "distractors": [
+    "memstat",
+    "iostat -v",
+    "cpustat"
+   ],
+   "explain": "vmstat 一行概览；iostat 专看 IO；free 专看内存。",
+   "type": "choice"
+  },
+  {
+   "id": "iostat",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "查看磁盘 IO 统计应使用？",
+   "answer": "iostat",
+   "distractors": [
+    "dstat -i",
+    "iostat -d",
+    "diskstat"
+   ],
+   "explain": "iostat -x 显示扩展统计（await、%util），排查磁盘瓶颈用。",
+   "type": "choice"
+  },
+  {
+   "id": "free_m",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "以 MB 为单位查看内存使用应使用？",
+   "answer": "free -m",
+   "distractors": [
+    "free -M",
+    "free --mb",
+    "meminfo -m"
+   ],
+   "explain": "free -m 是 MB；-h 是人类可读（自动选单位）。",
+   "type": "choice"
+  },
+  {
+   "id": "dmesg",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "查看内核启动和硬件相关日志应使用？",
+   "answer": "dmesg",
+   "distractors": [
+    "kernlog",
+    "syslog -k",
+    "journalctl -k"
+   ],
+   "explain": "dmesg 读内核环形缓冲区；journalctl -k 是它的 systemd 版本。",
+   "type": "choice"
+  },
+  {
+   "id": "sysctl",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "临时修改内核参数（如开启 IP 转发）应使用？",
+   "answer": "sysctl -w net.ipv4.ip_forward=1",
+   "distractors": [
+    "sysctl set net.ipv4.ip_forward=1",
+    "echo 1 > ip_forward",
+    "kernelctl -w"
+   ],
+   "explain": "-w 临时生效；写入 /etc/sysctl.conf 或 /etc/sysctl.d/ 才永久。",
+   "type": "choice"
+  },
+  {
+   "id": "nohup_output",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "nohup 默认把输出写到哪？",
+   "answer": "nohup.out",
+   "distractors": [
+    "/dev/null",
+    "当前终端",
+    "/var/log/nohup.log"
+   ],
+   "explain": "默认当前目录的 nohup.out。可重定向指定文件，或 > /dev/null 2>&1 丢弃。",
+   "type": "choice"
+  },
+  {
+   "id": "screen",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "创建一个可断线重连的会话应使用？",
+   "answer": "screen -S name",
+   "distractors": [
+    "tmux -S name",
+    "session -c name",
+    "bg -s name"
+   ],
+   "explain": "screen -S 建会话，screen -r 恢复。tmux 是更现代的选择（支持窗格分割）。",
+   "type": "choice"
+  },
+  {
+   "id": "zombie",
+   "stage": 4,
+   "topic": "进程管理",
+   "prompt": "僵尸进程（Z 状态）产生的原因是？",
+   "answer": "父进程没有回收已退出子进程的状态",
+   "distractors": [
+    "子进程还在运行",
+    "进程被锁定",
+    "内存不足"
+   ],
+   "explain": "子进程退出后父进程没 wait，就成僵尸。杀死父进程通常能清理。",
+   "type": "choice"
+  },
+  {
+   "id": "fdisk_l",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "列出所有磁盘分区应使用？",
+   "answer": "fdisk -l",
+   "distractors": [
+    "df -l",
+    "parted -l",
+    "disk -l"
+   ],
+   "explain": "fdisk -l 列出分区表；lsblk 更适合看树形结构。",
+   "type": "choice"
+  },
+  {
+   "id": "lsblk",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "以树形显示块设备及挂载点应使用？",
+   "answer": "lsblk",
+   "distractors": [
+    "blkid",
+    "fdisk -t",
+    "disklist"
+   ],
+   "explain": "lsblk 显示磁盘→分区→挂载点的层级，比 fdisk -l 直观。",
+   "type": "choice"
+  },
+  {
+   "id": "blkid",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "查看设备的 UUID 和文件系统类型应使用？",
+   "answer": "blkid",
+   "distractors": [
+    "uuidgen -d",
+    "fsck -l",
+    "df -t"
+   ],
+   "explain": "blkid 输出 UUID/TYPE/LABEL。fstab 里建议用 UUID 而非设备名。",
+   "type": "choice"
+  },
+  {
+   "id": "fsck",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "检查并修复文件系统应使用？",
+   "answer": "fsck /dev/sda1",
+   "distractors": [
+    "chkdsk /dev/sda1",
+    "fixfs /dev/sda1",
+    "repair /dev/sda1"
+   ],
+   "explain": "fsck 前应先卸载（或只读挂载）。ext4 用 e2fsck，xfs 用 xfs_repair。",
+   "type": "choice"
+  },
+  {
+   "id": "tune2fs",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "调整 ext4 文件系统的保留空间比例应使用？",
+   "answer": "tune2fs -m 1 /dev/sda1",
+   "distractors": [
+    "tune2fs -r 1 /dev/sda1",
+    "resize2fs -m 1",
+    "mkfs -m 1"
+   ],
+   "explain": "默认保留 5% 给 root。大容量数据盘可调到 1% 回收空间。",
+   "type": "choice"
+  },
+  {
+   "id": "mkfs_ext4",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "把分区格式化为 ext4 应使用？",
+   "answer": "mkfs -t ext4 /dev/sdb1",
+   "distractors": [
+    "format ext4 /dev/sdb1",
+    "mkfs.ext4 -f /dev/sdb1",
+    "fscreate ext4 /dev/sdb1"
+   ],
+   "explain": "mkfs -t 或 mkfs.ext4 都行。格式化会清空所有数据。",
+   "type": "choice"
+  },
+  {
+   "id": "lvm_pvcreate",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "LVM 中初始化物理卷应使用？",
+   "answer": "pvcreate /dev/sdb1",
+   "distractors": [
+    "pvinit /dev/sdb1",
+    "lvm -p /dev/sdb1",
+    "vgcreate /dev/sdb1"
+   ],
+   "explain": "LVM 三层：pvcreate 建 PV → vgcreate 建 VG → lvcreate 建 LV。",
+   "type": "choice"
+  },
+  {
+   "id": "lvm_vgcreate",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "LVM 中创建卷组应使用？",
+   "answer": "vgcreate vgname /dev/sdb1",
+   "distractors": [
+    "vginit vgname",
+    "pvcreate vgname",
+    "lvcreate vgname"
+   ],
+   "explain": "vgcreate 把一个或多个 PV 聚合成 VG；lvcreate 从 VG 划出 LV。",
+   "type": "choice"
+  },
+  {
+   "id": "lvm_lvcreate",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "从卷组创建 10G 逻辑卷应使用？",
+   "answer": "lvcreate -L 10G -n lvname vgname",
+   "distractors": [
+    "lvcreate -S 10G -n lvname",
+    "lvnew -L 10G",
+    "vgcreate -L 10G lvname"
+   ],
+   "explain": "-L 指定大小，-n 指定名字，最后是 VG 名。-l 用 PE 数量指定。",
+   "type": "choice"
+  },
+  {
+   "id": "lvm_snapshot",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "LVM 快照的主要用途是？",
+   "answer": "在不中断服务的情况下做备份",
+   "distractors": [
+    "扩大逻辑卷",
+    "修复损坏的数据",
+    "加速读取"
+   ],
+   "explain": "快照是某一时刻的只读副本，可用于在线备份。快照空间写满会导致快照失效。",
+   "type": "choice"
+  },
+  {
+   "id": "xfs_growfs",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "扩展 xfs 文件系统应使用？",
+   "answer": "xfs_growfs /mountpoint",
+   "distractors": [
+    "resize2fs /dev/sda1",
+    "xfs_resize /dev/sda1",
+    "growfs /dev/sda1"
+   ],
+   "explain": "xfs_growfs 的参数是**挂载点**不是设备名。xfs 只能扩不能缩。",
+   "type": "choice"
+  },
+  {
+   "id": "quota",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "限制用户的磁盘使用量应使用？",
+   "answer": "quota / quotaon",
+   "distractors": [
+    "limit -d",
+    "diskcap",
+    "ulimit -f"
+   ],
+   "explain": "quota 需要文件系统支持（挂载时加 usrquota）。",
+   "type": "choice"
+  },
+  {
+   "id": "find_mtime",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "找出 7 天前修改过的文件应使用？",
+   "answer": "find . -mtime +7",
+   "distractors": [
+    "find . -time 7",
+    "find . -mtime -7",
+    "find . -age 7"
+   ],
+   "explain": "+7 是超过 7 天前，-7 是 7 天内。常配合 -delete 或 -exec 清理日志。",
+   "type": "choice"
+  },
+  {
+   "id": "ncdu",
+   "stage": 5,
+   "topic": "磁盘管理",
+   "prompt": "交互式分析磁盘占用（可视化）应使用？",
+   "answer": "ncdu",
+   "distractors": [
+    "du -tree",
+    "diskviz",
+    "baobab -t"
+   ],
+   "explain": "ncdu 是终端下的交互式磁盘分析器，比 du 逐层翻快很多。",
+   "type": "choice"
+  },
+  {
+   "id": "systemctl_daemon",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "修改 unit 文件后让 systemd 重新加载应使用？",
+   "answer": "systemctl daemon-reload",
+   "distractors": [
+    "systemctl reload",
+    "systemctl restart all",
+    "systemctl refresh"
+   ],
+   "explain": "daemon-reload 重新读配置；restart 重启服务。只改配置不改 unit 时用 reload。",
+   "type": "choice"
+  },
+  {
+   "id": "systemctl_mask",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "彻底禁止某服务被启动（包括被依赖启动）应使用？",
+   "answer": "systemctl mask service",
+   "distractors": [
+    "systemctl disable service",
+    "systemctl stop service",
+    "systemctl block service"
+   ],
+   "explain": "mask 是软链接到 /dev/null，连手动 start 都不行；disable 只是不开机自启。",
+   "type": "choice"
+  },
+  {
+   "id": "systemctl_isolate",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "切换到某个 target（如多用户模式）应使用？",
+   "answer": "systemctl isolate multi-user.target",
+   "distractors": [
+    "systemctl set-default multi-user.target",
+    "telinit 3",
+    "runlevel 3"
+   ],
+   "explain": "isolate 立即切换；set-default 改默认（下次启动生效）。",
+   "type": "choice"
+  },
+  {
+   "id": "unit_dependency",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "在 unit 文件里声明「本服务在 network 之后启动」应使用？",
+   "answer": "After=network.target",
+   "distractors": [
+    "Depends=network.target",
+    "RequiresAfter=network.target",
+    "StartAfter=network.target"
+   ],
+   "explain": "After/Before 只定义顺序，不建立依赖；Requires 才是依赖。通常两者配合。",
+   "type": "choice"
+  },
+  {
+   "id": "unit_exec_start",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "systemd unit 中定义启动命令的字段是？",
+   "answer": "ExecStart",
+   "distractors": [
+    "Start",
+    "Run",
+    "Command"
+   ],
+   "explain": "ExecStart 是主命令；ExecStartPre/ExecStop/ExecReload 是钩子。",
+   "type": "choice"
+  },
+  {
+   "id": "journalctl_since",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "查看最近 1 小时的日志应使用？",
+   "answer": "journalctl --since '1 hour ago'",
+   "distractors": [
+    "journalctl -1h",
+    "journalctl --last=1h",
+    "journalctl -t 1h"
+   ],
+   "explain": "--since/--until 支持相对和绝对时间。-n 100 看最后 100 行。",
+   "type": "choice"
+  },
+  {
+   "id": "journalctl_b",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "查看本次启动以来的日志应使用？",
+   "answer": "journalctl -b",
+   "distractors": [
+    "journalctl --boot-now",
+    "journalctl -c",
+    "journalctl --current"
+   ],
+   "explain": "-b 本次启动；-b -1 上一次启动（排查启动失败很有用）。",
+   "type": "choice"
+  },
+  {
+   "id": "crontab_user",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "查看当前用户的定时任务应使用？",
+   "answer": "crontab -l",
+   "distractors": [
+    "crontab -s",
+    "cat /etc/crontab",
+    "cron -l"
+   ],
+   "explain": "-l 列出，-e 编辑，-r 删除全部。",
+   "type": "choice"
+  },
+  {
+   "id": "cron_env",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "cron 任务里命令找不到（如 java）最常见原因是？",
+   "answer": "cron 的 PATH 很精简",
+   "distractors": [
+    "cron 不支持外部命令",
+    "cron 禁用网络",
+    "命令必须写全路径"
+   ],
+   "explain": "cron 默认 PATH 只有 /usr/bin:/bin。应在脚本里 export PATH 或写绝对路径。",
+   "type": "choice"
+  },
+  {
+   "id": "at_cmd",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "安排一次性定时任务（只执行一次）应使用？",
+   "answer": "at",
+   "distractors": [
+    "cron -o",
+    "once",
+    "timer"
+   ],
+   "explain": "at 是一次性；cron 是周期。at 任务由 atd 服务执行。",
+   "type": "choice"
+  },
+  {
+   "id": "systemd_timer",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "systemd 中替代 cron 的机制是？",
+   "answer": "timer unit",
+   "distractors": [
+    "cron unit",
+    "schedule.target",
+    "at.service"
+   ],
+   "explain": "timer 与 service 配对使用，支持单调定时器和持久化（错过的任务可补跑）。",
+   "type": "choice"
+  },
+  {
+   "id": "logrotate",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "自动轮转和压缩日志文件应使用？",
+   "answer": "logrotate",
+   "distractors": [
+    "logclean",
+    "rotate",
+    "logtrim"
+   ],
+   "explain": "logrotate 由 cron 每天跑，配置在 /etc/logrotate.d/。",
+   "type": "choice"
+  },
+  {
+   "id": "logrotate_copytruncate",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "让应用不重启也能轮转日志应使用？",
+   "answer": "copytruncate",
+   "distractors": [
+    "create",
+    "compress",
+    "delaycompress"
+   ],
+   "explain": "copytruncate 先复制再清空原文件，应用持有的文件句柄仍有效。",
+   "type": "choice"
+  },
+  {
+   "id": "hostnamectl",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "修改主机名应使用？",
+   "answer": "hostnamectl set-hostname newname",
+   "distractors": [
+    "hostname newname",
+    "sethost newname",
+    "sysctl hostname=newname"
+   ],
+   "explain": "hostnamectl 会同时改 /etc/hostname 和内核状态；hostname 命令只改当前会话。",
+   "type": "choice"
+  },
+  {
+   "id": "timedatectl",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "查看和修改系统时间、时区应使用？",
+   "answer": "timedatectl",
+   "distractors": [
+    "datectl",
+    "timecfg",
+    "clockctl"
+   ],
+   "explain": "timedatectl set-timezone Asia/Shanghai；status 看 NTP 同步状态。",
+   "type": "choice"
+  },
+  {
+   "id": "locale_conf",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "查看系统当前语言环境设置应使用？",
+   "answer": "locale",
+   "distractors": [
+    "lang -s",
+    "env -l",
+    "i18n -s"
+   ],
+   "explain": "locale 显示 LANG/LC_* 各项；locale -a 列出可用 locale。",
+   "type": "choice"
+  },
+  {
+   "id": "service_vs_systemctl",
+   "stage": 6,
+   "topic": "服务管理",
+   "prompt": "`service` 命令和 `systemctl` 的关系是？",
+   "answer": "service 是兼容层，实际转发给 systemd",
+   "distractors": [
+    "两者完全独立",
+    "service 是新版替代",
+    "systemctl 已废弃"
+   ],
+   "explain": "service 是旧接口，现代系统上它调用 systemctl。新脚本应直接用 systemctl。",
+   "type": "choice"
+  }
+ ],
+ "stageTitles": {
+  "1": "文件与目录",
+  "2": "文本处理",
+  "3": "权限管理",
+  "4": "进程管理",
+  "5": "磁盘管理",
+  "6": "服务管理",
+  "7": "网络",
+  "8": "压缩与打包",
+  "9": "Shell 脚本"
+ }
+}

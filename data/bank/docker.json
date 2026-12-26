@@ -1,0 +1,1722 @@
+{
+ "subject": "docker",
+ "entries": [
+  {
+   "id": "image_vs_container",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "关于镜像和容器的关系，正确的是？",
+   "answer": "镜像是只读模板，容器是镜像的运行实例",
+   "distractors": [
+    "容器是只读的，镜像是可读写的",
+    "镜像和容器是同一个东西",
+    "一个镜像只能启动一个容器"
+   ],
+   "explain": "镜像是分层只读文件系统；容器 = 镜像 + 可写层。删容器不影响镜像。",
+   "type": "choice"
+  },
+  {
+   "id": "dockerfile_from",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "Dockerfile 中指定基础镜像的指令是？",
+   "answer": "FROM",
+   "distractors": [
+    "BASE",
+    "IMAGE",
+    "RUN"
+   ],
+   "explain": "FROM 必须是第一条有效指令（除 ARG 外）。可以用 FROM scratch 从零构建。",
+   "type": "choice"
+  },
+  {
+   "id": "dockerfile_run",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "在构建镜像时执行命令（会被固化进镜像层）的指令是？",
+   "answer": "RUN",
+   "distractors": [
+    "CMD",
+    "ENTRYPOINT",
+    "EXEC"
+   ],
+   "explain": "RUN 在 build 时执行并生成新层；CMD/ENTRYPOINT 在容器启动时执行。",
+   "type": "choice"
+  },
+  {
+   "id": "cmd_vs_entry",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "CMD 和 ENTRYPOINT 的区别是？",
+   "answer": "CMD 可被 docker run 的参数覆盖，ENTRYPOINT 一般不可",
+   "distractors": [
+    "ENTRYPOINT 可被覆盖，CMD 不可",
+    "两者完全等价",
+    "CMD 只在构建时执行"
+   ],
+   "explain": "两者都存在时，CMD 的内容作为 ENTRYPOINT 的默认参数。",
+   "type": "choice"
+  },
+  {
+   "id": "copy_vs_add",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "COPY 和 ADD 的区别是？",
+   "answer": "ADD 支持自动解压和远程 URL，COPY 只做复制",
+   "distractors": [
+    "COPY 支持自动解压",
+    "两者完全等价",
+    "ADD 不能复制目录"
+   ],
+   "explain": "官方建议优先用 COPY，行为更可预测；ADD 的隐式行为常导致意外。",
+   "type": "choice"
+  },
+  {
+   "id": "layer_cache",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "构建镜像时某一步改了，后续步骤会？",
+   "answer": "缓存失效，从该步开始重新构建",
+   "distractors": [
+    "全部重新构建",
+    "后续步骤仍用缓存",
+    "只有该步重新执行"
+   ],
+   "explain": "缓存按层比对，某层输入变了，它和之后所有层都会重建。这也是为什么把 COPY 源码放最后。",
+   "type": "choice"
+  },
+  {
+   "id": "no_cache",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "构建时完全忽略缓存应加？",
+   "answer": "--no-cache",
+   "distractors": [
+    "--clean",
+    "--fresh",
+    "--rebuild"
+   ],
+   "explain": "--no-cache 每层都重新执行。debug 时用它排除缓存干扰。",
+   "type": "choice"
+  },
+  {
+   "id": "multi_stage",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "多阶段构建（multi-stage）的主要好处是？",
+   "answer": "最终镜像只保留运行所需内容，体积大幅减小",
+   "distractors": [
+    "构建速度更快",
+    "可以跳过所有缓存",
+    "镜像可以跨架构运行"
+   ],
+   "explain": "用前一个阶段编译产物，最后阶段从干净基础镜像复制，避免把编译工具链打进生产镜像。",
+   "type": "choice"
+  },
+  {
+   "id": "run_d",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "让容器在后台运行应使用？",
+   "answer": "docker run -d",
+   "distractors": [
+    "docker run -b",
+    "docker run --bg",
+    "docker run -i"
+   ],
+   "explain": "-d = detached；-it 是交互式（常用于调试）。",
+   "type": "choice"
+  },
+  {
+   "id": "run_rm",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "运行后自动删除容器应加？",
+   "answer": "--rm",
+   "distractors": [
+    "--delete",
+    "--auto-rm",
+    "--clean"
+   ],
+   "explain": "--rm 容器停止即删除，适合一次性任务。不加会残留停止的容器。",
+   "type": "choice"
+  },
+  {
+   "id": "run_name",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "给容器命名应使用？",
+   "answer": "--name mycontainer",
+   "distractors": [
+    "-n mycontainer",
+    "--id mycontainer",
+    "--tag mycontainer"
+   ],
+   "explain": "--name 便于用名字而非 ID 操作。同名会冲突，需先删旧容器。",
+   "type": "choice"
+  },
+  {
+   "id": "run_port",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "把容器 8080 映射到宿主 80，正确的是？",
+   "answer": "-p 80:8080",
+   "distractors": [
+    "-p 8080:80",
+    "--port 80-8080",
+    "-e 80:8080"
+   ],
+   "explain": "格式是 宿主端口:容器端口。加 -P 则随机映射所有 EXPOSE 端口。",
+   "type": "choice"
+  },
+  {
+   "id": "run_volume",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "挂载宿主目录到容器，正确的是？",
+   "answer": "-v /host/path:/container/path",
+   "distractors": [
+    "-v /container/path:/host/path",
+    "--mount host=/x",
+    "-b /host:/container"
+   ],
+   "explain": "顺序是 宿主:容器。加 :ro 变只读。命名卷用 -v name:/path。",
+   "type": "choice"
+  },
+  {
+   "id": "run_env",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "给容器传环境变量应使用？",
+   "answer": "-e KEY=VALUE",
+   "distractors": [
+    "--env-file KEY",
+    "-v KEY=VALUE",
+    "--var KEY=VALUE"
+   ],
+   "explain": "-e 单个设置；--env-file 从文件批量读。",
+   "type": "choice"
+  },
+  {
+   "id": "rm_stopped",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "删除所有已停止的容器应使用？",
+   "answer": "docker container prune",
+   "distractors": [
+    "docker rm all",
+    "docker ps -a | rm",
+    "docker clean"
+   ],
+   "explain": "prune 是官方清理命令。`docker rm $(docker ps -aq)` 是老写法。",
+   "type": "choice"
+  },
+  {
+   "id": "exec_it",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "进入一个正在运行的容器执行 bash 应使用？",
+   "answer": "docker exec -it container bash",
+   "distractors": [
+    "docker run -it container bash",
+    "docker attach container bash",
+    "docker start -it container bash"
+   ],
+   "explain": "exec 在运行中的容器里开新进程；run 会创建新容器；attach 是接管主进程的 stdio。",
+   "type": "choice"
+  },
+  {
+   "id": "logs_f",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "实时查看容器日志应使用？",
+   "answer": "docker logs -f container",
+   "distractors": [
+    "docker log -f container",
+    "docker tail container",
+    "docker attach container"
+   ],
+   "explain": "-f 跟踪；--tail 100 只看最后 100 行；--since 10m 按时间过滤。",
+   "type": "choice"
+  },
+  {
+   "id": "inspect",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "查看容器详细配置（IP、挂载、环境变量）应使用？",
+   "answer": "docker inspect container",
+   "distractors": [
+    "docker info container",
+    "docker ps container",
+    "docker detail container"
+   ],
+   "explain": "inspect 输出完整 JSON；`--format` 可提取单个字段。",
+   "type": "choice"
+  },
+  {
+   "id": "ps_a",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "查看所有容器（含已停止）应使用？",
+   "answer": "docker ps -a",
+   "distractors": [
+    "docker ps -l",
+    "docker ps --all-stopped",
+    "docker list"
+   ],
+   "explain": "-a = all；-l 只显示最近创建的；-q 只显示 ID。",
+   "type": "choice"
+  },
+  {
+   "id": "network_bridge",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "Docker 默认的桥接网络名称是？",
+   "answer": "bridge",
+   "distractors": [
+    "default",
+    "docker0",
+    "host"
+   ],
+   "explain": "默认网桥叫 bridge，对应宿主上的 docker0 接口。自定义网桥更推荐（支持容器名解析）。",
+   "type": "choice"
+  },
+  {
+   "id": "network_host",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "让容器直接使用宿主网络栈（无端口映射）应使用？",
+   "answer": "--network host",
+   "distractors": [
+    "--net=bridge",
+    "--network none",
+    "--net=host-only"
+   ],
+   "explain": "host 模式性能最好但隔离最差，容器内端口即宿主端口。",
+   "type": "choice"
+  },
+  {
+   "id": "network_none",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "让容器完全没有网络应使用？",
+   "answer": "--network none",
+   "distractors": [
+    "--network off",
+    "--no-network",
+    "--network isolate"
+   ],
+   "explain": "none 模式只有 loopback，适合安全隔离场景。",
+   "type": "choice"
+  },
+  {
+   "id": "network_custom",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "在同一自定义网桥中的容器如何互相访问？",
+   "answer": "直接用容器名作为主机名",
+   "distractors": [
+    "必须用 IP 地址",
+    "必须用 --link",
+    "必须配置 /etc/hosts"
+   ],
+   "explain": "自定义网桥内置 DNS，容器名可解析。默认 bridge 不支持，这就是推荐自定义网桥的原因。",
+   "type": "choice"
+  },
+  {
+   "id": "port_expose",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "EXPOSE 指令的作用是？",
+   "answer": "声明容器监听的端口（文档性质），不实际发布",
+   "distractors": [
+    "自动映射到宿主端口",
+    "打开防火墙端口",
+    "绑定到 0.0.0.0"
+   ],
+   "explain": "EXPOSE 只是元数据声明；真正发布要 -p。配合 -P 会随机映射所有 EXPOSE 端口。",
+   "type": "choice"
+  },
+  {
+   "id": "vol_named",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "命名卷（named volume）和绑定挂载（bind mount）的区别？",
+   "answer": "命名卷由 Docker 管理，bind mount 直接指向宿主路径",
+   "distractors": [
+    "命名卷不能持久化",
+    "bind mount 更快但会丢数据",
+    "两者完全等价"
+   ],
+   "explain": "命名卷在 /var/lib/docker/volumes 下，适合数据库；bind mount 适合开发时代码热加载。",
+   "type": "choice"
+  },
+  {
+   "id": "vol_ro",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "以只读方式挂载卷应加？",
+   "answer": ":ro",
+   "distractors": [
+    ":read",
+    "--ro",
+    ":readonly"
+   ],
+   "explain": "`-v name:/path:ro`。只读挂载可防止容器误写宿主文件。",
+   "type": "choice"
+  },
+  {
+   "id": "tmpfs",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "把数据放在内存中（容器停止即消失）应使用？",
+   "answer": "--tmpfs /path",
+   "distractors": [
+    "-v tmpfs:/path",
+    "--mount type=memory",
+    "--ram /path"
+   ],
+   "explain": "tmpfs 不落盘，适合缓存、临时文件；性能最好但不持久。",
+   "type": "choice"
+  },
+  {
+   "id": "dockerfile_workdir",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "设置后续指令工作目录的指令是？",
+   "answer": "WORKDIR",
+   "distractors": [
+    "CD",
+    "DIR",
+    "PWD"
+   ],
+   "explain": "WORKDIR 不存在会自动创建。不要用 RUN cd，它只影响那一条命令。",
+   "type": "choice"
+  },
+  {
+   "id": "dockerfile_env",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "设置镜像内环境变量的指令是？",
+   "answer": "ENV",
+   "distractors": [
+    "VAR",
+    "SET",
+    "EXPORT"
+   ],
+   "explain": "ENV 在构建和运行时都生效。ARG 只在构建期有效。",
+   "type": "choice"
+  },
+  {
+   "id": "dockerfile_arg",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "只在构建期有效的变量用？",
+   "answer": "ARG",
+   "distractors": [
+    "ENV",
+    "VAR",
+    "BUILDARG"
+   ],
+   "explain": "ARG 可通过 --build-arg 传入，不会留在最终镜像的环境变量里。",
+   "type": "choice"
+  },
+  {
+   "id": "healthcheck",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "让 Docker 定期检查容器健康应使用？",
+   "answer": "HEALTHCHECK 指令",
+   "distractors": [
+    "RUN curl --health",
+    "--health-cmd",
+    "LABEL health"
+   ],
+   "explain": "HEALTHCHECK 定义检查命令和间隔。配合 orchestrator 可实现不健康自动重启。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_up",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "启动 Compose 定义的所有服务应使用？",
+   "answer": "docker compose up -d",
+   "distractors": [
+    "docker-compose start",
+    "docker compose run",
+    "docker compose build"
+   ],
+   "explain": "docker compose（插件，无连字符）是新写法；docker-compose 是旧 Python 版本。-d 后台运行。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_build",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "只构建镜像不启动容器应使用？",
+   "answer": "docker compose build",
+   "distractors": [
+    "docker compose up --build",
+    "docker compose make",
+    "docker compose image"
+   ],
+   "explain": "build 只构建；up --build 会构建并启动。两者都受 cache 影响。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_depends",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "声明服务启动顺序应使用？",
+   "answer": "depends_on",
+   "distractors": [
+    "requires",
+    "after",
+    "links"
+   ],
+   "explain": "depends_on 只保证启动顺序，不保证服务就绪。要等就绪需 healthcheck + depends_on condition。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_env",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "Compose 从文件读取环境变量应使用？",
+   "answer": "env_file",
+   "distractors": [
+    "environment_file",
+    "env-file",
+    ".env.load"
+   ],
+   "explain": "env_file 指向文件；environment 直接列键值；.env 是自动加载的默认文件。",
+   "type": "choice"
+  },
+  {
+   "id": "prune_all",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "清理所有未使用的镜像、容器、网络应使用？",
+   "answer": "docker system prune",
+   "distractors": [
+    "docker clean all",
+    "docker rm --all",
+    "docker image clean"
+   ],
+   "explain": "加 -a 连未被标签引用的镜像也删。谨慎：会删掉所有停止的容器。",
+   "type": "choice"
+  },
+  {
+   "id": "save_load",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "把镜像导出为 tar 文件应使用？",
+   "answer": "docker save -o x.tar image",
+   "distractors": [
+    "docker export -o x.tar",
+    "docker image dump x.tar",
+    "docker pack image"
+   ],
+   "explain": "save 保存镜像（含所有层）；export 导出**容器**文件系统（丢历史）。load 对应 save。",
+   "type": "choice"
+  },
+  {
+   "id": "tag_push",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "给镜像打标签准备推送应使用？",
+   "answer": "docker tag src registry/img:tag",
+   "distractors": [
+    "docker label src registry/img",
+    "docker push src as registry/img",
+    "docker rename src registry/img"
+   ],
+   "explain": "tag 不改内容只加名字。推送到私有仓库需先 tag 成 仓库地址/名字:标签 的形式。",
+   "type": "choice"
+  },
+  {
+   "id": "stats",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "实时查看容器资源占用应使用？",
+   "answer": "docker stats",
+   "distractors": [
+    "docker top",
+    "docker monitor",
+    "docker info"
+   ],
+   "explain": "stats 类似容器的 top；top 看容器内进程；info 看守护进程整体信息。",
+   "type": "choice"
+  },
+  {
+   "id": "restart_policy",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "让容器随 Docker 守护进程自动重启应设置？",
+   "answer": "--restart always",
+   "distractors": [
+    "--restart auto",
+    "--auto-restart",
+    "--restart true"
+   ],
+   "explain": "always 总是重启；unless-stopped 手动停的不重启；on-failure:N 按退出码重启有限次。",
+   "type": "choice"
+  },
+  {
+   "id": "dockerignore",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": ".dockerignore 文件的作用是？",
+   "answer": "排除不需要送入构建上下文的文件",
+   "distractors": [
+    "排除不需要运行的容器",
+    "定义构建参数",
+    "忽略构建错误"
+   ],
+   "explain": "构建上下文会整体发送给 daemon。忽略 node_modules、.git 等可显著加快构建。",
+   "type": "choice"
+  },
+  {
+   "id": "user_in_dockerfile",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "让容器以非 root 用户运行应使用？",
+   "answer": "USER",
+   "distractors": [
+    "RUN useradd",
+    "--user-only",
+    "ROOT false"
+   ],
+   "explain": "默认 root。生产建议建普通用户并 USER 切换，减少容器逃逸危害。",
+   "type": "choice"
+  },
+  {
+   "id": "entrypoint_exec",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "ENTRYPOINT 用 exec 形式（JSON 数组）的好处是？",
+   "answer": "命令作为 PID 1 运行，能正确接收信号",
+   "distractors": [
+    "执行更快",
+    "可以省略 CMD",
+    "支持 shell 展开"
+   ],
+   "explain": "shell 形式（字符串）会起一层 sh，PID 1 是 sh，SIGTERM 传不到你的进程。exec 形式 [\"executable\",\"param\"] 直接接管。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_run_rm_it",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "临时起一个 Alpine 容器交互使用后自动删除，正确的是？",
+   "answer": "docker run --rm -it alpine sh",
+   "distractors": [
+    "docker run -it --delete alpine sh",
+    "docker exec -it --rm alpine sh",
+    "docker run -it -d alpine sh"
+   ],
+   "explain": "--rm -it 是调试容器的标准组合。-i 保持 stdin，-t 分配终端。",
+   "type": "choice"
+  },
+  {
+   "id": "cp_from_container",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "把容器内文件拷到宿主应使用？",
+   "answer": "docker cp container:/path /host",
+   "distractors": [
+    "docker copy container:/path /host",
+    "docker export container:/path",
+    "docker mount container:/path"
+   ],
+   "explain": "格式 容器:路径 宿主路径。反向同理。容器停止也能 cp。",
+   "type": "choice"
+  },
+  {
+   "id": "image_history",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "查看镜像每层的构建命令应使用？",
+   "answer": "docker history image",
+   "distractors": [
+    "docker layers image",
+    "docker inspect --layers",
+    "docker log image"
+   ],
+   "explain": "history 显示每层的创建命令和大小。可用于排查镜像为什么这么大。",
+   "type": "choice"
+  },
+  {
+   "id": "image_prune",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "删除所有未被容器使用的镜像应使用？",
+   "answer": "docker image prune",
+   "distractors": [
+    "docker rmi all",
+    "docker image rm --unused",
+    "docker clean image"
+   ],
+   "explain": "加 -a 删所有未被使用的（不只 dangling）。dangling 是 `<none>` 的中间层镜像。",
+   "type": "choice"
+  },
+  {
+   "id": "commit",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "把容器的修改保存为新镜像应使用？",
+   "answer": "docker commit",
+   "distractors": [
+    "docker save",
+    "docker tag",
+    "docker export"
+   ],
+   "explain": "commit 是手动做法，生产不推荐（不可复现）。应优先写 Dockerfile。",
+   "type": "choice"
+  },
+  {
+   "id": "build_context",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "`.dockerignore` 与构建上下文的关系？",
+   "answer": "它在打包上下文时排除匹配的文件",
+   "distractors": [
+    "它在运行时排除文件",
+    "它只影响 COPY 指令",
+    "它决定镜像分层"
+   ],
+   "explain": "上下文是 build 时发送给 daemon 的目录快照，过大既慢又占空间。",
+   "type": "choice"
+  },
+  {
+   "id": "network_port_conflict",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "宿主 80 端口已被占用，容器想映射 80 会？",
+   "answer": "启动失败，报端口已被占用",
+   "distractors": [
+    "自动改用 8080",
+    "容器内服务自动停",
+    "Docker 会强制抢占"
+   ],
+   "explain": "端口映射是宿主级别的独占绑定。可用其他宿主端口映射，如 -p 8080:80。",
+   "type": "choice"
+  },
+  {
+   "id": "volume_mount_file",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "把宿主单个文件挂载进容器，正确的是？",
+   "answer": "-v /host/file:/container/file",
+   "distractors": [
+    "-v /host:/container/file",
+    "-v file:/container/file",
+    "--file /host/file"
+   ],
+   "explain": "文件挂载路径必须完整对应。目录挂载会覆盖容器内该目录原有内容。",
+   "type": "choice"
+  },
+  {
+   "id": "swarm_init",
+   "stage": 7,
+   "topic": "Swarm",
+   "prompt": "初始化 Swarm 集群应使用？",
+   "answer": "docker swarm init",
+   "distractors": [
+    "docker cluster init",
+    "docker swarm create",
+    "docker mode swarm"
+   ],
+   "explain": "swarm init 在当前节点建集群并输出加入令牌。worker 用 join 加入。",
+   "type": "choice"
+  },
+  {
+   "id": "swarm_service",
+   "stage": 7,
+   "topic": "Swarm",
+   "prompt": "在 Swarm 中部署服务应使用？",
+   "answer": "docker service create",
+   "distractors": [
+    "docker container create",
+    "docker run --swarm",
+    "docker stack create"
+   ],
+   "explain": "service 是 Swarm 的调度单元，支持副本和滚动更新。stack 用于部署 compose 文件。",
+   "type": "choice"
+  },
+  {
+   "id": "dockerfile_onbuild",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "ONBUILD 指令的作用是？",
+   "answer": "让基于此镜像构建的子镜像触发指定指令",
+   "distractors": [
+    "在当前镜像构建时执行",
+    "标记镜像为构建完成",
+    "声明构建参数"
+   ],
+   "explain": "ONBUILD 注册触发器，只有当别人 FROM 这个镜像时才执行。基础镜像模板常用。",
+   "type": "choice"
+  },
+  {
+   "id": "dockerfile_shell_vs_exec",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "RUN 的 shell 形式和 exec 形式区别是？",
+   "answer": "shell 形式会启动 /bin/sh -c，exec 形式直接运行",
+   "distractors": [
+    "exec 形式不支持变量",
+    "shell 形式更快",
+    "两者完全等价"
+   ],
+   "explain": "exec 形式（JSON 数组）不经过 shell，因此不能用 $VAR 展开和管道，但信号传递正确。",
+   "type": "choice"
+  },
+  {
+   "id": "dockerfile_stopsignal",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "STOPSIGNAL 指令的作用是？",
+   "answer": "指定容器停止时发送的信号",
+   "distractors": [
+    "指定启动信号",
+    "指定重启信号",
+    "指定健康检查信号"
+   ],
+   "explain": "默认 SIGTERM。某些应用（如 nginx）用 SIGQUIT 才能优雅退出。",
+   "type": "choice"
+  },
+  {
+   "id": "dockerfile_expose_multi",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "EXPOSE 3000 5000 的含义是？",
+   "answer": "声明容器监听 3000 和 5000 两个端口",
+   "distractors": [
+    "映射到宿主 3000 和 5000",
+    "只暴露 3000",
+    "限制只能用这两个端口"
+   ],
+   "explain": "EXPOSE 可以接受多个端口。仍然只是声明，真正发布要 -p。",
+   "type": "choice"
+  },
+  {
+   "id": "dockerfile_shell_instr",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "SHELL 指令的作用是？",
+   "answer": "覆盖后续 RUN/CMD/ENTRYPOINT 使用的默认 shell",
+   "distractors": [
+    "指定容器登录 shell",
+    "指定基础镜像",
+    "指定构建参数"
+   ],
+   "explain": "Windows 容器常用 SHELL [\"powershell\", \"-Command\"]。Linux 默认 /bin/sh -c。",
+   "type": "choice"
+  },
+  {
+   "id": "image_size_reduce",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "减小镜像体积的有效做法是？",
+   "answer": "合并 RUN 层并在同一层清理缓存",
+   "distractors": [
+    "使用更大的基础镜像",
+    "每步单独 RUN",
+    "保留所有缓存"
+   ],
+   "explain": "同一 RUN 里 install + rm 缓存，避免缓存留在独立层里。多阶段构建也能减小体积。",
+   "type": "choice"
+  },
+  {
+   "id": "dangling_image",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "dangling 镜像指的是？",
+   "answer": "没有标签且不被任何镜像引用的中间层镜像",
+   "distractors": [
+    "损坏的镜像",
+    "超过大小的镜像",
+    "未推送的镜像"
+   ],
+   "explain": "显示为 <none>:<none>。docker image prune 默认只删 dangling。",
+   "type": "choice"
+  },
+  {
+   "id": "build_arg_vs_env",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "构建时传参和运行时传参分别用什么？",
+   "answer": "ARG 和 ENV",
+   "distractors": [
+    "ENV 和 ARG",
+    "VAR 和 ENV",
+    "ARG 和 VAR"
+   ],
+   "explain": "ARG 只在 build 期有效，不留在镜像环境变量里；ENV 构建和运行都生效。",
+   "type": "choice"
+  },
+  {
+   "id": "image_digest",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "镜像的 digest 是什么？",
+   "answer": "镜像内容的 SHA256 摘要",
+   "distractors": [
+    "镜像的大小",
+    "镜像的构建时间",
+    "镜像的标签"
+   ],
+   "explain": "digest 是内容寻址，同一 digest 保证内容完全一致。by-digest 拉取可防标签漂移。",
+   "type": "choice"
+  },
+  {
+   "id": "manifest_multiarch",
+   "stage": 1,
+   "topic": "镜像与容器",
+   "prompt": "多架构镜像（multi-arch）靠什么实现？",
+   "answer": "manifest list / image index",
+   "distractors": [
+    "多个 tag",
+    "多个仓库",
+    "压缩格式"
+   ],
+   "explain": "manifest list 列出各平台的镜像 digest，拉取时按当前架构自动选择。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_run_readonly",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "让容器根文件系统只读应使用？",
+   "answer": "--read-only",
+   "distractors": [
+    "--ro",
+    "--root-ro",
+    "--fs-readonly"
+   ],
+   "explain": "只读根文件系统是重要的加固手段。需要写的地方用 tmpfs 或卷挂载。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_run_pids",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "限制容器内进程数应使用？",
+   "answer": "--pids-limit",
+   "distractors": [
+    "--max-pids",
+    "--pid-max",
+    "--process-limit"
+   ],
+   "explain": "防止 fork 炸弹。--pids-limit 100 之类的值能有效限制。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_run_cap_drop",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "去掉容器所有 Linux capabilities 应使用？",
+   "answer": "--cap-drop ALL",
+   "distractors": [
+    "--no-caps",
+    "--cap-none",
+    "--drop-all"
+   ],
+   "explain": "capabilities 是 root 权限的细分。只加需要的（--cap-add NET_ADMIN）能显著降低风险。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_run_security_opt",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "禁止容器内进程提权应使用？",
+   "answer": "--security-opt no-new-privileges",
+   "distractors": [
+    "--no-suid",
+    "--no-priv-esc",
+    "--secure"
+   ],
+   "explain": "no-new-privileges 阻止 setuid 提权，防止容器内漏洞利用。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_run_user",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "以指定用户运行容器应使用？",
+   "answer": "--user 1000:1000",
+   "distractors": [
+    "-u user",
+    "--uid 1000",
+    "--run-as 1000"
+   ],
+   "explain": "--user 可以用用户名或 UID。用 UID 更可控（不依赖镜像内 /etc/passwd）。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_run_memory",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "限制容器内存为 512M 应使用？",
+   "answer": "--memory 512m",
+   "distractors": [
+    "--mem 512m",
+    "-m 512",
+    "--max-memory 512m"
+   ],
+   "explain": "--memory 是硬限制，超限会 OOMKill。--memory-swap 控制总量（含 swap）。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_run_cpu",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "限制容器使用 2 个 CPU 核心应使用？",
+   "answer": "--cpus 2",
+   "distractors": [
+    "--cpu 2",
+    "--cpus=2core",
+    "--max-cpu 2"
+   ],
+   "explain": "--cpus 是相对值（2 = 2 个核）。--cpuset-cpus 指定具体核心。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_run_restart_onfailure",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "只在非零退出时重启，最多 3 次应使用？",
+   "answer": "--restart on-failure:3",
+   "distractors": [
+    "--restart on-failure",
+    "--restart 3",
+    "--restart always:3"
+   ],
+   "explain": "on-failure:N 限制重试次数，避免无限重启风暴。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_rm_all",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "删除所有容器（含运行中的）应使用？",
+   "answer": "docker rm -f $(docker ps -aq)",
+   "distractors": [
+    "docker rm all",
+    "docker container rm --all",
+    "docker clean containers"
+   ],
+   "explain": "-f 强制删除运行中的。官方更推荐 docker container prune（只删停止的）。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_update",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "运行中的容器调整资源限制应使用？",
+   "answer": "docker update",
+   "distractors": [
+    "docker set",
+    "docker modify",
+    "docker config"
+   ],
+   "explain": "docker update --memory 1g container。部分参数需要重启才生效。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_pause",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "暂停容器内所有进程应使用？",
+   "answer": "docker pause",
+   "distractors": [
+    "docker stop",
+    "docker suspend",
+    "docker freeze"
+   ],
+   "explain": "pause 用 cgroup freezer 冻结进程，不发送信号；unpause 恢复。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_rename",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "修改已存在容器的名字应使用？",
+   "answer": "docker rename old new",
+   "distractors": [
+    "docker name old new",
+    "docker update --name new",
+    "docker tag old new"
+   ],
+   "explain": "rename 立即生效。同名冲突会报错。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_diff",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "查看容器内文件系统的改动应使用？",
+   "answer": "docker diff container",
+   "distractors": [
+    "docker changes container",
+    "docker status container",
+    "docker ls container"
+   ],
+   "explain": "输出 A（新增）/C（修改）/D（删除）标记，排查「容器里到底改了什么」很有用。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_top",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "查看容器内运行的进程应使用？",
+   "answer": "docker top container",
+   "distractors": [
+    "docker ps container",
+    "docker procs container",
+    "docker exec top"
+   ],
+   "explain": "类似容器内的 ps。比 exec 进去看轻量。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_events",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "实时查看 Docker 事件流（创建/启动/停止）应使用？",
+   "answer": "docker events",
+   "distractors": [
+    "docker log --events",
+    "docker watch",
+    "docker monitor"
+   ],
+   "explain": "events 是审计和排障利器，可配合 --filter 只看某容器。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_wait",
+   "stage": 2,
+   "topic": "容器生命周期",
+   "prompt": "阻塞等待容器退出并返回退出码应使用？",
+   "answer": "docker wait container",
+   "distractors": [
+    "docker join container",
+    "docker await container",
+    "docker stop --wait"
+   ],
+   "explain": "在脚本里等容器跑完很有用，比如一次性任务。",
+   "type": "choice"
+  },
+  {
+   "id": "network_inspect",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "查看某个网络的详细信息（子网、网关、容器）应使用？",
+   "answer": "docker network inspect",
+   "distractors": [
+    "docker net show",
+    "docker network info",
+    "docker net ls"
+   ],
+   "explain": "inspect 输出 IPAM 配置和所有接入容器。排查容器网络问题第一步。",
+   "type": "choice"
+  },
+  {
+   "id": "network_create_subnet",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "创建指定子网的自定义网桥应使用？",
+   "answer": "docker network create --subnet 172.20.0.0/16 mynet",
+   "distractors": [
+    "docker network create -s 172.20.0.0/16",
+    "docker net new 172.20",
+    "docker network add --ip 172.20"
+   ],
+   "explain": "--subnet 指定子网，--gateway 指定网关。自定义网桥支持容器名解析。",
+   "type": "choice"
+  },
+  {
+   "id": "network_disconnect",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "把容器从网络中断开应使用？",
+   "answer": "docker network disconnect net container",
+   "distractors": [
+    "docker network rm container",
+    "docker disconnect net container",
+    "docker net detach"
+   ],
+   "explain": "disconnect 后容器失去该网络。--force 用于强制断开。",
+   "type": "choice"
+  },
+  {
+   "id": "dns_option",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "给容器指定 DNS 服务器应使用？",
+   "answer": "--dns 8.8.8.8",
+   "distractors": [
+    "--nameserver 8.8.8.8",
+    "--resolver 8.8.8.8",
+    "--dns-server 8.8.8.8"
+   ],
+   "explain": "--dns 可多次指定。--dns-search 指定搜索域。",
+   "type": "choice"
+  },
+  {
+   "id": "add_host",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "给容器加一条 hosts 记录应使用？",
+   "answer": "--add-host name:ip",
+   "distractors": [
+    "--hosts name:ip",
+    "--etc-hosts name:ip",
+    "--host-entry name:ip"
+   ],
+   "explain": "适用于固定 IP 的场景。动态环境应依赖 DNS 而不是写死 hosts。",
+   "type": "choice"
+  },
+  {
+   "id": "publish_all",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "把所有 EXPOSE 端口随机映射到宿主应使用？",
+   "answer": "-P",
+   "distractors": [
+    "-p all",
+    "--publish-all-ports",
+    "-p *"
+   ],
+   "explain": "-P（大写）随机映射；-p（小写）指定映射。随机端口可用 docker port 查。",
+   "type": "choice"
+  },
+  {
+   "id": "macvlan",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "让容器拥有局域网内独立 MAC 和 IP 应使用？",
+   "answer": "macvlan 网络",
+   "distractors": [
+    "bridge 网络",
+    "host 网络",
+    "overlay 网络"
+   ],
+   "explain": "macvlan 让容器直接出现在物理网络上，适合需要独立 IP 的场景。",
+   "type": "choice"
+  },
+  {
+   "id": "overlay_network",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "跨主机的容器通信应使用？",
+   "answer": "overlay 网络",
+   "distractors": [
+    "bridge 网络",
+    "host 网络",
+    "macvlan 网络"
+   ],
+   "explain": "overlay 是 Swarm 模式的多主机网络。需要 Swarm 或第三方 CNI。",
+   "type": "choice"
+  },
+  {
+   "id": "iptables_docker",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "Docker 的端口映射底层靠什么实现？",
+   "answer": "iptables DNAT 规则",
+   "distractors": [
+    "路由表",
+    "ARP 代理",
+    "eBPF"
+   ],
+   "explain": "Docker 在 nat 表加 DNAT 规则。手工改 iptables 可能被 Docker 覆盖。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_gwbridge",
+   "stage": 3,
+   "topic": "网络",
+   "prompt": "docker_gwbridge 的作用是？",
+   "answer": "为 overlay 网络提供外部连通性",
+   "distractors": [
+    "连接所有容器",
+    "提供 DNS 服务",
+    "隔离容器"
+   ],
+   "explain": "Swarm 模式下每个节点都有 docker_gwbridge，是 overlay 出网的通道。",
+   "type": "choice"
+  },
+  {
+   "id": "volume_inspect",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "查看卷的挂载点应使用？",
+   "answer": "docker volume inspect",
+   "distractors": [
+    "docker vol show",
+    "docker volume ls -v",
+    "docker volume info"
+   ],
+   "explain": "inspect 显示 Mountpoint（通常在 /var/lib/docker/volumes/<name>/_data）。",
+   "type": "choice"
+  },
+  {
+   "id": "volume_prune",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "删除所有未被容器使用的卷应使用？",
+   "answer": "docker volume prune",
+   "distractors": [
+    "docker volume rm all",
+    "docker volume clean",
+    "docker rm volumes"
+   ],
+   "explain": "卷不会随容器删除而自动删除（除非 --rm 配合匿名卷）。prune 要谨慎。",
+   "type": "choice"
+  },
+  {
+   "id": "mount_type",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "--mount 的三种类型是？",
+   "answer": "volume、bind、tmpfs",
+   "distractors": [
+    "volume、mount、link",
+    "disk、file、mem",
+    "local、remote、temp"
+   ],
+   "explain": "推荐用 --mount（语法更清晰）：type=volume/bind/tmpfs,source=...,target=...",
+   "type": "choice"
+  },
+  {
+   "id": "bind_propagation",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "控制 bind mount 的挂载传播应使用？",
+   "answer": "bind-propagation",
+   "distractors": [
+    "mount-propagation",
+    "propagation-mode",
+    "shared-mount"
+   ],
+   "explain": "shared/rslave/private 等。容器内挂载是否反映到宿主由它控制。",
+   "type": "choice"
+  },
+  {
+   "id": "volume_driver",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "使用第三方存储驱动（如 NFS 插件）应指定？",
+   "answer": "--driver",
+   "distractors": [
+    "--type",
+    "--backend",
+    "--storage"
+   ],
+   "explain": "docker volume create --driver <plugin>。常见有 nfs、 RexRay 等插件。",
+   "type": "choice"
+  },
+  {
+   "id": "tmpfs_size",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "限制 tmpfs 挂载大小应使用？",
+   "answer": "--tmpfs /path:size=1g",
+   "distractors": [
+    "--tmpfs /path --size 1g",
+    "--tmpfs-size 1g",
+    "--mount type=tmpfs,size=1g"
+   ],
+   "explain": "tmpfs 默认占可用内存的一半。限制大小避免吃光内存。",
+   "type": "choice"
+  },
+  {
+   "id": "copy_up",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "容器内修改镜像文件时的行为是？",
+   "answer": "写时复制（copy-on-write）到可写层",
+   "distractors": [
+    "直接修改镜像层",
+    "报错拒绝写入",
+    "覆盖原文件"
+   ],
+   "explain": "镜像层只读。第一次写时复制到容器层，所以镜像不受影响。",
+   "type": "choice"
+  },
+  {
+   "id": "storage_driver",
+   "stage": 4,
+   "topic": "存储",
+   "prompt": "Docker 在 ext4 上默认使用的存储驱动是？",
+   "answer": "overlay2",
+   "distractors": [
+    "aufs",
+    "devicemapper",
+    "btrfs"
+   ],
+   "explain": "overlay2 是现代默认。旧系统可能是 aufs 或 devicemapper。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_system_df",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "查看 Docker 各资源占用空间应使用？",
+   "answer": "docker system df",
+   "distractors": [
+    "docker disk usage",
+    "docker df",
+    "docker space"
+   ],
+   "explain": "显示镜像/容器/卷/构建缓存各占多少。-v 显示明细。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_save_multi",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "把多个镜像打进一个 tar 应使用？",
+   "answer": "docker save -o x.tar img1 img2",
+   "distractors": [
+    "docker save img1 > x.tar img2",
+    "docker export img1 img2",
+    "docker pack img1 img2"
+   ],
+   "explain": "save 可以接受多个镜像名。load 时会全部载入。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_export_vs_save",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "docker export 和 save 的区别是？",
+   "answer": "export 只导出容器文件系统，丢历史；save 保留镜像层和元数据",
+   "distractors": [
+    "两者等价",
+    "save 只导出容器",
+    "export 保留所有层"
+   ],
+   "explain": "export 导出的是扁平文件系统（可用于导入成新镜像），save 才是镜像迁移的正道。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_login",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "登录私有镜像仓库应使用？",
+   "answer": "docker login",
+   "distractors": [
+    "docker auth",
+    "docker registry login",
+    "docker push --auth"
+   ],
+   "explain": "凭据存在 ~/.docker/config.json（可用 credential helper 加密）。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_registry_mirror",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "配置国内镜像加速应修改？",
+   "answer": "/etc/docker/daemon.json 的 registry-mirrors",
+   "distractors": [
+    "docker.conf 的 mirror",
+    "daemon.conf 的 registry",
+    "config.json 的 mirror"
+   ],
+   "explain": "改完需 systemctl restart docker。镜像站地址各云厂商不同。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_daemon_json",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "Docker 守护进程的主配置文件是？",
+   "answer": "/etc/docker/daemon.json",
+   "distractors": [
+    "/etc/docker/docker.conf",
+    "/etc/default/docker",
+    "/etc/docker.conf"
+   ],
+   "explain": "daemon.json 是 JSON 格式，语法错误会导致 docker 启动失败。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_log_driver",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "把容器日志送到 json-file 之外的驱动应使用？",
+   "answer": "--log-driver",
+   "distractors": [
+    "--log-type",
+    "--logging",
+    "--log-to"
+   ],
+   "explain": "可选 json-file、syslog、journald、fluentd、gelf 等。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_log_opt",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "限制单个容器日志文件最大 10M、保留 3 个应使用？",
+   "answer": "--log-opt max-size=10m --log-opt max-file=3",
+   "distractors": [
+    "--log-max 10m",
+    "--log-size=10m --log-rotate=3",
+    "--log-limit 10m"
+   ],
+   "explain": "不限制日志会让磁盘被撑爆。这是生产必备配置。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_healthcheck_cmd",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "手动为运行中容器添加健康检查应使用？",
+   "answer": "docker healthcheck 不支持运行中添加（需重建）",
+   "distractors": [
+    "docker healthcheck add",
+    "docker update --health",
+    "docker check add"
+   ],
+   "explain": "HEALTHCHECK 只能在 Dockerfile 或 create 时指定。运行中的容器要重建才能加。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_inspect_format",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "用 inspect 只取容器的 IP 地址应使用？",
+   "answer": "--format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'",
+   "distractors": [
+    "--format .IP",
+    "--ip-only",
+    "--field NetworkSettings.IP"
+   ],
+   "explain": "--format 用 Go 模板。取单个字段比解析整个 JSON 高效。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_cp_dir",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "把宿主目录复制进容器应使用？",
+   "answer": "docker cp /host/dir container:/container/",
+   "distractors": [
+    "docker copy /host/dir container:/",
+    "docker mount --copy",
+    "docker add /host/dir"
+   ],
+   "explain": "cp 支持文件和目录，容器停止也能操作。不会触发 COPY 指令。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_build_rm",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "构建后自动删除中间容器应使用？",
+   "answer": "--rm（默认开启）",
+   "distractors": [
+    "--clean",
+    "--remove",
+    "--auto-rm"
+   ],
+   "explain": "0.1.2 之后默认就是 --rm。--force-rm 连失败的中间容器也删。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_build_squash",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "把镜像所有层合并成一层应使用？",
+   "answer": "--squash（需实验特性）",
+   "distractors": [
+    "--merge",
+    "--flatten",
+    "--compact"
+   ],
+   "explain": "squash 减小层数但丢失缓存优势。生产更常用多阶段构建。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_trust",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "验证镜像签名（内容信任）应启用？",
+   "answer": "DOCKER_CONTENT_TRUST=1",
+   "distractors": [
+    "--verify",
+    "--trust",
+    "--sign"
+   ],
+   "explain": "内容信任用 Notary 验证发布者签名。开启后无法拉未签名镜像。",
+   "type": "choice"
+  },
+  {
+   "id": "docker_info_vs_version",
+   "stage": 5,
+   "topic": "运维",
+   "prompt": "查看 Docker 守护进程详细配置应使用？",
+   "answer": "docker info",
+   "distractors": [
+    "docker version",
+    "docker status",
+    "docker config"
+   ],
+   "explain": "info 显示存储驱动、日志驱动、安全选项等；version 只看版本。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_profiles",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "让某些服务只在指定 profile 下启动应使用？",
+   "answer": "profiles",
+   "distractors": [
+    "groups",
+    "tags",
+    "when"
+   ],
+   "explain": "profiles 允许多个服务定义在同一个文件里，按需启动。--profile 指定。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_healthcheck",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "让 Compose 等待服务健康后再启动依赖应使用？",
+   "answer": "depends_on 配合 condition: service_healthy",
+   "distractors": [
+    "depends_on: healthy",
+    "wait_for: healthy",
+    "depends_on --health"
+   ],
+   "explain": "默认 depends_on 只等启动顺序。加 condition 才等健康检查通过。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_build_args",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "Compose 里传构建参数应使用？",
+   "answer": "build.args",
+   "distractors": [
+    "build.env",
+    "args",
+    "build.params"
+   ],
+   "explain": "build.args 对应 --build-arg。可引用 .env 里的变量。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_extends",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "在多个 Compose 文件间复用配置应使用？",
+   "answer": "extends 或多文件 -f",
+   "distractors": [
+    "include",
+    "import",
+    "inherit"
+   ],
+   "explain": "extends 引用其他文件的服务；-f 多次指定可叠加配置。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_override",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "docker-compose.override.yml 的作用是？",
+   "answer": "自动叠加覆盖基础配置（开发环境用）",
+   "distractors": [
+    "完全替换基础配置",
+    "回滚配置",
+    "仅用于生产"
+   ],
+   "explain": "override.yml 存在时会自动合并，适合开发时加挂载、调试端口。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_logs",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "查看所有服务的日志应使用？",
+   "answer": "docker compose logs",
+   "distractors": [
+    "docker compose log all",
+    "docker logs --compose",
+    "docker compose tail"
+   ],
+   "explain": "-f 跟踪，--tail 100 看最后 100 行，服务名可筛选。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_scale",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "Compose 里扩缩某个服务应使用？",
+   "answer": "docker compose up -d --scale web=3",
+   "distractors": [
+    "docker compose scale web=3",
+    "docker compose replicas 3",
+    "docker compose --n 3"
+   ],
+   "explain": "--scale 在 up 时指定副本数。Swarm 用 service scale。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_down_v",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "停止并删除容器和匿名卷应使用？",
+   "answer": "docker compose down -v",
+   "distractors": [
+    "docker compose stop -v",
+    "docker compose rm -v",
+    "docker compose down --volumes"
+   ],
+   "explain": "-v 连卷一起删（数据丢失风险）。--remove-orphans 清理残留容器。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_config",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "验证 Compose 文件语法并查看最终配置应使用？",
+   "answer": "docker compose config",
+   "distractors": [
+    "docker compose check",
+    "docker compose validate",
+    "docker compose verify"
+   ],
+   "explain": "config 会展开变量、合并多文件，输出最终 YAML。排查配置错误很有用。",
+   "type": "choice"
+  },
+  {
+   "id": "compose_env_var",
+   "stage": 6,
+   "topic": "Compose",
+   "prompt": "Compose 里引用 .env 文件的变量应使用？",
+   "answer": "${VAR}",
+   "distractors": [
+    "$VAR",
+    "%VAR%",
+    "{{VAR}}"
+   ],
+   "explain": "${VAR} 或 ${VAR:-default}。--env-file 可指定其他文件。",
+   "type": "choice"
+  }
+ ],
+ "stageTitles": {
+  "1": "镜像与容器",
+  "2": "容器生命周期",
+  "3": "网络",
+  "4": "存储",
+  "5": "运维",
+  "6": "Compose",
+  "7": "Swarm"
+ }
+}

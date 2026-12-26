@@ -1,0 +1,3346 @@
+{
+ "subject": "driving",
+ "entries": [
+  {
+   "id": "red_light",
+   "stage": 1,
+   "topic": "交通信号",
+   "prompt": "红灯亮时，已经越过停止线的车辆应？",
+   "answer": "可以继续通行",
+   "distractors": [
+    "立即停车",
+    "倒车回停止线",
+    "原地等待"
+   ],
+   "explain": "红灯亮时已过停止线的车辆可继续通过路口，未越线的应在停止线内停车。",
+   "type": "choice"
+  },
+  {
+   "id": "yellow_light",
+   "stage": 1,
+   "topic": "交通信号",
+   "prompt": "黄灯亮时，车辆应？",
+   "answer": "已越过停止线的可继续通行，未越线的应停车",
+   "distractors": [
+    "加速通过",
+    "立即停车",
+    "倒车"
+   ],
+   "explain": "黄灯是警示信号。加速抢黄灯极易引发事故，也是违法。",
+   "type": "choice"
+  },
+  {
+   "id": "green_arrow",
+   "stage": 1,
+   "topic": "交通信号",
+   "prompt": "绿灯亮时，转弯车辆应？",
+   "answer": "让行被放行的直行车辆和行人",
+   "distractors": [
+    "优先通行",
+    "加速通过",
+    "可以不让行"
+   ],
+   "explain": "转弯让直行、右转让左转、不让行人，是三条基本让行规则。",
+   "type": "choice"
+  },
+  {
+   "id": "stop_sign",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "八角形红底白字「停」标志表示？",
+   "answer": "必须停车瞭望，确认安全后通行",
+   "distractors": [
+    "减速通过",
+    "禁止通行",
+    "停车让行（可不看）"
+   ],
+   "explain": "停车让行标志要求完全停住。减速让行是倒三角形。",
+   "type": "choice"
+  },
+  {
+   "id": "yield_sign",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "倒三角形红边白底标志是？",
+   "answer": "减速让行",
+   "distractors": [
+    "停车让行",
+    "禁止通行",
+    "限速"
+   ],
+   "explain": "减速让行要求减速观察，必要时停车。停车让行是八角形。",
+   "type": "choice"
+  },
+  {
+   "id": "no_entry",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "红底白横杠的圆形标志表示？",
+   "answer": "禁止驶入",
+   "distractors": [
+    "禁止通行",
+    "禁止停车",
+    "单行道"
+   ],
+   "explain": "禁止驶入（红底白横杠）用于单行道出口。禁止通行是红圈白底。",
+   "type": "choice"
+  },
+  {
+   "id": "speed_limit",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "圆形红边白底黑字「60」表示？",
+   "answer": "最高时速不得超过 60 公里",
+   "distractors": [
+    "最低时速 60",
+    "建议时速 60",
+    "解除限速 60"
+   ],
+   "explain": "最高限速是红圈；最低限速是蓝底白字；解除限速是黑框灰底。",
+   "type": "choice"
+  },
+  {
+   "id": "no_parking",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "蓝底红叉的圆形标志表示？",
+   "answer": "禁止长时和临时停车",
+   "distractors": [
+    "禁止长时停车",
+    "可以临时停车",
+    "停车收费"
+   ],
+   "explain": "禁止临时停车是蓝底红叉；禁止长时停车是蓝底红单斜杠。",
+   "type": "choice"
+  },
+  {
+   "id": "one_way",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "蓝底白色箭头（方形）表示？",
+   "answer": "单行道方向",
+   "distractors": [
+    "直行",
+    "禁止驶入",
+    "指路"
+   ],
+   "explain": "方形蓝底箭头是指示标志；圆形红边才是禁令标志。",
+   "type": "choice"
+  },
+  {
+   "id": "pedestrian_crossing",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "三角形黄底黑色行人图案表示？",
+   "answer": "前方有人行横道，注意行人",
+   "distractors": [
+    "禁止行人通行",
+    "行人专用道",
+    "步行街"
+   ],
+   "explain": "这是警告标志（黄底三角），提示注意，不是禁止。",
+   "type": "choice"
+  },
+  {
+   "id": "school_zone",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "黄底三角形内有两个行人（一大一小）表示？",
+   "answer": "前方学校区域，减速慢行",
+   "distractors": [
+    "人行横道",
+    "注意儿童",
+    "禁止停车"
+   ],
+   "explain": "注意儿童标志提示学校、幼儿园区域，应减速并随时准备停车。",
+   "type": "choice"
+  },
+  {
+   "id": "seatbelt",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "驾驶机动车时必须？",
+   "answer": "驾驶人和乘客都系安全带",
+   "distractors": [
+    "只有驾驶人系",
+    "高速上才系",
+    "只需前排系"
+   ],
+   "explain": "法律规定驾驶人和所有乘客都必须系安全带。不系记分罚款。",
+   "type": "choice"
+  },
+  {
+   "id": "drunk_drive",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "饮酒后驾驶机动车会？",
+   "answer": "暂扣驾驶证并处罚款，记 12 分",
+   "distractors": [
+    "只警告",
+    "扣 6 分",
+    "吊销后 5 年不得重考"
+   ],
+   "explain": "酒驾（20-80mg/100ml）暂扣 6 个月驾照+罚款+记 12 分。醉驾（≥80）追究刑责、吊销驾照、5 年内不得重考。",
+   "type": "choice"
+  },
+  {
+   "id": "phone_drive",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "驾驶时拨打手持电话会？",
+   "answer": "记 3 分并罚款",
+   "distractors": [
+    "只罚款不记分",
+    "记 6 分",
+    "不处罚"
+   ],
+   "explain": "驾驶时手持电话是违法行为。使用免提设备同样会分散注意力，不建议。",
+   "type": "choice"
+  },
+  {
+   "id": "fatigue",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "连续驾驶超过 4 小时未休息，应？",
+   "answer": "停车休息不少于 20 分钟",
+   "distractors": [
+    "减速继续",
+    "换人驾驶即可",
+    "休息 10 分钟"
+   ],
+   "explain": "连续驾驶 4 小时必须休息 20 分钟以上。疲劳驾驶记分罚款。",
+   "type": "choice"
+  },
+  {
+   "id": "following_distance",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "高速公路行车，时速 100 公里时安全车距应保持？",
+   "answer": "100 米以上",
+   "distractors": [
+    "50 米",
+    "30 米",
+    "200 米"
+   ],
+   "explain": "时速超过 100 公里时，车距应保持 100 米以上；低于 100 时可适当缩短但不小于 50 米。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_lane",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "高速公路应急车道？",
+   "answer": "仅在紧急情况停车时使用",
+   "distractors": [
+    "可以正常行驶",
+    "可以超车",
+    "可以停车休息"
+   ],
+   "explain": "非紧急情况占用应急车道记 6 分罚款。事故或故障时停车要开双闪、设警示牌、人员撤离。",
+   "type": "choice"
+  },
+  {
+   "id": "warning_triangle",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "高速公路上车辆故障，警告标志应设在车后？",
+   "answer": "150 米以外",
+   "distractors": [
+    "50 米",
+    "100 米",
+    "30 米"
+   ],
+   "explain": "普通道路 50-100 米；高速公路 150 米以外。夜间或恶劣天气还要开示廓灯和双闪。",
+   "type": "choice"
+  },
+  {
+   "id": "tunnel_light",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "进入隧道前应？",
+   "answer": "开启近光灯，减速",
+   "distractors": [
+    "开远光灯",
+    "开双闪",
+    "加速通过"
+   ],
+   "explain": "隧道内光线突变，开近光灯并减速。隧道内禁止超车、停车。",
+   "type": "choice"
+  },
+  {
+   "id": "rain_light",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "雨天行车应使用？",
+   "answer": "近光灯和雾灯（视雨势）",
+   "distractors": [
+    "远光灯",
+    "只开双闪",
+    "不开灯"
+   ],
+   "explain": "雨天开远光灯会被水滴反射造成眩光。雨大能见度低时开雾灯。",
+   "type": "choice"
+  },
+  {
+   "id": "fog_drive",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "雾天行车应开启？",
+   "answer": "雾灯和危险报警闪光灯",
+   "distractors": [
+    "远光灯",
+    "只开近光灯",
+    "转向灯"
+   ],
+   "explain": "雾灯穿透力强。能见度低于 50 米时，最高时速不得超过 20 公里并尽快驶离高速。",
+   "type": "choice"
+  },
+  {
+   "id": "night_meet",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "夜间会车时应？",
+   "answer": "距对方 150 米外改用近光灯",
+   "distractors": [
+    "保持远光灯",
+    "交替使用远近光",
+    "关闭大灯"
+   ],
+   "explain": "夜间会车 150 米外改近光。用远光会使对方眩目，极易出事。",
+   "type": "choice"
+  },
+  {
+   "id": "overtake",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "超车时应从被超车辆的？",
+   "answer": "左侧超越",
+   "distractors": [
+    "右侧超越",
+    "任意一侧",
+    "紧跟其后"
+   ],
+   "explain": "我国实行右侧通行，超车从左侧。右侧超车违法且危险（右侧是慢车道）。",
+   "type": "choice"
+  },
+  {
+   "id": "no_overtake",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "下列哪种情况禁止超车？",
+   "answer": "前车正在左转弯",
+   "distractors": [
+    "前车速度较慢",
+    "道路笔直",
+    "前方 200 米无车"
+   ],
+   "explain": "前车正在转弯、掉头、超车，或通过交叉路口、人行横道时，不得超车。",
+   "type": "choice"
+  },
+  {
+   "id": "right_of_way",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "没有交通信号的路口，转弯车辆应让？",
+   "answer": "直行车辆先行",
+   "distractors": [
+    "转弯车辆先行",
+    "谁先进入谁先行",
+    "大车先行"
+   ],
+   "explain": "转弯让直行、右转让左转。相对方向行驶的右转弯车辆让左转弯车辆。",
+   "type": "choice"
+  },
+  {
+   "id": "right_turn_left",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "相对方向行驶时，右转弯车辆应让？",
+   "answer": "左转弯车辆先行",
+   "distractors": [
+    "右转弯先行",
+    "同时转弯",
+    "直行车辆"
+   ],
+   "explain": "右转让左转（左转车辆车头朝向复杂，危险更大）。",
+   "type": "choice"
+  },
+  {
+   "id": "school_bus",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "遇到停车上下学生的校车，应？",
+   "answer": "停车等待，不得超越",
+   "distractors": [
+    "减速通过",
+    "鸣笛催促",
+    "从左侧超越"
+   ],
+   "explain": "校车停车上下学生时，同向车道车辆必须停车等待。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_vehicle",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "执行紧急任务的救护车、消防车应？",
+   "answer": "立即让行",
+   "distractors": [
+    "加速通过",
+    "按原速行驶",
+    "跟在后面"
+   ],
+   "explain": "特种车辆执行任务时其他车辆和行人应当让行。不让行会记分罚款。",
+   "type": "choice"
+  },
+  {
+   "id": "intersection_no_signal",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "无信号灯无标志的交叉路口，应？",
+   "answer": "减速慢行，让右方来车先行",
+   "distractors": [
+    "加速通过",
+    "让左方来车",
+    "鸣笛通过"
+   ],
+   "explain": "无信号路口，让右方道路的来车先行。这是默认让行规则。",
+   "type": "choice"
+  },
+  {
+   "id": "roundabout",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "进入环形路口时，应让？",
+   "answer": "已在环岛内的车辆先行",
+   "distractors": [
+    "进入车辆先行",
+    "右侧车辆先行",
+    "左侧车辆先行"
+   ],
+   "explain": "环岛内车辆有优先权。进入环岛不用开转向灯，驶出时开右转向灯。",
+   "type": "choice"
+  },
+  {
+   "id": "bus_lane",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "公交专用车道在规定时间内？",
+   "answer": "其他车辆不得驶入",
+   "distractors": [
+    "可以借道超车",
+    "可以临时停车",
+    "货车可以驶入"
+   ],
+   "explain": "公交专用道在规定时段内禁止其他车辆通行。记分罚款。",
+   "type": "choice"
+  },
+  {
+   "id": "honk",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "在禁止鸣喇叭的区域应？",
+   "answer": "不得鸣喇叭",
+   "distractors": [
+    "可以短促鸣笛",
+    "可以用灯光代替",
+    "只在紧急时鸣"
+   ],
+   "explain": "禁鸣区域不得鸣喇叭。可以用灯光提示，但要注意不要造成眩光。",
+   "type": "choice"
+  },
+  {
+   "id": "reverse",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "在高速公路或城市快速路上？",
+   "answer": "不得倒车、逆行、掉头",
+   "distractors": [
+    "可以倒车找出口",
+    "可以掉头",
+    "可以停车问路"
+   ],
+   "explain": "高速上倒车、逆行、掉头是严重违法，记 12 分。错过出口应继续前行。",
+   "type": "choice"
+  },
+  {
+   "id": "wrong_exit",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "高速公路错过出口应？",
+   "answer": "继续行驶到下一出口",
+   "distractors": [
+    "倒车回去",
+    "逆行回去",
+    "紧急停车"
+   ],
+   "explain": "错过出口继续前行是唯一合法选择。倒车逆行记 12 分且极易致命。",
+   "type": "choice"
+  },
+  {
+   "id": "stop_engine",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "车辆在行驶中发动机突然熄火，应？",
+   "answer": "利用惯性靠边停车，检查原因",
+   "distractors": [
+    "立即刹车",
+    "反复启动",
+    "空挡滑行"
+   ],
+   "explain": "熄火后转向助力和刹车助力会减弱，应握稳方向、利用惯性靠边。",
+   "type": "choice"
+  },
+  {
+   "id": "tire_burst",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "行驶中爆胎应？",
+   "answer": "双手握稳方向，缓踩刹车，靠边停车",
+   "distractors": [
+    "立即急刹",
+    "猛打方向",
+    "拉紧手刹"
+   ],
+   "explain": "爆胎时急刹或猛打方向会失控。应保持方向稳定，轻踩刹车减速。",
+   "type": "choice"
+  },
+  {
+   "id": "brake_fail",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "制动失灵时，错误的做法是？",
+   "answer": "猛拉手刹",
+   "distractors": [
+    "抢挡减速",
+    "利用障碍物减速",
+    "开启双闪"
+   ],
+   "explain": "高速行驶中猛拉手刹会导致甩尾失控。应抢挡、利用发动机制动。",
+   "type": "choice"
+  },
+  {
+   "id": "water_fording",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "通过积水路段应？",
+   "answer": "低速慢行，避免换挡和停车",
+   "distractors": [
+    "高速冲过",
+    "空挡滑行",
+    "熄火后重新启动"
+   ],
+   "explain": "高速通过会溅起水浪进入进气口。熄火后切勿再次启动，否则发动机进水损坏。",
+   "type": "choice"
+  },
+  {
+   "id": "abs",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "ABS 系统的作用是？",
+   "answer": "防止紧急制动时车轮抱死",
+   "distractors": [
+    "缩短所有情况下的制动距离",
+    "防止车辆侧滑",
+    "提高转弯性能"
+   ],
+   "explain": "ABS 防止抱死，让你在制动时仍能转向。它不缩短干地制动距离，而是保持可控。",
+   "type": "choice"
+  },
+  {
+   "id": "esp",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "ESP（车身电子稳定系统）的作用是？",
+   "answer": "防止车辆在急转弯时失控",
+   "distractors": [
+    "省油",
+    "提升加速",
+    "防止爆胎"
+   ],
+   "explain": "ESP 通过单独制动车轮和降低扭矩来纠正转向不足/过度。",
+   "type": "choice"
+  },
+  {
+   "id": "airbag",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "安全气囊必须配合什么使用才有效？",
+   "answer": "安全带",
+   "distractors": [
+    "儿童座椅",
+    "头枕",
+    "后视镜"
+   ],
+   "explain": "气囊爆发力极大，不系安全带会被气囊击伤。两者必须配合使用。",
+   "type": "choice"
+  },
+  {
+   "id": "child_seat",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "12 岁以下儿童应？",
+   "answer": "使用儿童安全座椅，不得坐前排",
+   "distractors": [
+    "坐前排",
+    "由大人抱着",
+    "系成人安全带"
+   ],
+   "explain": "儿童必须使用安全座椅。前排气囊对儿童致命。",
+   "type": "choice"
+  },
+  {
+   "id": "dashboard_warn",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "仪表盘机油压力报警灯亮起，应？",
+   "answer": "立即停车检查，不能继续行驶",
+   "distractors": [
+    "继续开",
+    "减速慢行",
+    "等红灯时检查"
+   ],
+   "explain": "机油压力不足会导致发动机拉缸报废。必须立即停车熄火检查。",
+   "type": "choice"
+  },
+  {
+   "id": "battery_light",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "行驶中充电指示灯亮起表示？",
+   "answer": "发电机不发电，需尽快检修",
+   "distractors": [
+    "电瓶已充满",
+    "正常现象",
+    "需要熄火"
+   ],
+   "explain": "发电机不发电时车辆靠电瓶供电，耗尽后会熄火。应尽快维修。",
+   "type": "choice"
+  },
+  {
+   "id": "handbrake",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "坡道停车应？",
+   "answer": "拉紧手刹并挂挡（手动挡）/挂 P 挡（自动挡）",
+   "distractors": [
+    "只挂挡不拉手刹",
+    "只拉手刹",
+    "方向盘回正即可"
+   ],
+   "explain": "坡道停车必须拉紧手刹。手动挡挂挡、自动挡挂 P 挡，必要时垫石块。",
+   "type": "choice"
+  },
+  {
+   "id": "headlight_use",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "夜间在照明良好的城市道路应使用？",
+   "answer": "近光灯",
+   "distractors": [
+    "远光灯",
+    "示廓灯",
+    "不使用灯光"
+   ],
+   "explain": "照明良好路段用近光灯。远光灯会眩目其他车辆和行人。",
+   "type": "choice"
+  },
+  {
+   "id": "fog_light_use",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "雾灯的使用条件是？",
+   "answer": "能见度低的雾、雨、雪天气",
+   "distractors": [
+    "夜间常开",
+    "白天常开",
+    "转弯时使用"
+   ],
+   "explain": "雾灯穿透力强，但平时使用会眩目后车。只在恶劣天气使用。",
+   "type": "choice"
+  },
+  {
+   "id": "turn_signal",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "变更车道前应提前开启？",
+   "answer": "转向灯，确认安全后变更",
+   "distractors": [
+    "鸣喇叭",
+    "双闪灯",
+    "近光灯"
+   ],
+   "explain": "提前 3 秒以上开转向灯。转向灯表示意图，不表示路权。",
+   "type": "choice"
+  },
+  {
+   "id": "hazard_light",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "车辆发生故障临时停车应开启？",
+   "answer": "危险报警闪光灯（双闪）",
+   "distractors": [
+    "左转向灯",
+    "近光灯",
+    "雾灯"
+   ],
+   "explain": "双闪表示车辆处于异常状态。临时停车、牵引、车队行驶也可用。",
+   "type": "choice"
+  },
+  {
+   "id": "double_flash_see",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "看到前方车辆开双闪，表示？",
+   "answer": "该车可能发生故障或临时停车",
+   "distractors": [
+    "该车要超车",
+    "该车在左转",
+    "该车是特种车"
+   ],
+   "explain": "双闪是危险报警信号。跟车时看到双闪应减速保持距离。",
+   "type": "choice"
+  },
+  {
+   "id": "high_beam_trap",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "对向车辆一直开远光灯，应？",
+   "answer": "减速靠右，避免直视",
+   "distractors": [
+    "也开远光灯对射",
+    "加速通过",
+    "鸣喇叭"
+   ],
+   "explain": "对射会双方都看不清。应减速靠右，视线避开强光，必要时停车。",
+   "type": "choice"
+  },
+  {
+   "id": "accident_minor",
+   "stage": 6,
+   "topic": "事故处理",
+   "prompt": "只造成轻微财产损失、无人员伤亡的事故，应？",
+   "answer": "拍照固定证据后撤离现场，自行协商",
+   "distractors": [
+    "必须等交警",
+    "继续行驶",
+    "原地不动"
+   ],
+   "explain": "轻微事故应先拍照（含位置、车牌、碰撞部位），撤离后协商或走快处快赔。",
+   "type": "choice"
+  },
+  {
+   "id": "accident_injury",
+   "stage": 6,
+   "topic": "事故处理",
+   "prompt": "发生人员受伤的事故应？",
+   "answer": "立即抢救伤员并报警",
+   "distractors": [
+    "先协商赔偿",
+    "移动车辆",
+    "等待对方报警"
+   ],
+   "explain": "救人优先。抢救伤员需移动车辆的，应标明原始位置。",
+   "type": "choice"
+  },
+  {
+   "id": "accident_escape",
+   "stage": 6,
+   "topic": "事故处理",
+   "prompt": "造成交通事故后逃逸会？",
+   "answer": "吊销驾驶证，终身不得重新取得",
+   "distractors": [
+    "记 12 分",
+    "罚款 2000 元",
+    "扣证 6 个月"
+   ],
+   "explain": "逃逸构成犯罪的可追究刑责，且终身禁驾。即使轻微事故逃逸也是重罚。",
+   "type": "choice"
+  },
+  {
+   "id": "accident_report",
+   "stage": 6,
+   "topic": "事故处理",
+   "prompt": "报警时不需要说明的是？",
+   "answer": "自己的收入情况",
+   "distractors": [
+    "事故地点",
+    "伤亡情况",
+    "车辆车牌"
+   ],
+   "explain": "报警要说清地点、伤亡、车辆、事故类型。收入与事故处理无关。",
+   "type": "choice"
+  },
+  {
+   "id": "fines_12",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "醉酒驾驶机动车一次记？",
+   "answer": "12 分并吊销驾照",
+   "distractors": [
+    "6 分",
+    "3 分",
+    "不记分"
+   ],
+   "explain": "酒驾记 12 分暂扣驾照；醉驾吊销驾照并追究刑责。",
+   "type": "choice"
+  },
+  {
+   "id": "fines_speed",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "驾驶中型以上载客汽车超速 20% 以上未达 50%，一次记？",
+   "answer": "6 分",
+   "distractors": [
+    "3 分",
+    "12 分",
+    "1 分"
+   ],
+   "explain": "普通车辆超速 20%-50% 记 6 分；超 50% 记 12 分。特殊车型标准更严。",
+   "type": "choice"
+  },
+  {
+   "id": "license_renew",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "驾驶证有效期满前多久应申请换证？",
+   "answer": "90 日内",
+   "distractors": [
+    "30 日",
+    "6 个月",
+    "1 年"
+   ],
+   "explain": "有效期满前 90 日内申请换证。逾期一年未换证会被注销。",
+   "type": "choice"
+  },
+  {
+   "id": "license_points",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "一个记分周期内记满 12 分，应？",
+   "answer": "参加学习并考试",
+   "distractors": [
+    "自动清零",
+    "缴纳罚款即可",
+    "驾照作废"
+   ],
+   "explain": "记满 12 分需扣留驾照，参加 7 天学习后考科目一。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_brake",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "转向失控时，应？",
+   "answer": "果断连续踩刹车，尽快减速停车",
+   "distractors": [
+    "拉紧手刹",
+    "猛打方向",
+    "空挡滑行"
+   ],
+   "explain": "转向失控应立即减速停车。不可拉紧手刹（会甩尾）。",
+   "type": "choice"
+  },
+  {
+   "id": "fire_car",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "车辆起火时，应？",
+   "answer": "立即停车、断电、疏散人员、用灭火器扑救",
+   "distractors": [
+    "继续行驶",
+    "打开引擎盖查看",
+    "用水浇"
+   ],
+   "explain": "起火先断电（防电路助燃），人员撤离到上风方向。不要贸然开引擎盖。",
+   "type": "choice"
+  },
+  {
+   "id": "flood_road",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "车辆在积水中熄火，应？",
+   "answer": "不要再次启动，联系救援",
+   "distractors": [
+    "立即重新启动",
+    "推车到高处",
+    "挂空挡滑行"
+   ],
+   "explain": "二次启动会导致发动机进水顶气门，属于人为损坏，保险可能拒赔。",
+   "type": "choice"
+  },
+  {
+   "id": "hit_person",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "撞人后，应？",
+   "answer": "立即停车、抢救伤员、保护现场、报警",
+   "distractors": [
+    "先离开再报警",
+    "移动伤员到路边",
+    "协商私了"
+   ],
+   "explain": "停车、救人、保护现场、报警，缺一不可。移动伤员需标记原始位置。",
+   "type": "choice"
+  },
+  {
+   "id": "typhoon_drive",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "台风天气行车应？",
+   "answer": "降低车速、保持车距、避免急刹",
+   "distractors": [
+    "加速通过",
+    "开远光灯",
+    "靠边停车等待"
+   ],
+   "explain": "台风天侧风会吹偏车辆。双手握稳方向，避免急刹急转。",
+   "type": "choice"
+  },
+  {
+   "id": "highway_entry",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "进入高速公路加速车道后应？",
+   "answer": "提速到 60 公里/小时以上再汇入主路",
+   "distractors": [
+    "直接汇入",
+    "停车观察",
+    "让主路车辆让行"
+   ],
+   "explain": "加速车道的作用是提速。汇入主路不得影响主路车辆正常行驶。",
+   "type": "choice"
+  },
+  {
+   "id": "highway_exit",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "驶离高速公路应？",
+   "answer": "提前开启右转向灯，进入减速车道",
+   "distractors": [
+    "在行车道直接减速",
+    "急打方向",
+    "倒车"
+   ],
+   "explain": "提前变道到最右侧，进入减速车道减速。不可在行车道突然减速。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_50m",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "圆形蓝底白字「50」的最低限速标志表示？",
+   "answer": "最低时速不得低于 50 公里",
+   "distractors": [
+    "最高 50",
+    "建议 50",
+    "解除 50"
+   ],
+   "explain": "最低限速是蓝底白字圆形。最高限速是红圈白底黑字。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_no_honk",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "红圈内画喇叭并划斜杠表示？",
+   "answer": "禁止鸣喇叭",
+   "distractors": [
+    "禁止通行",
+    "禁止超车",
+    "禁止停车"
+   ],
+   "explain": "禁令标志都是红圈。斜杠表示禁止该行为。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_school_bus",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "黄底三角形内画校车的标志表示？",
+   "answer": "前方注意校车",
+   "distractors": [
+    "校车专用道",
+    "禁止校车通行",
+    "学校区域"
+   ],
+   "explain": "注意校车标志提醒前方可能有校车停靠，需准备停车让行。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_merge",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "黄底三角形内两条线汇成一条表示？",
+   "answer": "前方车道合并",
+   "distractors": [
+    "前方施工",
+    "前方变窄",
+    "前方交叉"
+   ],
+   "explain": "车道合并警告。应提前变道，交替通行（拉链式通行）。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_construction",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "黄底三角形内有工人施工图案表示？",
+   "answer": "前方施工",
+   "distractors": [
+    "前方事故",
+    "前方拥堵",
+    "禁止通行"
+   ],
+   "explain": "施工标志提示前方道路施工，应减速并按指示行驶。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_slippery",
+   "stage": 1,
+   "topic": "交通标志",
+   "prompt": "黄底三角形内有车辆打滑图案表示？",
+   "answer": "前方路面易滑",
+   "distractors": [
+    "前方积水",
+    "前方结冰",
+    "禁止超车"
+   ],
+   "explain": "易滑标志提示路面附着力低，应减速、避免急刹急转。",
+   "type": "choice"
+  },
+  {
+   "id": "traffic_police",
+   "stage": 1,
+   "topic": "交通信号",
+   "prompt": "交通警察发出停止手势时，车辆应？",
+   "answer": "在停止线前停车",
+   "distractors": [
+    "加速通过",
+    "缓慢通行",
+    "倒车"
+   ],
+   "explain": "交警手势优先于信号灯。停止手势是左臂向前上方平伸，掌心向前。",
+   "type": "choice"
+  },
+  {
+   "id": "traffic_police_go",
+   "stage": 1,
+   "topic": "交通信号",
+   "prompt": "交警左臂向左平伸，掌心向前，表示？",
+   "answer": "左转弯信号",
+   "distractors": [
+    "停止信号",
+    "直行信号",
+    "右转弯信号"
+   ],
+   "explain": "左臂向左平伸是左转弯信号；右臂向右平伸是右转弯信号；双臂平伸是直行。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_no_left",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "红圈内画左转弯箭头并划斜杠表示？",
+   "answer": "禁止向左转弯",
+   "distractors": [
+    "禁止直行",
+    "允许左转",
+    "单行道"
+   ],
+   "explain": "禁令标志用红圈+斜杠。禁止左转、禁止右转、禁止掉头都是这个模式。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_no_u_turn",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "红圈内画掉头箭头并划斜杠表示？",
+   "answer": "禁止掉头",
+   "distractors": [
+    "允许掉头",
+    "禁止左转",
+    "必须掉头"
+   ],
+   "explain": "禁止掉头标志。没有此标志且无禁止左转弯时，可以掉头（不影响其他车辆）。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_honk_ok",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "蓝底白色喇叭图案表示？",
+   "answer": "允许鸣喇叭",
+   "distractors": [
+    "禁止鸣喇叭",
+    "必须鸣喇叭",
+    "示意鸣笛"
+   ],
+   "explain": "这是指示标志（蓝底）。红圈斜杠才是禁止鸣喇叭。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_min_speed_end",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "白底黑字带斜杠的圆形标志表示？",
+   "answer": "解除最低限速",
+   "distractors": [
+    "最低限速",
+    "最高限速",
+    "禁止通行"
+   ],
+   "explain": "解除限速标志是白底黑字加黑色斜杠。最高限速是红圈。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_distance",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "高速公路上的「2km」预告标志表示？",
+   "answer": "距离某地点还有 2 公里",
+   "distractors": [
+    "限速 2 公里",
+    "前方 2 公里施工",
+    "剩余 2 车道"
+   ],
+   "explain": "里程预告标志。高速出口通常有 2km、1km、500m 三级预告。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_tunnel",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内画隧道图案表示？",
+   "answer": "前方有隧道",
+   "distractors": [
+    "禁止通行",
+    "前方施工",
+    "注意行人"
+   ],
+   "explain": "警告标志提示前方隧道，应开灯减速。隧道内禁止超车停车。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_bridge",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内画桥面图案表示？",
+   "answer": "前方桥面（注意横风）",
+   "distractors": [
+    "前方施工",
+    "禁止通行",
+    "注意落石"
+   ],
+   "explain": "桥面警告提醒注意横风。桥面侧风大，应握稳方向。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_falling_rock",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内有石头滚落图案表示？",
+   "answer": "前方注意落石",
+   "distractors": [
+    "前方施工",
+    "山体滑坡",
+    "禁止通行"
+   ],
+   "explain": "落石警告常见于山区公路。通过时不要停车，注意观察。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_animal",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内画鹿或牛表示？",
+   "answer": "前方注意动物",
+   "distractors": [
+    "动物园",
+    "禁止通行",
+    "牧场"
+   ],
+   "explain": "动物警告提示可能有动物横穿。夜间尤其危险，应减速。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_railway",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内画火车图案表示？",
+   "answer": "前方有人行铁路道口",
+   "distractors": [
+    "火车站",
+    "禁止通行",
+    "前方施工"
+   ],
+   "explain": "无人看守铁路道口标志。通过前应停车瞭望，一停二看三通过。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_roundabout_warn",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内画环形箭头表示？",
+   "answer": "前方有环岛",
+   "distractors": [
+    "禁止掉头",
+    "环岛出口",
+    "单行道"
+   ],
+   "explain": "环岛警告。进入环岛不用开转向灯，驶出时开右转向灯。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_narrow_road",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内两条线中间变窄表示？",
+   "answer": "前方道路变窄",
+   "distractors": [
+    "前方施工",
+    "禁止超车",
+    "道路封闭"
+   ],
+   "explain": "道路变窄警告。应减速，注意会车。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_two_way",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内上下两个箭头表示？",
+   "answer": "前方由单行道进入双向通行路段",
+   "distractors": [
+    "双向超车",
+    "禁止超车",
+    "单行道"
+   ],
+   "explain": "双向交通警告。提醒注意对向来车。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_crossroad",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内十字交叉表示？",
+   "answer": "前方有交叉路口",
+   "distractors": [
+    "禁止通行",
+    "十字路口封闭",
+    "环形路口"
+   ],
+   "explain": "交叉路口警告。应减速慢行，让右方来车先行。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_T_junction",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内 T 形表示？",
+   "answer": "前方有 T 形交叉路口",
+   "distractors": [
+    "禁止直行",
+    "丁字路口封闭",
+    "死路"
+   ],
+   "explain": "T 形路口警告。主干 road 车辆有优先权。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_slippery_when_wet",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内车轮带水花表示？",
+   "answer": "雨天路面易滑",
+   "distractors": [
+    "禁止通行",
+    "前方积水",
+    "注意落石"
+   ],
+   "explain": "路面易滑警告。应减速、增大车距、避免急刹。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_low_clearance",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内上下两横线表示？",
+   "answer": "前方限高",
+   "distractors": [
+    "限宽",
+    "限重",
+    "限速"
+   ],
+   "explain": "限高警告。大型车辆需注意高度限制。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_axle_load",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内画车轴和数字表示？",
+   "answer": "限制轴重",
+   "distractors": [
+    "限制总重",
+    "限制高度",
+    "限制宽度"
+   ],
+   "explain": "轴重限制针对单轴承载。总重限制是另一个标志。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_no_overtake_truck",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内两车并行表示？",
+   "answer": "前方禁止超车",
+   "distractors": [
+    "禁止通行",
+    "超车区开始",
+    "注意会车"
+   ],
+   "explain": "禁止超车警告。常见于视线不良路段。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_obstacles",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内画障碍物表示？",
+   "answer": "前方有障碍物，注意绕行",
+   "distractors": [
+    "道路封闭",
+    "禁止通行",
+    "施工"
+   ],
+   "explain": "障碍物警告。按标志指示方向绕行。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_traffic_light_ahead",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "黄底三角形内画信号灯表示？",
+   "answer": "前方有交通信号灯",
+   "distractors": [
+    "信号灯故障",
+    "禁止通行",
+    "注意行人"
+   ],
+   "explain": "信号灯警告。提前减速，准备停车。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_exit_2km",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "绿底白字「出口 2km」表示？",
+   "answer": "距离出口还有 2 公里",
+   "distractors": [
+    "出口已关闭",
+    "2 公里后限速",
+    "出口 2 车道"
+   ],
+   "explain": "高速出口预告。提前变道到最右侧，不要突然减速。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_service_area",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "蓝底白字带加油机图案表示？",
+   "answer": "前方有服务区",
+   "distractors": [
+    "加油站关闭",
+    "禁止停车",
+    "维修站"
+   ],
+   "explain": "服务区预告。高速每隔约 50 公里设有服务区。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_emergency_phone",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "绿底白色电话图案表示？",
+   "answer": "紧急电话位置",
+   "distractors": [
+    "服务电话",
+    "报警电话",
+    "救援电话"
+   ],
+   "explain": "紧急电话通常每 2 公里一对。事故时可就近使用。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_keep_right",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "蓝底白色箭头向右下表示？",
+   "answer": "靠右行驶",
+   "distractors": [
+    "靠左行驶",
+    "右转",
+    "禁止左转"
+   ],
+   "explain": "指示标志（蓝底）。用于分流岛前，指示车辆靠右。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_turn_left_only",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "蓝底白色左转箭头表示？",
+   "answer": "只准向左转弯",
+   "distractors": [
+    "可以左转",
+    "禁止左转",
+    "左转待转"
+   ],
+   "explain": "指示标志表示必须按箭头方向行驶。直行会违章。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_straight_only",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "蓝底白色向上箭头表示？",
+   "answer": "只准直行",
+   "distractors": [
+    "可以直行",
+    "禁止直行",
+    "单行道"
+   ],
+   "explain": "直行标志。该车道不能转弯。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_bus_only",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "蓝底白色公交车图案表示？",
+   "answer": "公交车专用车道",
+   "distractors": [
+    "公交站",
+    "禁止公交",
+    "大型车道"
+   ],
+   "explain": "公交专用道在规定时段内只允许公交车通行。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_non_motor",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "蓝底白色自行车图案表示？",
+   "answer": "非机动车行驶",
+   "distractors": [
+    "自行车道",
+    "禁止自行车",
+    "人行横道"
+   ],
+   "explain": "非机动车行驶标志。混合道路上机动车不应占用。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_parking_lot",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "蓝底白色 P 字表示？",
+   "answer": "停车场",
+   "distractors": [
+    "禁止停车",
+    "临时停车",
+    "停车位已满"
+   ],
+   "explain": "P 是指示标志，表示可以停车。红圈斜杠才是禁止停车。",
+   "type": "choice"
+  },
+  {
+   "id": "sign_uhf",
+   "stage": 1,
+   "topic": "交通信号与标志",
+   "prompt": "红圈内画加油站并划斜杠表示？",
+   "answer": "禁止加油",
+   "distractors": [
+    "加油站",
+    "必须加油",
+    "禁止停车"
+   ],
+   "explain": "较少见。禁令标志统一是红圈+斜杠模式。",
+   "type": "choice"
+  },
+  {
+   "id": "mirror_adjust",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "调整后视镜时，应能看到？",
+   "answer": "车身一部分和后方路况",
+   "distractors": [
+    "全部车身",
+    "只看后方",
+    "看不到车身"
+   ],
+   "explain": "后视镜要留一点车身作为参照。中央后视镜应能看到整个后窗。",
+   "type": "choice"
+  },
+  {
+   "id": "blind_spot",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "变道前除了看后视镜还应？",
+   "answer": "转头看盲区",
+   "distractors": [
+    "只看后视镜",
+    "加速通过",
+    "鸣喇叭"
+   ],
+   "explain": "后视镜有盲区。变道前必须转头确认盲区无车。",
+   "type": "choice"
+  },
+  {
+   "id": "two_second_rule",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "跟车时的「两秒法则」是指？",
+   "answer": "保持至少 2 秒的行驶距离",
+   "distractors": [
+    "2 秒后变道",
+    "2 秒内刹车",
+    "2 秒看一次后视镜"
+   ],
+   "explain": "两秒法则：前车经过某点后，你的车应在 2 秒后到达该点。雨天加到 4 秒。",
+   "type": "choice"
+  },
+  {
+   "id": "engine_brake",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "长下坡时利用发动机制动应？",
+   "answer": "挂低挡位",
+   "distractors": [
+    "挂空挡",
+    "踩离合滑行",
+    "挂最高挡"
+   ],
+   "explain": "低挡位提高转速，用发动机制动控制车速，避免刹车过热失效。",
+   "type": "choice"
+  },
+  {
+   "id": "hydroplaning",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "车辆发生水漂（滑水）现象时应？",
+   "answer": "松开油门，不要急刹",
+   "distractors": [
+    "猛踩刹车",
+    "急打方向",
+    "加速通过"
+   ],
+   "explain": "水漂时轮胎失去抓地力。应松油门让车速自然下降，保持方向稳定。",
+   "type": "choice"
+  },
+  {
+   "id": "tire_pressure",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "轮胎气压过高会导致？",
+   "answer": "抓地力下降，制动距离变长",
+   "distractors": [
+    "油耗增加",
+    "轮胎磨损减少",
+    "更舒适"
+   ],
+   "explain": "气压过高使胎面中心磨损、抓地力下降；过低则侧壁发热、油耗增加。",
+   "type": "choice"
+  },
+  {
+   "id": "tire_tread",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "轮胎花纹深度低于多少应更换？",
+   "answer": "1.6 毫米",
+   "distractors": [
+    "3 毫米",
+    "5 毫米",
+    "0.5 毫米"
+   ],
+   "explain": "法定最低 1.6mm。冬季建议不低于 4mm，湿地抓地力明显更好。",
+   "type": "choice"
+  },
+  {
+   "id": "brake_fade",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "连续下坡后刹车变软的原因是？",
+   "answer": "刹车过热导致热衰退",
+   "distractors": [
+    "刹车油用完",
+    "轮胎磨损",
+    "发动机故障"
+   ],
+   "explain": "刹车片过热会热衰退。应提前用发动机制动，避免长时间踩刹车。",
+   "type": "choice"
+  },
+  {
+   "id": "seat_position",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "正确坐姿应保证？",
+   "answer": "能看到全部仪表，踩刹车时膝盖微弯",
+   "distractors": [
+    "离方向盘越近越好",
+    "完全伸直腿",
+    "可以舒服地躺着"
+   ],
+   "explain": "坐姿影响反应速度和安全带保护效果。手腕应能搭在方向盘顶端。",
+   "type": "choice"
+  },
+  {
+   "id": "headrest",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "头枕的正确位置是？",
+   "answer": "顶部与头顶平齐，尽量贴近后脑",
+   "distractors": [
+    "在脖子位置",
+    "越低越好",
+    "不需要调整"
+   ],
+   "explain": "头枕防止追尾时的挥鞭伤。位置不对反而增加伤害。",
+   "type": "choice"
+  },
+  {
+   "id": "child_in_car",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "抱孩子在车里的危险是？",
+   "answer": "碰撞时孩子会变成大人的「安全气囊」",
+   "distractors": [
+    "孩子会不舒服",
+    "没有危险",
+    "只是不礼貌"
+   ],
+   "explain": "碰撞时大人身体前倾，抱着的幼儿会被压向仪表台或飞出。必须用安全座椅。",
+   "type": "choice"
+  },
+  {
+   "id": "airbag_radius",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "安全气囊弹出时，乘员应保持的距离是？",
+   "answer": "胸部距方向盘至少 25 厘米",
+   "distractors": [
+    "10 厘米",
+    "5 厘米",
+    "越近越好"
+   ],
+   "explain": "气囊弹出速度极快（约 300km/h），距离过近会受严重伤害。",
+   "type": "choice"
+  },
+  {
+   "id": "abs_pulse",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "ABS 工作时驾驶者会感到？",
+   "answer": "刹车踏板脉动（弹脚）",
+   "distractors": [
+    "踏板完全踩不动",
+    "踏板突然变软",
+    "方向盘抖动"
+   ],
+   "explain": "脉动是 ABS 正常工作的表现，应持续踩住不松。",
+   "type": "choice"
+  },
+  {
+   "id": "tcs",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "TCS（牵引力控制系统）的作用是？",
+   "answer": "防止驱动轮打滑",
+   "distractors": [
+    "防止侧滑",
+    "缩短制动距离",
+    "提高转向灵敏度"
+   ],
+   "explain": "TCS 在起步和加速时防止车轮空转。冰雪路面很有用。",
+   "type": "choice"
+  },
+  {
+   "id": "hill_start",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "上坡起步防止溜车应？",
+   "answer": "用手刹辅助或坡道辅助功能",
+   "distractors": [
+    "猛踩油门",
+    "挂空挡",
+    "踩离合不松"
+   ],
+   "explain": "手动挡可手刹辅助起步。自动挡多数有坡道辅助（HAC），松刹车后保持几秒。",
+   "type": "choice"
+  },
+  {
+   "id": "night_glare",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "夜间被对向远光灯晃眼时应？",
+   "answer": "减速靠右，视线避开强光",
+   "distractors": [
+    "也开远光灯",
+    "加速通过",
+    "直视对方"
+   ],
+   "explain": "直视强光会暂时致盲。应看道路右侧边缘，减速行驶。",
+   "type": "choice"
+  },
+  {
+   "id": "fatigue_sign",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "疲劳驾驶的早期信号是？",
+   "answer": "频繁打哈欠、注意力不集中",
+   "distractors": [
+    "心跳加快",
+    "手脚发麻",
+    "视力变好"
+   ],
+   "explain": "出现疲劳信号应进服务区休息。喝浓茶咖啡只能短暂提神。",
+   "type": "choice"
+  },
+  {
+   "id": "medication_drive",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "服用哪种药物后不宜驾驶？",
+   "answer": "含镇静成分的感冒药",
+   "distractors": [
+    "维生素",
+    "降压药",
+    "葡萄糖"
+   ],
+   "explain": "抗组胺类感冒药会致困。服药前看说明书，标注「服药后禁止驾驶」的不能开。",
+   "type": "choice"
+  },
+  {
+   "id": "tunnel_light_on",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "进入隧道前开灯的主要目的是？",
+   "answer": "让自己被看见，并适应光线变化",
+   "distractors": [
+    "照亮前方",
+    "示意超车",
+    "遵守规定即可"
+   ],
+   "explain": "隧道内外亮度差大，眼睛需要适应。开车灯既提高可见性也给眼睛适应时间。",
+   "type": "choice"
+  },
+  {
+   "id": "bridge_crosswind",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "通过大桥时遇到横风应？",
+   "answer": "握稳方向盘，适当减速",
+   "distractors": [
+    "加速通过",
+    "急打方向修正",
+    "紧急制动"
+   ],
+   "explain": "横风会把车推向一侧。应双手握稳，小幅修正，不要猛打方向。",
+   "type": "choice"
+  },
+  {
+   "id": "construction_zone",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "通过施工路段应？",
+   "answer": "按标志减速，注意施工人员",
+   "distractors": [
+    "保持原速",
+    "加速通过",
+    "占用对向车道"
+   ],
+   "explain": "施工区限速通常更低。注意施工人员可能突然进入车道。",
+   "type": "choice"
+  },
+  {
+   "id": "school_hours",
+   "stage": 2,
+   "topic": "安全驾驶",
+   "prompt": "学校区域上下学时段应？",
+   "answer": "减速，随时准备停车",
+   "distractors": [
+    "正常速度",
+    "鸣喇叭提醒",
+    "加速通过"
+   ],
+   "explain": "学校区域限速通常 30km/h 以下。儿童行为不可预测，要格外小心。",
+   "type": "choice"
+  },
+  {
+   "id": "yield_to_pedestrian",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "行人在人行横道上等待过马路时，车辆应？",
+   "answer": "停车让行",
+   "distractors": [
+    "减速通过",
+    "鸣喇叭示意",
+    "加速抢行"
+   ],
+   "explain": "行人已进入人行横道或准备进入时，机动车必须让行。不让行记 3 分罚款。",
+   "type": "choice"
+  },
+  {
+   "id": "no_horn_zone",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "医院、学校附近禁止鸣喇叭的标志是？",
+   "answer": "红圈内有喇叭并划斜杠",
+   "distractors": [
+    "蓝底喇叭",
+    "黄底喇叭",
+    "绿底喇叭"
+   ],
+   "explain": "禁鸣标志是红圈禁令。这些区域应使用灯光提示。",
+   "type": "choice"
+  },
+  {
+   "id": "overtake_bridge",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "通过桥梁时可以超车吗？",
+   "answer": "不能，桥梁上禁止超车",
+   "distractors": [
+    "可以，只要对向无车",
+    "可以，但只能超一次",
+    "看情况"
+   ],
+   "explain": "桥梁、隧道、交叉路口、弯道、坡顶等视线不良或空间受限处禁止超车。",
+   "type": "choice"
+  },
+  {
+   "id": "overtake_curve",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "弯道处超车会？",
+   "answer": "因视线受阻极易发生正面碰撞",
+   "distractors": [
+    "更省油",
+    "更容易",
+    "没影响"
+   ],
+   "explain": "弯道看不到对向来车。超车必须在视线良好的直道上。",
+   "type": "choice"
+  },
+  {
+   "id": "lane_change",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "变更车道应？",
+   "answer": "提前开转向灯，确认安全后小角度变道",
+   "distractors": [
+    "直接变道",
+    "先变道再打灯",
+    "加速挤入"
+   ],
+   "explain": "转向灯应提前 3 秒以上。变道不得影响相关车道内车辆正常行驶。",
+   "type": "choice"
+  },
+  {
+   "id": "continuous_lane_change",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "连续变更两条以上车道会？",
+   "answer": "增加事故风险，属危险驾驶",
+   "distractors": [
+    "更省时间",
+    "没有限制",
+    "只要打灯就行"
+   ],
+   "explain": "一次只能变一条车道。连续变道是扣分项，也极易引发事故。",
+   "type": "choice"
+  },
+  {
+   "id": "left_lane_use",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "超车道（左侧车道）的正确用法是？",
+   "answer": "仅供超车，超完应回到右侧",
+   "distractors": [
+    "可以长期占用",
+    "禁止任何使用",
+    "只允许货车"
+   ],
+   "explain": "长期占用超车道是违法的（部分省份有处罚）。慢车靠右是基本原则。",
+   "type": "choice"
+  },
+  {
+   "id": "slow_vehicle",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "遇到低速车辆且道路允许超车时，应？",
+   "answer": "从左侧超越，保持安全距离",
+   "distractors": [
+    "紧跟其后",
+    "从右侧超越",
+    "鸣喇叭催促"
+   ],
+   "explain": "右侧超车违法。保持距离避免前车突然变道或掉落货物。",
+   "type": "choice"
+  },
+  {
+   "id": "intersection_block",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "前方交叉路口拥堵时，车辆应？",
+   "answer": "在停止线外等待，不得进入路口",
+   "distractors": [
+    "进入路口等待",
+    "绕行其他车道",
+    "鸣喇叭"
+   ],
+   "explain": "进入路口会造成「锁死」，加重拥堵。法规禁止在路口内停车等待。",
+   "type": "choice"
+  },
+  {
+   "id": "turn_wait",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "左转弯车辆在绿灯时，对面有直行车应？",
+   "answer": "让直行车辆先行，进入待转区等待",
+   "distractors": [
+    "抢在直行车前",
+    "加速通过",
+    "倒车让行"
+   ],
+   "explain": "转弯让直行。左转角度的车辆应进入待转区，等直行相位结束后通过。",
+   "type": "choice"
+  },
+  {
+   "id": "right_turn_pedestrian",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "右转弯时遇行人正在通过人行横道应？",
+   "answer": "停车让行",
+   "distractors": [
+    "鸣喇叭示意",
+    "从行人后方绕行",
+    "加速通过"
+   ],
+   "explain": "转弯车辆必须让行人。行人优先是基本原则。",
+   "type": "choice"
+  },
+  {
+   "id": "uncontrolled_intersection",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "无信号灯无标志的路口，让行规则是？",
+   "answer": "让右方道路来车先行",
+   "distractors": [
+    "让左方来车",
+    "谁先到谁先走",
+    "大车先行"
+   ],
+   "explain": "让右原则。若双方都是直行且同时到达，右侧车辆优先。",
+   "type": "choice"
+  },
+  {
+   "id": "u_turn_intersection",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "在路口掉头时，应？",
+   "answer": "让直行车辆和行人先行",
+   "distractors": [
+    "优先掉头",
+    "加速掉头",
+    "在停止线内掉头"
+   ],
+   "explain": "掉头不得妨碍正常行驶车辆。有禁止掉头标志处不得掉头。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_vehicle_2",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "听到救护车鸣笛时，应？",
+   "answer": "靠边减速或停车让行",
+   "distractors": [
+    "加速离开",
+    "保持原速",
+    "跟着它走"
+   ],
+   "explain": "让行特种车辆。在路口可越过停止线让行，但要注意安全。",
+   "type": "choice"
+  },
+  {
+   "id": "school_bus_stop",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "校车停车上下学生时，后方车辆应？",
+   "answer": "停车等待",
+   "distractors": [
+    "减速通过",
+    "从左侧超越",
+    "鸣喇叭催促"
+   ],
+   "explain": "校车有专属优先权。同向车道必须停车，直到学生上下完毕。",
+   "type": "choice"
+  },
+  {
+   "id": "railway_crossing",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "通过无人看守的铁路道口应？",
+   "answer": "停车瞭望，确认无车后通过",
+   "distractors": [
+    "减速直接通过",
+    "加速通过",
+    "鸣喇叭后通过"
+   ],
+   "explain": "一停二看三通过。铁路道口事故死亡率极高。",
+   "type": "choice"
+  },
+  {
+   "id": "railway_signal",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "铁路道口的红灯亮起时，应？",
+   "answer": "在停止线外停车等待",
+   "distractors": [
+    "可以绕杆通过",
+    "减速观察后通过",
+    "倒车退出"
+   ],
+   "explain": "道口红灯表示火车接近。绕杆闯杆是严重违法且极度危险。",
+   "type": "choice"
+  },
+  {
+   "id": "ferry_crossing",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "车辆通过渡口时应？",
+   "answer": "按顺序排队，服从指挥",
+   "distractors": [
+    "加速抢渡",
+    "超车进入",
+    "在渡口掉头"
+   ],
+   "explain": "渡口必须按顺序通行。不服从指挥会造成拥堵和危险。",
+   "type": "choice"
+  },
+  {
+   "id": "tunnel_overtake",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "隧道内可以超车吗？",
+   "answer": "不可以",
+   "distractors": [
+    "可以，只要视线好",
+    "可以，但只能超一次",
+    "看限速"
+   ],
+   "explain": "隧道内禁止超车、倒车、掉头、停车。应保持车距匀速通过。",
+   "type": "choice"
+  },
+  {
+   "id": "highway_min_speed",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "高速公路最低车速一般是？",
+   "answer": "60 公里/小时",
+   "distractors": [
+    "40",
+    "80",
+    "100"
+   ],
+   "explain": "低于 60 会阻碍车流，也违法。进入高速前应在加速车道提速到 60 以上。",
+   "type": "choice"
+  },
+  {
+   "id": "highway_max_speed",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "高速公路最高车速一般不超过？",
+   "answer": "120 公里/小时",
+   "distractors": [
+    "100",
+    "110",
+    "140"
+   ],
+   "explain": "小型客车最高 120。其他车型和特殊路段另有规定。",
+   "type": "choice"
+  },
+  {
+   "id": "lane_marking_solid",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "白色实线表示？",
+   "answer": "禁止跨越变道",
+   "distractors": [
+    "可以变道",
+    "仅禁止超车",
+    "减速带"
+   ],
+   "explain": "实线禁止跨越，虚线允许。压实现变道会被电子警察抓拍。",
+   "type": "choice"
+  },
+  {
+   "id": "yellow_line",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "道路中央黄色实线表示？",
+   "answer": "禁止跨越（禁止超车、掉头、压线）",
+   "distractors": [
+    "可以超车",
+    "只是分隔线",
+    "停车位边界"
+   ],
+   "explain": "黄线区分对向车道。黄色实线严禁跨越，虚线在保证安全时可以借道超车。",
+   "type": "choice"
+  },
+  {
+   "id": "double_yellow",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "双黄实线表示？",
+   "answer": "严格禁止跨越",
+   "distractors": [
+    "可以借道超车",
+    "允许掉头",
+    "只有夜间有效"
+   ],
+   "explain": "双黄线是最高级别的分隔。跨越双黄线会记分罚款。",
+   "type": "choice"
+  },
+  {
+   "id": "crosswalk_stop",
+   "stage": 3,
+   "topic": "驾驶规则",
+   "prompt": "前方人行横道有行人通过时，车辆应停在？",
+   "answer": "人行横道前，不得越过",
+   "distractors": [
+    "人行横道中间",
+    "可以越过一点",
+    "随意位置"
+   ],
+   "explain": "停在人行横道前。停在人行横道上会遮挡行人视线并违法。",
+   "type": "choice"
+  },
+  {
+   "id": "coolant_warning",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "水温报警灯亮起应？",
+   "answer": "立即停车检查，防止发动机过热",
+   "distractors": [
+    "继续行驶",
+    "加速到维修站",
+    "熄火等待"
+   ],
+   "explain": "水温过高会导致拉缸、冲床。停车后不要立即开水箱盖（高温蒸汽）。",
+   "type": "choice"
+  },
+  {
+   "id": "oil_pressure_low",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "机油压力警告灯亮起，最可能的原因是？",
+   "answer": "机油量不足或润滑系统故障",
+   "distractors": [
+    "电瓶没电",
+    "轮胎漏气",
+    "空调故障"
+   ],
+   "explain": "机油压力不足会迅速损坏发动机。应立即停车熄火检查机油尺。",
+   "type": "choice"
+  },
+  {
+   "id": "brake_warning",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "制动系统警告灯亮起应？",
+   "answer": "停车检查制动液和刹车片",
+   "distractors": [
+    "继续低速行驶",
+    "猛踩刹车试",
+    "关闭报警灯"
+   ],
+   "explain": "制动警告灯亮起说明制动系统有问题。低速行驶也可能突然失效。",
+   "type": "choice"
+  },
+  {
+   "id": "tire_pressure_monitor",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "胎压监测系统（TPMS）报警后应？",
+   "answer": "检查胎压，必要时更换备胎",
+   "distractors": [
+    "忽略",
+    "加速行驶",
+    "关闭系统"
+   ],
+   "explain": "胎压不足会导致爆胎风险。夏季高温和冬季低温都容易触发。",
+   "type": "choice"
+  },
+  {
+   "id": "spare_tire",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "更换备胎后应注意？",
+   "answer": "限速行驶并尽快修补原胎",
+   "distractors": [
+    "可以正常高速行驶",
+    "备胎可以长期使用",
+    "不需要修补原胎"
+   ],
+   "explain": "备胎（尤其非全尺寸）限速 80km/h，且不能长期使用。",
+   "type": "choice"
+  },
+  {
+   "id": "jump_start",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "搭电启动时，最后一步应连接？",
+   "answer": "被救车的负极搭铁",
+   "distractors": [
+    "被救车正极",
+    "救援车正极",
+    "被救车负极直接连救援车负极"
+   ],
+   "explain": "顺序：救援车正极→被救车正极→救援车负极→被救车搭铁（远离电瓶）。",
+   "type": "choice"
+  },
+  {
+   "id": "fuse",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "某个电器不工作，首先应检查？",
+   "answer": "对应保险丝",
+   "distractors": [
+    "电瓶",
+    "发电机",
+    "线束"
+   ],
+   "explain": "保险丝是最常见的故障点。按用户手册的保险丝盒图查找。",
+   "type": "choice"
+  },
+  {
+   "id": "bulb_check",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "定期应检查的灯光不包括？",
+   "answer": "车内阅读灯",
+   "distractors": [
+    "刹车灯",
+    "转向灯",
+    "倒车灯"
+   ],
+   "explain": "外部灯光直接影响安全。刹车灯不亮会被追尾。",
+   "type": "choice"
+  },
+  {
+   "id": "wiper",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "雨刮片出现条纹状刮不干净时应？",
+   "answer": "更换雨刮片",
+   "distractors": [
+    "调高转速",
+    "加大玻璃水",
+    "继续用"
+   ],
+   "explain": "雨刮片老化会造成条纹和异响。定期更换（一般 6-12 个月）。",
+   "type": "choice"
+  },
+  {
+   "id": "glass_water",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "冬季应使用？",
+   "answer": "冰点低于当地最低气温的玻璃水",
+   "distractors": [
+    "普通自来水",
+    "夏季玻璃水",
+    "任意品牌"
+   ],
+   "explain": "普通水会结冰撑裂水壶和管路。冬季玻璃水冰点通常 -25℃。",
+   "type": "choice"
+  },
+  {
+   "id": "engine_overheat",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "发动机过热后立即熄火可能造成？",
+   "answer": "高温部件骤冷变形",
+   "distractors": [
+    "发动机报废",
+    "没有任何影响",
+    "油耗增加"
+   ],
+   "explain": "过热后应怠速运转几分钟让温度下降，再熄火检查。",
+   "type": "choice"
+  },
+  {
+   "id": "battery_life",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "汽车电瓶的正常使用寿命约？",
+   "answer": "3-5 年",
+   "distractors": [
+    "1 年",
+    "10 年",
+    "永久"
+   ],
+   "explain": "电瓶寿命受使用习惯影响。长期短途行驶会缩短寿命。",
+   "type": "choice"
+  },
+  {
+   "id": "warning_triangle_place",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "普通道路车辆故障设警告标志应放在车后？",
+   "answer": "50-100 米",
+   "distractors": [
+    "10 米",
+    "30 米",
+    "200 米"
+   ],
+   "explain": "普通道路 50-100 米；高速公路 150 米以外。夜间还要开示廓灯。",
+   "type": "choice"
+  },
+  {
+   "id": "hazard_on_breakdown",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "车辆故障临时停车必须开启？",
+   "answer": "危险报警闪光灯（双闪）",
+   "distractors": [
+    "远光灯",
+    "雾灯",
+    "左转向灯"
+   ],
+   "explain": "双闪表示车辆处于异常状态。这是故障停车的第一要素。",
+   "type": "choice"
+  },
+  {
+   "id": "evacuate",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "高速公路车辆故障后，人员应？",
+   "answer": "撤离到护栏外安全地带",
+   "distractors": [
+    "留在车内",
+    "站在车后",
+    "在车道内等待"
+   ],
+   "explain": "高速上人员留在车内或车后极其危险。必须撤到护栏外。",
+   "type": "choice"
+  },
+  {
+   "id": "abs_brake_feel",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "ABS 正常工作时的表现是？",
+   "answer": "踏板有脉动感，车辆仍能转向",
+   "distractors": [
+    "踏板完全踩死",
+    "车辆完全不能转向",
+    "刹车完全失效"
+   ],
+   "explain": "ABS 让车轮不抱死，从而保持转向能力。这是它最重要的价值。",
+   "type": "choice"
+  },
+  {
+   "id": "esp_intervene",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "ESP 介入时会？",
+   "answer": "自动对单个车轮制动并降低发动机扭矩",
+   "distractors": [
+    "切断所有动力",
+    "锁死后轮",
+    "打开双闪"
+   ],
+   "explain": "ESP 通过单独制动纠正转向不足/过度。介入时可能有轻微顿挫。",
+   "type": "choice"
+  },
+  {
+   "id": "traction_control",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "冰雪路面起步打滑，哪个系统会介入？",
+   "answer": "TCS/ASR",
+   "distractors": [
+    "ABS",
+    "EBD",
+    "ESP only"
+   ],
+   "explain": "TCS 防止驱动轮空转。冰雪路面可切换到雪地模式。",
+   "type": "choice"
+  },
+  {
+   "id": "ebd",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "EBD（电子制动力分配）的作用是？",
+   "answer": "按轴荷分配前后轮制动力",
+   "distractors": [
+    "防止抱死",
+    "缩短所有距离",
+    "增加制动力"
+   ],
+   "explain": "EBD 是 ABS 的辅助功能。满载和空载时分配比例不同。",
+   "type": "choice"
+  },
+  {
+   "id": "cruise_control",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "定速巡航不适合在什么情况使用？",
+   "answer": "雨雪湿滑路面和拥堵路段",
+   "distractors": [
+    "高速公路",
+    "长途",
+    "平直道路"
+   ],
+   "explain": "湿滑路面巡航会失去对车速的精细控制。拥堵时频繁取消反而增加操作。",
+   "type": "choice"
+  },
+  {
+   "id": "parking_sensor",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "倒车雷达/影像的主要作用是？",
+   "answer": "辅助判断后方障碍物",
+   "distractors": [
+    "替代观察",
+    "防止碰撞",
+    "自动泊车"
+   ],
+   "explain": "雷达有盲区（低矮物体、细柱）。不能完全依赖，必须配合观察。",
+   "type": "choice"
+  },
+  {
+   "id": "tpms_indirect",
+   "stage": 4,
+   "topic": "车辆与故障",
+   "prompt": "间接式胎压监测的原理是？",
+   "answer": "通过轮速差推算胎压",
+   "distractors": [
+    "直接测气压",
+    "测轮胎温度",
+    "测重量"
+   ],
+   "explain": "间接式靠 ABS 轮速传感器比较转速。精度不如直接式。",
+   "type": "choice"
+  },
+  {
+   "id": "light_in_rain",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "中雨天气应开启？",
+   "answer": "近光灯，必要时雾灯",
+   "distractors": [
+    "远光灯",
+    "只开双闪",
+    "不开灯"
+   ],
+   "explain": "雨天开近光提高可见性。暴雨能见度低时加开雾灯。",
+   "type": "choice"
+  },
+  {
+   "id": "light_in_snow",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "雪天应使用？",
+   "answer": "近光灯和雾灯",
+   "distractors": [
+    "远光灯",
+    "只开双闪",
+    "示廓灯"
+   ],
+   "explain": "雪地反射强，远光灯会造成眩目。近光+雾灯更实用。",
+   "type": "choice"
+  },
+  {
+   "id": "light_daytime_running",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "日间行车灯（DRL）的主要作用是？",
+   "answer": "提高车辆在白天的可见性",
+   "distractors": [
+    "照明前方",
+    "替代近光灯",
+    "省油"
+   ],
+   "explain": "DRL 不是照明用，是让别人看见你。不能替代夜间照明。",
+   "type": "choice"
+  },
+  {
+   "id": "light_corner",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "转弯时弯道辅助灯（AFS）会？",
+   "answer": "随转向角度照亮弯道内侧",
+   "distractors": [
+    "自动关闭",
+    "变成远光",
+    "闪烁警示"
+   ],
+   "explain": "AFS 随动转向大灯提升弯道照明。部分车型有静态弯道灯。",
+   "type": "choice"
+  },
+  {
+   "id": "light_brake_light",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "刹车灯的作用是？",
+   "answer": "向后车显示正在减速",
+   "distractors": [
+    "照亮后方",
+    "提高制动效果",
+    "省油"
+   ],
+   "explain": "刹车灯是后车判断的关键信号。不亮极易被追尾。",
+   "type": "choice"
+  },
+  {
+   "id": "light_reverse",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "倒车灯的颜色是？",
+   "answer": "白色",
+   "distractors": [
+    "红色",
+    "黄色",
+    "蓝色"
+   ],
+   "explain": "倒车灯是白色。刹车灯红色，转向灯黄色（或白色闪烁）。",
+   "type": "choice"
+  },
+  {
+   "id": "light_fog_front",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "前雾灯的光色通常是？",
+   "answer": "黄色或白色",
+   "distractors": [
+    "红色",
+    "蓝色",
+    "绿色"
+   ],
+   "explain": "前雾灯黄光穿透力强。后雾灯必须是红色。",
+   "type": "choice"
+  },
+  {
+   "id": "light_rear_fog",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "后雾灯的亮度特点是？",
+   "answer": "比尾灯更亮，穿透力强",
+   "distractors": [
+    "比尾灯暗",
+    "和尾灯一样",
+    "会闪烁"
+   ],
+   "explain": "后雾灯故意做得很亮，让后车在恶劣天气中能发现。平时开会造成眩目。",
+   "type": "choice"
+  },
+  {
+   "id": "light_off_when_parked",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "夜间路边临时停车应开？",
+   "answer": "示廓灯和危险报警闪光灯",
+   "distractors": [
+    "远光灯",
+    "近光灯",
+    "全关闭"
+   ],
+   "explain": "示廓灯让其他车辆看到你的轮廓。省电考虑可只开双闪。",
+   "type": "choice"
+  },
+  {
+   "id": "light_check_regular",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "应多久检查一次外部灯光？",
+   "answer": "每次出行前或至少每月",
+   "distractors": [
+    "每年一次",
+    "每 5 年",
+    "坏了再修"
+   ],
+   "explain": "灯泡寿命有限。刹车灯不亮是重大隐患。",
+   "type": "choice"
+  },
+  {
+   "id": "light_high_beam_rule",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "哪种情况可以用远光灯？",
+   "answer": "无对向车辆且前方无照明良好的路段",
+   "distractors": [
+    "城市道路",
+    "跟车时",
+    "会车时"
+   ],
+   "explain": "远光灯只用于无照明、无对向车的路段。跟车时应切换近光。",
+   "type": "choice"
+  },
+  {
+   "id": "light_signal_duration",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "转向灯应提前多久开启？",
+   "answer": "至少 3 秒",
+   "distractors": [
+    "1 秒",
+    "5 秒以上",
+    "变道后再开"
+   ],
+   "explain": "提前 3 秒让其他道路使用者有反应时间。变道后才打灯无效。",
+   "type": "choice"
+  },
+  {
+   "id": "light_hazard_moving",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "行驶中开双闪的含义是？",
+   "answer": "车辆行驶缓慢或遇特殊情况",
+   "distractors": [
+    "准备超车",
+    "准备变道",
+    "表示右转"
+   ],
+   "explain": "高速上开双闪行驶表示车速明显低于车流，提醒后车注意。",
+   "type": "choice"
+  },
+  {
+   "id": "light_intersection",
+   "stage": 5,
+   "topic": "灯光使用",
+   "prompt": "夜间通过无信号灯的交叉路口应？",
+   "answer": "交替使用远近光灯示意",
+   "distractors": [
+    "只开远光",
+    "只开近光",
+    "关闭灯光"
+   ],
+   "explain": "交替闪灯提醒其他方向车辆。这是夜间通过路口的规范做法。",
+   "type": "choice"
+  },
+  {
+   "id": "points_running_red",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "闯红灯一次记？",
+   "answer": "6 分",
+   "distractors": [
+    "3 分",
+    "12 分",
+    "1 分"
+   ],
+   "explain": "闯红灯记 6 分罚款 200 元。黄灯亮时已过停止线可以继续通行。",
+   "type": "choice"
+  },
+  {
+   "id": "points_reverse_highway",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "在高速公路上倒车一次记？",
+   "answer": "12 分",
+   "distractors": [
+    "6 分",
+    "3 分",
+    "不记分"
+   ],
+   "explain": "高速倒车记 12 分，并处罚款。这是极度危险的行为。",
+   "type": "choice"
+  },
+  {
+   "id": "points_occupy_emergency",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "非紧急情况占用应急车道记？",
+   "answer": "6 分",
+   "distractors": [
+    "12 分",
+    "3 分",
+    "1 分"
+   ],
+   "explain": "应急车道是生命通道。违法占用会阻碍救援。",
+   "type": "choice"
+  },
+  {
+   "id": "points_wear_seatbelt",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "驾驶机动车未系安全带记？",
+   "answer": "1 分（部分省份不记分只罚款）",
+   "distractors": [
+    "3 分",
+    "6 分",
+    "12 分"
+   ],
+   "explain": "不系安全带记 1 分。副驾驶不系通常只罚款。",
+   "type": "choice"
+  },
+  {
+   "id": "points_phone",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "驾驶时手持电话记？",
+   "answer": "3 分",
+   "distractors": [
+    "1 分",
+    "6 分",
+    "12 分"
+   ],
+   "explain": "手持电话记 3 分罚款。看手机导航也属于分心驾驶。",
+   "type": "choice"
+  },
+  {
+   "id": "points_overload",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "驾驶营运客车超载 20% 以上记？",
+   "answer": "12 分",
+   "distractors": [
+    "6 分",
+    "3 分",
+    "1 分"
+   ],
+   "explain": "营运客车超载是严重违法。普通车超载按人数比例记分。",
+   "type": "choice"
+  },
+  {
+   "id": "points_fake_plate",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "使用伪造号牌一次记？",
+   "answer": "12 分并拘留",
+   "distractors": [
+    "6 分",
+    "3 分",
+    "只罚款"
+   ],
+   "explain": "伪牌套牌记 12 分，收缴号牌，可并处拘留。",
+   "type": "choice"
+  },
+  {
+   "id": "points_drink_drive",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "饮酒后驾驶（非醉驾）一次记？",
+   "answer": "12 分",
+   "distractors": [
+    "6 分",
+    "3 分",
+    "不记分"
+   ],
+   "explain": "酒驾记 12 分暂扣驾照 6 个月。醉驾吊销并追刑责。",
+   "type": "choice"
+  },
+  {
+   "id": "points_speed_50",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "普通道路超速 50% 以上记？",
+   "answer": "12 分",
+   "distractors": [
+    "6 分",
+    "3 分",
+    "1 分"
+   ],
+   "explain": "超速 50% 以上记 12 分。高速上超速 20% 以上也记 12 分。",
+   "type": "choice"
+  },
+  {
+   "id": "points_speed_20",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "普通车辆超速 20%-50% 记？",
+   "answer": "6 分",
+   "distractors": [
+    "3 分",
+    "12 分",
+    "1 分"
+   ],
+   "explain": "普通车辆 20%-50% 记 6 分；低于 20% 通常警告或记 3 分。",
+   "type": "choice"
+  },
+  {
+   "id": "points_illegal_parking",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "在高速公路上违法停车记？",
+   "answer": "12 分",
+   "distractors": [
+    "6 分",
+    "3 分",
+    "不记分"
+   ],
+   "explain": "高速违停记 12 分。普通道路违停通常罚款不记分（现场单可能记分）。",
+   "type": "choice"
+  },
+  {
+   "id": "points_wrong_way",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "在高速公路上逆行记？",
+   "answer": "12 分",
+   "distractors": [
+    "6 分",
+    "3 分",
+    "6 分并罚款"
+   ],
+   "explain": "高速逆行记 12 分。这是极度危险行为，极易造成 Fatal 事故。",
+   "type": "choice"
+  },
+  {
+   "id": "points_no_license",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "未取得驾驶证驾驶机动车会？",
+   "answer": "罚款并可拘留，不记分（无照可记）",
+   "distractors": [
+    "记 12 分",
+    "记 6 分",
+    "只警告"
+   ],
+   "explain": "无证驾驶无法记分，但会罚款 200-2000 元，可并处 15 日以下拘留。",
+   "type": "choice"
+  },
+  {
+   "id": "points_12_process",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "记满 12 分后应？",
+   "answer": "扣留驾照，学习后考科目一",
+   "distractors": [
+    "自动清零",
+    "交钱即可",
+    "驾照作废"
+   ],
+   "explain": "记满 12 分需参加 7 天学习并考科目一。考试合格清除记分。",
+   "type": "choice"
+  },
+  {
+   "id": "points_cycle",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "记分周期是多长？",
+   "answer": "12 个月",
+   "distractors": [
+    "6 个月",
+    "1 年（按自然年）",
+    "24 个月"
+   ],
+   "explain": "记分周期 12 个月，从初次领证日起算。周期末未满 12 分的自动清零。",
+   "type": "choice"
+  },
+  {
+   "id": "points_carry",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "记分未满 12 分但有罚款未缴会？",
+   "answer": "记分转入下一周期",
+   "distractors": [
+    "自动清零",
+    "驾照注销",
+    "加处罚款"
+   ],
+   "explain": "有罚款未缴纳的，记分转入下一记分周期。应及时处理。",
+   "type": "choice"
+  },
+  {
+   "id": "points_learn_reduce",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "参加学法减分一个周期最多能减？",
+   "answer": "6 分",
+   "distractors": [
+    "3 分",
+    "12 分",
+    "无限制"
+   ],
+   "explain": "学法减分每个记分周期最多减 6 分。需通过网上学习考试。",
+   "type": "choice"
+  },
+  {
+   "id": "license_invalid",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "驾驶证被公告停止使用期间驾驶会？",
+   "answer": "按无证驾驶处理",
+   "distractors": [
+    "正常驾驶",
+    "只罚款",
+    "记 6 分"
+   ],
+   "explain": "公告停用期间驾驶视同无证。常见于记满 12 分未学习的情况。",
+   "type": "choice"
+  },
+  {
+   "id": "license_12_attempt",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "一个记分周期内两次记满 12 分，应？",
+   "answer": "考科目一和科目三",
+   "distractors": [
+    "只考科目一",
+    "驾照作废",
+    "只需学习"
+   ],
+   "explain": "两次以上记满 12 分，需考科目一和科目三（路考）。",
+   "type": "choice"
+  },
+  {
+   "id": "license_age_limit",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "申请小型汽车驾驶证的年龄上限是？",
+   "answer": "无上限（70 岁以上需年检）",
+   "distractors": [
+    "60 岁",
+    "70 岁",
+    "50 岁"
+   ],
+   "explain": "C1 无年龄上限。70 岁以上需每年提交身体条件证明。",
+   "type": "choice"
+  },
+  {
+   "id": "license_type_c1",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "C1 驾驶证可以驾驶？",
+   "answer": "小型汽车及 C2、C3、C4 车型",
+   "distractors": [
+    "中型客车",
+    "大型货车",
+    "摩托车"
+   ],
+   "explain": "C1 是小型汽车。C2 是自动挡小型车。摩托车需要 D/E/F 证。",
+   "type": "choice"
+  },
+  {
+   "id": "license_intern",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "实习期（12 个月）内上高速应？",
+   "answer": "有 3 年以上驾龄人员陪同",
+   "distractors": [
+    "不能上高速",
+    "单独可以",
+    "需要申请"
+   ],
+   "explain": "实习期内上高速必须有持相应或更高车型驾驶证 3 年以上的驾驶人陪同。",
+   "type": "choice"
+  },
+  {
+   "id": "license_intern_points",
+   "stage": 6,
+   "topic": "违法记分",
+   "prompt": "实习期内记满 12 分会？",
+   "answer": "注销实习车型驾驶资格",
+   "distractors": [
+    "正常处理",
+    "只罚款",
+    "延长实习期"
+   ],
+   "explain": "实习期记满 12 分，注销其实习的准驾车型驾驶资格。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_steering_fail",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "行驶中转向突然失控，应？",
+   "answer": "松油门、抢挡减速，用驻车制动辅助停车",
+   "distractors": [
+    "猛拉手刹",
+    "继续加速",
+    "急打方向"
+   ],
+   "explain": "转向失控不能急刹（会失控甩尾）。应松油门、逐步降挡、缓慢用驻车制动。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_brake_fail",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "制动突然失效，应？",
+   "answer": "抢挂低挡，利用发动机牵阻减速",
+   "distractors": [
+    "猛拉手刹",
+    "直接熄火",
+    "跳车"
+   ],
+   "explain": "抢挡（高速挡→低速挡）利用发动机牵阻。最后才用驻车制动（缓慢拉）。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_tire_burst_front",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "前轮爆胎时，方向会？",
+   "answer": "向爆胎一侧跑偏",
+   "distractors": [
+    "自动回正",
+    "向另一侧跑偏",
+    "没有影响"
+   ],
+   "explain": "前轮爆胎方向会猛偏。应双手紧握方向，松油门，缓慢减速。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_tire_burst_rear",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "后轮爆胎时，车辆会？",
+   "answer": "出现较大摆动但方向可控",
+   "distractors": [
+    "立即失控",
+    "方向猛偏",
+    "自动停车"
+   ],
+   "explain": "后轮爆胎车辆会蛇形摆动。紧握方向、松油门、勿急刹。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_fire_electrical",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "车辆电气起火应首先？",
+   "answer": "断电（断开电瓶或总开关）",
+   "distractors": [
+    "用水浇",
+    "打开引擎盖",
+    "继续行驶"
+   ],
+   "explain": "电气火灾必须先断电，否则越浇越旺。用干粉或二氧化碳灭火器。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_fire_fuel",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "燃油起火不能用水的原因是？",
+   "answer": "油比水轻会浮在水面继续燃烧并扩散",
+   "distractors": [
+    "水会爆炸",
+    "水会导电",
+    "水无效"
+   ],
+   "explain": "油类火灾用水会扩大燃烧面积。应用灭火器或沙土覆盖。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_flood_depth",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "涉水行驶的安全水深一般是？",
+   "answer": "不超过排气管高度（约 30cm）",
+   "distractors": [
+    "50cm",
+    "80cm",
+    "任意深度"
+   ],
+   "explain": "超过排气管高度容易进水熄火。城市内涝积水深度难以判断，不要冒险。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_flood_stuck",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "车辆在水中熄火后应？",
+   "answer": "立即撤离到高处并报警",
+   "distractors": [
+    "重新启动",
+    "推车",
+    "留在车内"
+   ],
+   "explain": "水中熄火切勿再启动（会损坏发动机）。水位上涨时迅速开门或破窗撤离。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_escape_window",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "车辆落水后最佳逃生时机是？",
+   "answer": "水位未淹没车窗前（电路尚有效）",
+   "distractors": [
+    "完全沉没后",
+    "水中稳定后",
+    "发动机熄火后"
+   ],
+   "explain": "电路失效后车窗打不开。应尽早开窗或破窗（用头枕金属杆）。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_rollover",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "车辆即将翻滚时，应？",
+   "answer": "紧握方向盘，身体紧贴座椅，双脚勾住踏板",
+   "distractors": [
+    "跳车",
+    "松手",
+    "打开车门"
+   ],
+   "explain": "翻滚时跳车会被卷进车底。应固定身体，等停稳后从安全方向撤离。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_collision",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "不可避免要碰撞时，应？",
+   "answer": "先减速，尽量避重就轻（避开人和重要部位）",
+   "distractors": [
+    "加速撞",
+    "急打方向",
+    "关闭发动机"
+   ],
+   "explain": "减速能显著降低撞击能量。优先保护行人和其他车辆人员。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_pedestrian_hit",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "撞人后，驾驶人应？",
+   "answer": "立即停车、抢救伤员、保护现场、报警",
+   "distractors": [
+    "先离开",
+    "私了",
+    "移动伤员到路边"
+   ],
+   "explain": "停车、救人、护现场、报警。移动伤员要标记原始位置。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_hazard_set",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "事故现场设置警告标志的距离（普通道路）是？",
+   "answer": "来车方向 50-100 米",
+   "distractors": [
+    "10 米",
+    "30 米",
+    "150 米"
+   ],
+   "explain": "普通道路 50-100 米，高速 150 米以外。弯道要设在更远处。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_night_accident",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "夜间发生事故除设标志外还应？",
+   "answer": "开启示廓灯和危险报警闪光灯",
+   "distractors": [
+    "开远光灯",
+    "关闭所有灯",
+    "只开雾灯"
+   ],
+   "explain": "夜间必须开示廓灯和双闪，让其他车辆能发现。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_injury_first",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "事故中有人员重伤，第一优先是？",
+   "answer": "拨打 120 急救并保持伤员呼吸道通畅",
+   "distractors": [
+    "拍照取证",
+    "联系保险",
+    "移动车辆"
+   ],
+   "explain": "救人第一。 Don't 随意搬动伤员（可能加重脊柱损伤）。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_bleeding",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "伤员大出血时，应？",
+   "answer": "用干净布料压迫伤口止血",
+   "distractors": [
+    "用水冲洗",
+    "立即包扎",
+    "抬高伤肢"
+   ],
+   "explain": "压迫止血是最有效的方法。用干净布料或衣物直接按压。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_burn",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "烧伤后错误的急救是？",
+   "answer": "涂抹牙膏或酱油",
+   "distractors": [
+    "冷水冲洗",
+    "覆盖干净布",
+    "脱去紧身衣物"
+   ],
+   "explain": "涂牙膏酱油会增加感染风险并影响医生判断。应冷水冲洗降温。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_fracture",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "怀疑骨折时应？",
+   "answer": "固定伤肢，不要随意搬动",
+   "distractors": [
+    "帮其活动",
+    "按摩",
+    "立即背起"
+   ],
+   "explain": "骨折固定防止二次损伤。脊柱损伤尤其不能随意搬动。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_unconscious",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "伤员昏迷时应？",
+   "answer": "检查呼吸，保持气道通畅，拨打 120",
+   "distractors": [
+    "喂水",
+    "摇晃唤醒",
+    "让其平躺不动"
+   ],
+   "explain": "昏迷伤员最危险的是窒息。应侧卧（复原体位）保持气道通畅。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_cpr",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "心肺复苏（CPR）的按压频率是？",
+   "answer": "每分钟 100-120 次",
+   "distractors": [
+    "60 次",
+    "80 次",
+    "150 次"
+   ],
+   "explain": "按压频率 100-120 次/分，深度 5-6cm。配合人工呼吸 30:2。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_aed",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "AED（自动体外除颤器）的作用是？",
+   "answer": "对心脏骤停者进行电击除颤",
+   "distractors": [
+    "止血",
+    "人工呼吸",
+    "固定骨折"
+   ],
+   "explain": "AED 能自动分析心律并指导电击。越早使用存活率越高。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_highway_stop",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "高速公路上车辆故障，车上人员应？",
+   "answer": "撤到护栏外，在安全处等待救援",
+   "distractors": [
+    "在车内等待",
+    "站在车后",
+    "在车道内走动"
+   ],
+   "explain": "高速上人员留在车内或车后非常危险。必须撤离到护栏外。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_alarm_call",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "报警时最重要说明的是？",
+   "answer": "事故地点和人员伤亡情况",
+   "distractors": [
+    "自己的收入",
+    "车辆品牌",
+    "保险单号"
+   ],
+   "explain": "先说地点和伤亡，便于救援力量快速到位。其他信息可后续补充。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_122",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "交通事故报警电话是？",
+   "answer": "122",
+   "distractors": [
+    "110",
+    "119",
+    "120"
+   ],
+   "explain": "122 是交通事故报警。110 是匪警，119 火警，120 急救。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_119",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "车辆起火应拨打？",
+   "answer": "119",
+   "distractors": [
+    "110",
+    "122",
+    "120"
+   ],
+   "explain": "119 火警。同时也要打 122 报警处理事故。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_highway_rescue",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "高速公路上求助应拨打？",
+   "answer": "12122",
+   "distractors": [
+    "122",
+    "110",
+    "120"
+   ],
+   "explain": "12122 是高速公路报警救援电话。部分省份整合进 122。",
+   "type": "choice"
+  },
+  {
+   "id": "emergency_evacuate_direction",
+   "stage": 7,
+   "topic": "应急处置",
+   "prompt": "高速公路上撤离时应往哪个方向走？",
+   "answer": "车辆后方、护栏外、来车方向的反侧",
+   "distractors": [
+    "车辆前方",
+    "车道中间",
+    "中央隔离带"
+   ],
+   "explain": "应从车辆右侧撤离到护栏外，往车辆后方走（远离来车方向）。",
+   "type": "choice"
+  }
+ ],
+ "stageTitles": {
+  "1": "交通信号与标志",
+  "2": "安全驾驶",
+  "3": "驾驶规则",
+  "4": "车辆与故障",
+  "5": "灯光使用",
+  "6": "违法记分",
+  "7": "应急处置"
+ }
+}

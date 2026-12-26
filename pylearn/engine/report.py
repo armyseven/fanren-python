@@ -16,7 +16,7 @@ HTML_TEMPLATE = """<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>PyLearn 学习报告</title>
+<title>凡人修仙传 · 学习报告</title>
 <style>
   body { font-family: -apple-system, "PingFang SC", "Noto Sans CJK SC", sans-serif;
          margin: 32px auto; max-width: 720px; padding: 0 20px; color: #1A1D22; line-height: 1.7; }
@@ -28,8 +28,9 @@ HTML_TEMPLATE = """<!doctype html>
 </style>
 </head>
 <body>
-<h1>PyLearn 学习报告</h1>
+<h1>凡人修仙传 · 学习报告</h1>
 <p class="muted">生成时间：{{ generated }}　·　平台：{{ platform }}</p>
+<p class="muted">作者：armyseven　·　army.seven@outlook.com</p>
 <table>
 <tr><th>阶段</th><th>课时</th><th>状态</th><th>得分</th></tr>
 {% for row in rows %}
@@ -73,7 +74,7 @@ def build(stages: list | None = None) -> dict:
 
 def to_markdown(data: dict) -> str:
     lines = [
-        "# PyLearn 学习报告",
+        "# 凡人修仙传 · 学习报告",
         "",
         f"- 生成时间：{data['generated']}",
         f"- 平台：{data['platform']}",

@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from pylearn import config
 from pylearn.engine import progress
 from pylearn.platform import paths
-from pylearn.routes import api, pages
+from pylearn.routes import api, notes_api, pages
 
 ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("GET", re.compile(r"^/$"), pages.index),
@@ -27,6 +27,9 @@ ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("GET", re.compile(r"^/practice$"), pages.practice),
     ("GET", re.compile(r"^/console$"), pages.console),
     ("GET", re.compile(r"^/me$"), pages.me),
+    ("GET", re.compile(r"^/search$"), pages.search_page),
+    ("GET", re.compile(r"^/notes$"), pages.notes),
+    ("GET", re.compile(r"^/notes/(?P<note_id>[\w\-]+)$"), pages.note_detail),
     ("GET", re.compile(r"^/report$"), pages.report),
     ("GET", re.compile(r"^/report/export\.(?P<fmt>md|html)$"), pages.report_export),
     ("GET", re.compile(r"^/static/(?P<path>[\w./\-]+)$"), pages.static_file),
@@ -40,7 +43,25 @@ ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("PUT", re.compile(r"^/api/settings$"), api.settings_put),
     ("GET", re.compile(r"^/api/search$"), api.search),
     ("GET", re.compile(r"^/api/curriculum$"), api.curriculum),
+    ("GET", re.compile(r"^/api/bank/stats$"), api.bank_stats),
+    ("GET", re.compile(r"^/api/bank/subjects$"), api.bank_subjects),
+    ("GET", re.compile(r"^/api/bank/topics$"), api.bank_topics),
+    ("GET", re.compile(r"^/api/bank/item$"), api.bank_item),
+    ("GET", re.compile(r"^/api/bank/draw$"), api.bank_draw),
+    ("POST", re.compile(r"^/api/bank/submit$"), api.bank_submit),
+    ("GET", re.compile(r"^/drill$"), pages.drill),
+    # ---- 笔记 ----
+    ("GET", re.compile(r"^/api/notes$"), notes_api.list_notes),
+    ("POST", re.compile(r"^/api/notes$"), notes_api.create_note),
+    ("GET", re.compile(r"^/api/notes/get$"), notes_api.get_note),
+    ("PUT", re.compile(r"^/api/notes$"), notes_api.update_note),
+    ("DELETE", re.compile(r"^/api/notes$"), notes_api.delete_note),
+    ("POST", re.compile(r"^/api/notes/attachment$"), notes_api.upload_attachment),
+    ("GET", re.compile(r"^/api/notes/export$"), notes_api.export_note),
+    ("POST", re.compile(r"^/api/notes/import$"), notes_api.import_note),
+    ("GET", re.compile(r"^/notes-assets/(?P<path>[\w./\-]+)$"), notes_api.attachment_file),
 ]
+
 
 
 class Server(ThreadingHTTPServer):
@@ -52,7 +73,7 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PyLearn/0.1"
+    server_version = "FanRenXiuxianzhuan/0.1.1"
     protocol_version = "HTTP/1.1"
 
     # ---- 基础响应 -------------------------------------------------
@@ -125,14 +146,20 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self) -> None:  # noqa: N802
         self._dispatch()
 
+    def do_DELETE(self) -> None:  # noqa: N802
+        self._dispatch()
+
     def do_HEAD(self) -> None:  # noqa: N802
         self._dispatch()
 
 
 def make_server(host: str = config.HOST, port: int = config.PORT) -> ThreadingHTTPServer:
     """创建服务器（不启动），方便测试里直接拿到 socket。"""
+    from pylearn.engine import notes
+
     paths.data_dir()
     progress.init()
+    notes.init()
     return Server((host, port), Handler)
 
 
@@ -142,7 +169,7 @@ def serve(host: str = config.HOST, port: int = config.PORT) -> None:
 
     httpd = make_server(host, port)
     url = f"http://{host}:{port}/"
-    print(f"PyLearn 已启动：{url}")
+    print(f"凡人修仙传 已启动：{url}")
 
     if config.detect_platform() == "android":
         shell.start_background(httpd.serve_forever)

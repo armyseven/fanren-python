@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}搜索 · {{ app_name }}{% endblock %}
+{% block status_lesson %}搜索{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-head"><span class="muted">搜索范围</span></div>
+<nav class="tree">
+  <ul class="tree-list">
+    <li>
+      <a class="tree-lesson {% if not search_subject %}is-current{% endif %}" href="/search">
+        <span class="tree-dot" aria-hidden="true"></span>
+        <span class="tree-lesson-title">全部科目</span>
+      </a>
+    </li>
+    {% for s in subjects_list %}
+    <li>
+      <a class="tree-lesson {% if s.key == search_subject %}is-current{% endif %}"
+         href="/search?subject={{ s.key }}">
+        <span class="tree-dot" aria-hidden="true"></span>
+        <span class="tree-lesson-title">{{ s.icon }} {{ s.name }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endblock %}
+
+{% block content %}
+<h1 class="lesson-title">搜索</h1>
+<p class="lesson-meta">按题号、主题、知识点、关键字检索全部科目与课程</p>
+
+<section class="block">
+  <div class="search-box">
+    <input class="input search-input" type="search" id="search-input"
+           placeholder="搜题号（B1.print_hello）、知识点、关键字…"
+           value="{{ search_query or '' }}" autocomplete="off">
+    <button class="btn btn-primary" data-action="search-go">搜索</button>
+  </div>
+  <div class="search-hints">
+    <span class="muted">试试：</span>
+    <button class="chip" data-action="search-hint" data-q="B1.print_hello">B1.print_hello</button>
+    <button class="chip" data-action="search-hint" data-q="切片">切片</button>
+    <button class="chip" data-action="search-hint" data-q="探针">探针</button>
+    <button class="chip" data-action="search-hint" data-q="卷">卷</button>
+    <button class="chip" data-action="search-hint" data-q="限速">限速</button>
+  </div>
+</section>
+
+<section class="block" id="search-results">
+  {% if search_query %}
+  <h2 class="section-title">{{ search_total }} 条结果 · 「{{ search_query }}」</h2>
+  {% if search_hits %}
+  <ul class="result-list">
+    {% for h in search_hits %}
+    <li class="result-item">
+      <a class="result-link" href="{{ '/learn/' ~ h.id if h.kind == 'lesson' else ('/drill?subject=' ~ h.subject ~ '&stage=' ~ h.stage ~ '&qid=' ~ h.id) }}">
+        <span class="result-kind kind-{{ h.kind }}">{{ {'topic':'主题','question':'题目','lesson':'课程'} [h.kind] }}</span>
+        <span class="result-title">{{ h.title | highlight(search_query) }}</span>
+        <span class="result-subject muted">{{ h.subject_name }}</span>
+      </a>
+      {% if h.subtitle %}<p class="result-sub muted">{{ h.subtitle | highlight(search_query) }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty"><p>没找到「{{ search_query }}」。换个关键字，或试试上面的示例。</p></div>
+  {% endif %}
+  {% else %}
+  <p class="prose dim">输入关键字开始搜索。支持题号精确匹配、主题名、知识点和题干关键字。</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block panel %}
+<div class="panel-head"><span>搜索能力</span></div>
+<dl class="meta-list">
+  <dt>科目</dt><dd>{{ subjects_list|length }} 门</dd>
+  <dt>Python 题</dt><dd>64000 道 / 207 主题</dd>
+  <dt>概念题</dt><dd>Linux / Docker / K8s / 驾照</dd>
+  <dt>课程</dt><dd>29 课时</dd>
+</dl>
+<div class="panel-head"><span>说明</span></div>
+<p class="prose dim">题号命中会排在最前。主题结果点进去会打开该主题的一道题。</p>
+{% endblock %}

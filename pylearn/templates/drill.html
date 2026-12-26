@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% from "_macros.html" import code_block, section %}
+{% block title %}{{ drill_subject_name }} · 刷题{% endblock %}
+{% block status_lesson %}{{ drill_subject_name }}{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-head">
+  <div class="ring" aria-label="题库总量">
+    <svg viewBox="0 0 56 56" width="56" height="56">
+      <circle cx="28" cy="28" r="24" class="ring-bg"></circle>
+      <circle cx="28" cy="28" r="24" class="ring-fg"
+              style="--pct: {{ (drill_size / bank_total * 100) if bank_total else 0 }}"></circle>
+    </svg>
+    <span class="ring-text">{{ drill_size }}</span>
+  </div>
+</div>
+
+<nav class="tree">
+  <details class="tree-stage" open>
+    <summary class="tree-summary">
+      <span class="tree-badge">{{ drill_stage }}</span>
+      <span class="tree-title">{{ drill_stage_title or ('第 ' ~ drill_stage ~ ' 章') }} · {{ drill_size }} 道</span>
+    </summary>
+    <ul class="tree-list">
+      {% for t in drill_topics %}
+      <li>
+        <a class="tree-lesson {% if drill_topic == t.slug %}is-current{% endif %}"
+           href="/drill?subject={{ drill_subject }}&stage={{ drill_stage }}&topic={{ t.slug }}">
+          <span class="tree-dot" aria-hidden="true"></span>
+          <span class="tree-lesson-title">{{ t.topic }}</span>
+        </a>
+      </li>
+      {% endfor %}
+      <li>
+        <a class="tree-lesson {% if not drill_topic %}is-current{% endif %}"
+           href="/drill?subject={{ drill_subject }}&stage={{ drill_stage }}">
+          <span class="tree-dot" aria-hidden="true"></span>
+          <span class="tree-lesson-title">全部主题</span>
+        </a>
+      </li>
+    </ul>
+  </details>
+</nav>
+{% endblock %}
+
+{% block content %}
+<h1 class="lesson-title">{{ drill_subject_name }}</h1>
+<p class="lesson-meta">{{ bank_total }} 道题 · 当前{{ drill_stage_title or ('第 ' ~ drill_stage ~ ' 章') }} {{ drill_size }} 道</p>
+
+<section class="block">
+  <div class="chip-row">
+    {% for s in subjects_list %}
+    <a class="chip {% if s.key == drill_subject %}is-active{% endif %}"
+       href="/drill?subject={{ s.key }}">{{ s.icon }} {{ s.name }}</a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="block">
+  <div class="chip-row">
+    {% for s in drill_stats.stages %}
+    <a class="chip {% if s.stage == drill_stage %}is-active{% endif %}"
+       href="/drill?subject={{ drill_subject }}&stage={{ s.stage }}">
+      {{ s.title or ('第 ' ~ s.stage ~ ' 章') }} · {{ s.size }}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if drill_items %}
+<section class="block">
+  {{ section('随机刷题' if drill_random else '本节练习') }}
+  {% for ex in drill_items %}
+  <div class="exercise" data-bank-id="{{ drill_subject }}:{{ ex.id }}" data-type="{{ ex.type }}">
+    <div class="bank-topic-head">
+      <span class="tag">{{ ex.topic }}</span>
+      {% if ex.goal %}
+      <span class="muted bank-level">{{ drill_subject_name }} · 第 {{ ex.stage }} 章</span>
+      {% endif %}
+    </div>
+    {% if ex.goal %}
+    <p class="bank-goal"><strong>学什么：</strong>{{ ex.goal }}</p>
+    {% endif %}
+    {% if ex.points %}
+    <ul class="bank-points">
+      {% for p in ex.points %}<li>{{ p }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    <p class="exercise-prompt">{{ ex.prompt }}</p>
+
+    {% if ex.type == 'choice' %}
+    <div class="choices">
+      {% for opt in ex.options %}
+      <label class="choice">
+        <input type="radio" name="bank-{{ drill_subject }}-{{ ex.id }}" value="{{ loop.index0 }}">{{ opt }}
+      </label>
+      {% endfor %}
+    </div>
+
+    {% elif ex.type == 'fill_blank' %}
+    <input class="input" type="text" data-answer placeholder="在这里填写">
+
+    {% elif ex.type == 'code_fill' %}
+    {{ code_block(ex.skeleton) }}
+    <textarea class="input code-input" data-answer rows="3"
+              placeholder="把 ___ 换成你的代码"></textarea>
+
+    {% elif ex.type == 'debug' %}
+    {{ code_block(ex.skeleton) }}
+    <textarea class="input code-input" data-answer rows="6"
+              placeholder="把上面的代码改成能跑通的版本"></textarea>
+    {% endif %}
+
+    <div class="row-actions">
+      <button class="btn btn-primary" data-action="bank-submit">提交</button>
+      {% if ex.type in ('code_fill', 'debug') %}
+      <button class="btn btn-ghost" data-action="bank-run">运行我的答案</button>
+      {% endif %}
+      {% if ex.hints %}
+      <button class="btn btn-ghost" data-action="bank-hint" data-hint-count="{{ ex.hints|length }}">提示</button>
+      {% endif %}
+    </div>
+    <div class="run-output"></div>
+    <div class="hint" data-hint hidden></div>
+    <div class="verdict" data-verdict hidden></div>
+    <div class="bank-hints" data-hint-store hidden>{{ ex.hints|tojson }}</div>
+    <div class="muted bank-explain" data-explain hidden>{{ ex.explain }}</div>
+  </div>
+  {% endfor %}
+
+  <div class="row-actions bank-actions">
+    <a class="btn btn-primary"
+       href="/drill?subject={{ drill_subject }}&stage={{ drill_stage }}{% if drill_topic %}&topic={{ drill_topic }}{% endif %}{% if drill_random %}&random=1{% endif %}&n={{ drill_n }}&seed={{ seed_value }}">再来 {{ drill_n }} 道</a>
+    <a class="btn btn-ghost" href="/practice?subject={{ drill_subject }}">返回科目</a>
+  </div>
+</section>
+{% else %}
+<div class="empty">
+  <p>这一节还没有题目，换一章试试。</p>
+</div>
+{% endif %}
+
+{% if drill_topics %}
+<section class="block">
+  {{ section("本节主题") }}
+  <ul class="topic-list">
+    {% for t in drill_topics %}
+    <li class="topic-item {% if drill_topic == t.slug %}is-current{% endif %}">
+      <a href="/drill?subject={{ drill_subject }}&stage={{ drill_stage }}&topic={{ t.slug }}">
+        <span class="topic-name">{{ t.topic }}</span>
+        <span class="muted topic-count">{{ t.count }} 道</span>
+      </a>
+      <p class="topic-goal">{{ t.goal }}</p>
+      {% if t.points %}
+      <p class="topic-points">{{ t.points | join(" · ") }}</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block panel %}
+<div class="panel-head"><span>题库</span></div>
+<dl class="meta-list">
+  <dt>科目</dt><dd>{{ drill_subject_name }}</dd>
+  <dt>本科总题量</dt><dd>{{ bank_total }} 道</dd>
+  <dt>当前章节</dt><dd>第 {{ drill_stage }} 章 · {{ drill_size }} 道</dd>
+</dl>
+<div class="panel-head"><span>说明</span></div>
+{% if drill_subject == 'py' %}
+<p class="prose dim">每道题的预期输出都是生成时真跑出来的，不是手写常量。</p>
+{% else %}
+<p class="prose dim">概念题：选对选项即算通过，解析里说明为什么。</p>
+{% endif %}
+<p class="prose dim">做错的题会进错题本。</p>
+{% endblock %}

@@ -49,7 +49,7 @@ def test_index_page_renders(client):
     status, ctype, body = _get(client, "/")
     assert status == 200
     assert "text/html" in ctype
-    assert "从零学 Python" in body
+    assert "凡人修仙传" in body
     # 首屏必须是服务端渲染的，课程树要在 HTML 里
     assert "L1-01" in body
     assert "hello, world" in body
@@ -69,8 +69,9 @@ def test_unknown_lesson_404(client):
 
 
 def test_bottom_tabs_have_routes(client):
-    for path, needle in [("/", "从零学 Python"), ("/practice", "练习"),
-                         ("/console", "控制台"), ("/me", "我的")]:
+    for path, needle in [("/", "凡人修仙传"), ("/practice", "刷题"),
+                         ("/console", "控制台"), ("/me", "我的"),
+                         ("/notes", "笔记")]:
         status, _, body = _get(client, path)
         assert status == 200, f"{path} 返回 {status}"
         assert needle in body
@@ -80,7 +81,7 @@ def test_report_pages(client):
     assert _get(client, "/report")[0] == 200
     status, ctype, body = _get(client, "/report/export.md")
     assert status == 200
-    assert body.startswith("# PyLearn 学习报告")
+    assert body.startswith("# 凡人修仙传 · 学习报告")
     status, ctype, _ = _get(client, "/report/export.html")
     assert status == 200 and "text/html" in ctype
 

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ note.title }} · 笔记{% endblock %}
+{% block status_lesson %}笔记{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-head">
+  <a class="btn btn-ghost" href="/notes">← 返回列表</a>
+</div>
+<div class="sidebar-head"><span class="muted">编辑区</span></div>
+<p class="prose dim">左侧写 Markdown，右侧实时预览。</p>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <input class="input note-title-input" type="text" id="note-title"
+         value="{{ note.title }}" placeholder="标题">
+</div>
+
+<div class="row-actions">
+  <input class="input note-tags-input" type="text" id="note-tags"
+         value="{{ note.tags }}" placeholder="标签，逗号分隔">
+</div>
+
+<div class="note-editor">
+  <textarea class="input note-body" id="note-body" rows="18"
+            placeholder="在这里写 Markdown…">{{ note.body }}</textarea>
+  <div class="note-preview" id="note-preview">{{ preview }}</div>
+</div>
+
+<div class="row-actions">
+  <button class="btn btn-primary" data-action="note-save" data-id="{{ note.id }}">保存</button>
+  <button class="btn btn-ghost" data-action="note-attach">插入图片/文件</button>
+  <button class="btn btn-ghost" data-action="note-preview-toggle">预览</button>
+  <button class="btn btn-danger" data-action="note-delete" data-id="{{ note.id }}">删除</button>
+</div>
+
+<section class="block">
+  <h2 class="section-title">导出</h2>
+  <div class="row-actions">
+    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=md">Markdown</a>
+    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=html">HTML</a>
+    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=pdf">PDF</a>
+    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=zip">ZIP（含附件）</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="section-title">附件</h2>
+  {% if note.attachments %}
+  <ul class="attach-list">
+    {% for a in note.attachments %}
+    <li class="attach-item">
+      <span class="attach-name">{{ a.name }}</span>
+      <span class="muted attach-size">{{ (a.size / 1024) | round(1) }} KB</span>
+      <button class="btn btn-ghost" data-action="insert-attach"
+              data-path="{{ a.path }}">{{ "插入图片" if a.name|lower.endswith(('.png','.jpg','.jpeg','.gif','.webp')) else "插入链接" }}</button>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="prose dim">还没有附件。点上面「插入图片/文件」上传。</p>
+  {% endif %}
+</section>
+
+<input type="file" id="attach-file" hidden>
+<div class="save-toast" id="save-toast" hidden>已保存</div>
+{% endblock %}
+
+{% block panel %}
+<div class="panel-head"><span>Markdown 速查</span></div>
+<pre class="console note-cheatsheet"># 标题
+## 二级标题
+
+**粗体** *斜体* `行内码`
+
+- 列表项
+1. 有序项
+
+```python
+代码块
+```
+
+![图片说明](路径)
+[链接文字](https://...)
+
+| 列1 | 列2 |
+|-----|-----|
+| a   | b   |</pre>
+{% endblock %}

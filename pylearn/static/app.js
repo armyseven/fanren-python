@@ -1,4 +1,4 @@
-// PyLearn 前端交互。原生 ES Module，禁止 npm / bundler / CDN。
+// 凡人修仙传 前端交互。原生 ES Module，禁止 npm / bundler / CDN。
 // 禁止用 innerHTML 拼接学员输入 —— 一律 textContent。
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -309,6 +309,271 @@ function initFontSize() {
   } catch (_) {}
 }
 
+/* ---------- 题库刷题 ---------- */
+function initDrill() {
+  $$('[data-bank-id]').forEach(container => {
+    const id = container.dataset.bankId;
+
+    const answerOf = () => {
+      const input = container.querySelector('[data-answer]');
+      if (input) return input.value;
+      const checked = container.querySelector('input[type=radio]:checked');
+      return checked ? checked.value : '';
+    };
+
+    const submitBtn = container.querySelector('[data-action="bank-submit"]');
+    if (submitBtn) {
+      submitBtn.addEventListener('click', async () => {
+        const answer = answerOf();
+        if (!answer.trim()) { showVerdict(container, false, '先填一个答案'); return; }
+        submitBtn.disabled = true;
+        submitBtn.classList.add('is-loading');
+        try {
+          const data = await postJSON('/api/bank/submit', { id, answer });
+          const detail = [data.message, data.expected ? `预期：${data.expected}` : '',
+                          data.actual ? `实际：${data.actual}` : '']
+            .filter(Boolean).join('\n');
+          showVerdict(container, data.ok, detail || (data.ok ? '通过' : '不对'));
+          const explain = container.querySelector('[data-explain]');
+          if (explain && data.ok && explain.textContent.trim()) explain.hidden = false;
+        } catch (err) {
+          showVerdict(container, false, `请求失败：${err.message}`);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('is-loading');
+        }
+      });
+    }
+
+    const runBtn = container.querySelector('[data-action="bank-run"]');
+    if (runBtn) {
+      let out = container.querySelector('.run-output');
+      if (!out) {
+        out = document.createElement('div');
+        out.className = 'run-output';
+        container.appendChild(out);
+      }
+      runBtn.addEventListener('click', () => {
+        const ta = container.querySelector('textarea[data-answer]');
+        const codeBlock = container.querySelector('.codeblock');
+        const code = ta && ta.value ? ta.value : codeFromBlock(codeBlock);
+        runCode(code, '', out);
+      });
+    }
+
+    const hintBtn = container.querySelector('[data-action="bank-hint"]');
+    if (hintBtn) {
+      const box = container.querySelector('[data-hint]');
+      const store = container.querySelector('[data-hint-store]');
+      let shown = 0;
+      let hints = [];
+      try { hints = JSON.parse(store ? store.textContent : '[]'); } catch (_) {}
+      hintBtn.addEventListener('click', () => {
+        if (!box) return;
+        if (shown >= hints.length) {
+          box.textContent = '提示已经全部用完，换个思路再想想。';
+          box.hidden = false;
+          return;
+        }
+        const text = hints[shown++];
+        box.textContent = `提示 ${shown}/${hints.length}：${text}`;
+        box.hidden = false;
+      });
+    }
+  });
+}
+
+/* ---------- 笔记 ---------- */
+function showToast(text) {
+  const el = $('#save-toast');
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { el.hidden = true; }, 1800);
+}
+
+/* 本地 Markdown 渲染：与后端 md_to_html 保持同一套规则。
+   服务端已经渲染了一份（首屏 SSR），这里只在编辑时更新。 */
+function renderMd(md) {
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = (s) => esc(s)
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img alt="$1" src="$2">')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+  const out = [];
+  let inCode = false, codeBuf = [], inUl = false, inOl = false;
+  const flush = () => {
+    if (inUl) { out.push('</ul>'); inUl = false; }
+    if (inOl) { out.push('</ol>'); inOl = false; }
+  };
+  for (const raw of md.split('\n')) {
+    const line = raw.replace(/\s+$/, '');
+    if (line.startsWith('```')) {
+      if (inCode) {
+        out.push('<pre><code>' + esc(codeBuf.join('\n')) + '</code></pre>');
+        codeBuf = []; inCode = false;
+      } else { flush(); inCode = true; }
+      continue;
+    }
+    if (inCode) { codeBuf.push(raw); continue; }
+    if (!line.trim()) { flush(); continue; }
+    let m = line.match(/^(#{1,6})\s+(.*)$/);
+    if (m) { flush(); const lv = m[1].length; out.push(`<h${lv}>${inline(m[2])}</h${lv}>`); continue; }
+    if (line.startsWith('>')) { flush(); out.push(`<blockquote>${inline(line.slice(1).trim())}</blockquote>`); continue; }
+    m = line.match(/^\s*[-*+]\s+(.*)$/);
+    if (m) { if (inOl) { out.push('</ol>'); inOl = false; } if (!inUl) { out.push('<ul>'); inUl = true; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    m = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if (m) { if (inUl) { out.push('</ul>'); inUl = false; } if (!inOl) { out.push('<ol>'); inOl = true; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    flush();
+    out.push(`<p>${inline(line)}</p>`);
+  }
+  if (inCode) out.push('<pre><code>' + esc(codeBuf.join('\n')) + '</code></pre>');
+  flush();
+  return out.join('\n');
+}
+
+function initNotes() {
+  /* ---- 列表页：新建 / 导入 ---- */
+  const newBtn = $('[data-action="note-new"]');
+  if (newBtn) {
+    const modal = $('#new-modal');
+    newBtn.addEventListener('click', () => { modal.hidden = false; $('#new-title').focus(); });
+    $('[data-action="new-confirm"]').addEventListener('click', async () => {
+      const title = $('#new-title').value.trim() || '未命名笔记';
+      const tags = $('#new-tags').value.trim();
+      const data = await postJSON('/api/notes', { title, tags });
+      if (data.ok) { location.href = `/notes/${data.id}`; }
+      else { alert(data.error || '创建失败'); }
+    });
+  }
+  const importBtn = $('[data-action="note-import"]');
+  if (importBtn) {
+    const modal = $('#import-modal');
+    importBtn.addEventListener('click', () => { modal.hidden = false; });
+    $('[data-action="import-confirm"]').addEventListener('click', async () => {
+      const file = $('#import-file').files[0];
+      if (!file) { alert('请先选择文件'); return; }
+      const buf = await file.arrayBuffer();
+      const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+      const fmt = file.name.toLowerCase().endsWith('.zip') ? 'zip' : 'md';
+      const data = await postJSON('/api/notes/import',
+        { format: fmt, content_base64: b64, filename: file.name });
+      if (data.ok) { location.href = `/notes/${data.id}`; }
+      else { alert(data.error || '导入失败'); }
+    });
+  }
+  $$('[data-action="modal-close"]').forEach(b => {
+    b.addEventListener('click', () => b.closest('.modal').hidden = true);
+  });
+
+  /* ---- 编辑页 ---- */
+  const bodyEl = $('#note-body');
+  if (bodyEl) {
+    const preview = $('#note-preview');
+    const nid = $('[data-action="note-save"]')?.dataset.id;
+    let timer = null;
+    bodyEl.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (preview) preview.innerHTML = renderMd(bodyEl.value); }, 120);
+    });
+
+    $('[data-action="note-save"]').addEventListener('click', async () => {
+      const data = await fetch('/api/notes', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: nid,
+          title: $('#note-title').value,
+          body: bodyEl.value,
+          tags: $('#note-tags').value,
+        }),
+      }).then(r => r.json());
+      showToast(data.ok ? '已保存' : (data.error || '保存失败'));
+    });
+
+    $('[data-action="note-delete"]').addEventListener('click', async () => {
+      if (!confirm('删除这条笔记？附件会一起删掉，不可恢复。')) return;
+      const data = await fetch('/api/notes', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: nid }),
+      }).then(r => r.json());
+      if (data.ok) location.href = '/notes';
+      else alert(data.error || '删除失败');
+    });
+
+    $('[data-action="note-preview-toggle"]').addEventListener('click', () => {
+      if (preview) preview.classList.toggle('is-shown');
+    });
+
+    /* 上传附件 */
+    const fileInput = $('#attach-file');
+    $('[data-action="note-attach"]').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+      const data = await postJSON('/api/notes/attachment',
+        { id: nid, name: file.name, data_base64: b64 });
+      if (!data.ok) { alert(data.error || '上传失败'); return; }
+      // 直接把 Markdown 语法插到光标处
+      const isImg = /\.(png|jpe?g|gif|webp|svg)$/i.test(file.name);
+      const snippet = isImg ? `![${file.name}](/${data.path})` : `[${file.name}](/${data.path})`;
+      const start = bodyEl.selectionStart;
+      bodyEl.value = bodyEl.value.slice(0, start) + snippet + bodyEl.value.slice(bodyEl.selectionEnd);
+      bodyEl.dispatchEvent(new Event('input'));
+      showToast('已插入');
+      location.reload();
+    });
+
+    /* 已上传附件：点击插入到光标处 */
+    $$('[data-action="insert-attach"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.path;
+        const isImg = /\.(png|jpe?g|gif|webp|svg)$/i.test(p);
+        const name = p.split('/').pop();
+        const snippet = isImg ? `![${name}](/${p})` : `[${name}](/${p})`;
+        const start = bodyEl.selectionStart;
+        bodyEl.value = bodyEl.value.slice(0, start) + snippet + bodyEl.value.slice(bodyEl.selectionEnd);
+        bodyEl.dispatchEvent(new Event('input'));
+      });
+    });
+  }
+}
+
+/* ---------- 搜索 ---------- */
+function initSearch() {
+  const input = $('#search-input');
+  const go = $('[data-action="search-go"]');
+  if (!input || !go) return;
+
+  const submit = () => {
+    const q = input.value.trim();
+    if (!q) return;
+    const subj = new URLSearchParams(location.search).get('subject');
+    const params = new URLSearchParams({ q });
+    if (subj) params.set('subject', subj);
+    location.href = `/search?${params.toString()}`;
+  };
+
+  go.addEventListener('click', submit);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+
+  $$('[data-action="search-hint"]').forEach(btn => {
+    btn.addEventListener('click', () => { input.value = btn.dataset.q; submit(); });
+  });
+
+  // 输入时给点反馈：>1 字符就启用按钮（空搜索没有意义）
+  const sync = () => { go.disabled = !input.value.trim(); };
+  input.addEventListener('input', sync);
+  sync();
+  input.focus();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initSidebar();
@@ -317,4 +582,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initConsolePage();
   initClearConsole();
   initFontSize();
+  initDrill();
+  initNotes();
+  initSearch();
 });

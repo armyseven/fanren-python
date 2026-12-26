@@ -92,11 +92,15 @@ APK=$(ls -t dist/*.apk 2>/dev/null | head -1)
 echo "   产物：$APK"
 
 VER=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
-mkdir -p dist
+mkdir -p dist dist/archive
 # 统一成不含空格/中文的文件名，方便脚本和 adb 处理（App 内显示名仍是中文）
 cp -f "$APK" "dist/PyLearn-${VER}-arm64-v8a-debug.apk"
-# 清掉 Briefcase 用 formal_name 命名的那份，避免 dist/ 里出现两个包
-find dist -name '*.apk' ! -name "PyLearn-${VER}-arm64-v8a-debug.apk" -delete 2>/dev/null || true
+# 旧版本先归档再删：直接删会让「保留上一版」变成不可能 ——
+# 用户升级前想对比/回滚时找不到旧包（0.1.2 构建时真实发生过，0.1.1 被删没了）。
+find dist -maxdepth 1 -name '*.apk' ! -name "PyLearn-${VER}-arm64-v8a-debug.apk" \
+  -exec mv -f {} dist/archive/ \; 2>/dev/null || true
+# 归档只留最近 3 个版本，避免 dist 无限膨胀
+ls -t dist/archive/*.apk 2>/dev/null | tail -n +4 | xargs -r rm -f
 
 echo
 echo "✅ 产物："

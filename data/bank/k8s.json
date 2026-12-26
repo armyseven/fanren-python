@@ -1,0 +1,2173 @@
+{
+ "subject": "k8s",
+ "entries": [
+  {
+   "id": "pod_definition",
+   "stage": 1,
+   "topic": "基础概念",
+   "prompt": "K8s 中最小、最简单的部署单元是？",
+   "answer": "Pod",
+   "distractors": [
+    "Container",
+    "Node",
+    "Service"
+   ],
+   "explain": "Pod 是一组共享网络和存储的容器。K8s 不直接管理容器，而是管理 Pod。",
+   "type": "choice"
+  },
+  {
+   "id": "pod_multi_container",
+   "stage": 1,
+   "topic": "基础概念",
+   "prompt": "一个 Pod 内多个容器共享什么？",
+   "answer": "网络命名空间（同一个 IP）和存储卷",
+   "distractors": [
+    "进程 ID 和文件系统",
+    "CPU 配额和内存",
+    "镜像和标签"
+   ],
+   "explain": "Pod 内容器共享 localhost 和 volumes，通过 localhost 互相通信。",
+   "type": "choice"
+  },
+  {
+   "id": "deployment_rs",
+   "stage": 1,
+   "topic": "工作负载",
+   "prompt": "Deployment 创建的 Pod 由谁直接管理？",
+   "answer": "ReplicaSet",
+   "distractors": [
+    "StatefulSet",
+    "DaemonSet",
+    "Job"
+   ],
+   "explain": "Deployment 管理 ReplicaSet，ReplicaSet 管理 Pod。这是实现滚动更新的机制。",
+   "type": "choice"
+  },
+  {
+   "id": "statefulset",
+   "stage": 1,
+   "topic": "工作负载",
+   "prompt": "有状态服务（需要稳定网络标识和持久存储）应使用？",
+   "answer": "StatefulSet",
+   "distractors": [
+    "Deployment",
+    "DaemonSet",
+    "ReplicaSet"
+   ],
+   "explain": "StatefulSet 提供稳定的 Pod 名（web-0/web-1）、稳定的 PVC 和有序部署。",
+   "type": "choice"
+  },
+  {
+   "id": "daemonset",
+   "stage": 1,
+   "topic": "工作负载",
+   "prompt": "确保每个节点都运行一个 Pod 副本的控制器是？",
+   "answer": "DaemonSet",
+   "distractors": [
+    "Deployment",
+    "ReplicaSet",
+    "Job"
+   ],
+   "explain": "典型场景：日志采集（filebeat）、监控（node-exporter）、CNI。",
+   "type": "choice"
+  },
+  {
+   "id": "job_vs_cronjob",
+   "stage": 1,
+   "topic": "工作负载",
+   "prompt": "需要按固定时间重复执行的任务应使用？",
+   "answer": "CronJob",
+   "distractors": [
+    "Job",
+    "Deployment",
+    "DaemonSet"
+   ],
+   "explain": "Job 跑一次到完成；CronJob 按 cron 表达式定时创建 Job。",
+   "type": "choice"
+  },
+  {
+   "id": "label_selector",
+   "stage": 2,
+   "topic": "标签与选择器",
+   "prompt": "Service 如何找到对应的 Pod？",
+   "answer": "通过 label selector 匹配 Pod 标签",
+   "distractors": [
+    "通过 Pod 名称前缀",
+    "通过命名空间",
+    "通过节点名"
+   ],
+   "explain": "标签是键值对。selector 是 Service/Deployment 关联 Pod 的唯一机制。",
+   "type": "choice"
+  },
+  {
+   "id": "label_vs_annotation",
+   "stage": 2,
+   "topic": "标签与选择器",
+   "prompt": "annotation 和 label 的区别是？",
+   "answer": "label 用于选择和分组，annotation 存元数据",
+   "distractors": [
+    "label 存元数据，annotation 用于选择",
+    "两者完全等价",
+    "annotation 不能是键值对"
+   ],
+   "explain": "annotation 可存大段描述（如构建信息），不参与 selector。",
+   "type": "choice"
+  },
+  {
+   "id": "selector_match",
+   "stage": 2,
+   "topic": "标签与选择器",
+   "prompt": "selector 中 `matchExpressions` 支持的操作符是？",
+   "answer": "In、NotIn、Exists、DoesNotExist",
+   "distractors": [
+    "Equals、Contains、Regex",
+    "And、Or、Not",
+    "Gt、Lt、Between"
+   ],
+   "explain": "matchLabels 是等值简写；matchExpressions 支持集合运算。没有正则匹配。",
+   "type": "choice"
+  },
+  {
+   "id": "namespace_purpose",
+   "stage": 2,
+   "topic": "命名空间",
+   "prompt": "命名空间（Namespace）的主要作用是？",
+   "answer": "资源隔离和名称冲突避免",
+   "distractors": [
+    "提高网络速度",
+    "加密存储",
+    "限制 CPU"
+   ],
+   "explain": "同一集群可划分多个 ns，同名资源在不同 ns 可共存。RBAC 也可按 ns 授权。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_get",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "查看所有命名空间的 Pod 应使用？",
+   "answer": "kubectl get pods -A",
+   "distractors": [
+    "kubectl get pods --all",
+    "kubectl get all -n *",
+    "kubectl list pods --all-namespaces"
+   ],
+   "explain": "-A = --all-namespaces。-n 指定单个 ns，--all-namespaces 与 -A 等价。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_describe",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "排查 Pod 为什么起不来，第一步应看？",
+   "answer": "kubectl describe pod",
+   "distractors": [
+    "kubectl get pod",
+    "kubectl logs pod",
+    "kubectl exec pod"
+   ],
+   "explain": "describe 显示 Events（调度失败、拉镜像失败的原因都在这）。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_logs_prev",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "查看已崩溃重启的容器上一次的日志应加？",
+   "answer": "-p",
+   "distractors": [
+    "--previous-logs",
+    "-r",
+    "--last"
+   ],
+   "explain": "-p = --previous。容器崩溃后当前日志为空，必须用 -p 看崩溃前。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_apply",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "用 YAML 创建或更新资源的命令是？",
+   "answer": "kubectl apply -f file.yaml",
+   "distractors": [
+    "kubectl create -f file.yaml",
+    "kubectl run -f file.yaml",
+    "kubectl update -f file.yaml"
+   ],
+   "explain": "apply 是声明式（可重复执行，自动 diff）；create 已存在会报错。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_exec",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "进入 Pod 内执行命令应使用？",
+   "answer": "kubectl exec -it pod -- sh",
+   "distractors": [
+    "kubectl run -it pod -- sh",
+    "kubectl attach pod -- sh",
+    "kubectl shell pod"
+   ],
+   "explain": "-- 后面是命令。多容器 Pod 要加 -c 指定容器。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_port_forward",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "把 Pod 端口转发到本地调试应使用？",
+   "answer": "kubectl port-forward pod 8080:80",
+   "distractors": [
+    "kubectl expose pod 8080:80",
+    "kubectl proxy pod 8080",
+    "kubectl tunnel pod 80:8080"
+   ],
+   "explain": "格式 本地端口:Pod端口。适合临时调试私有服务，不用暴露 Service。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_top",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "查看 Pod 实际资源用量应使用？",
+   "answer": "kubectl top pod",
+   "distractors": [
+    "kubectl stats pod",
+    "kubectl metrics pod",
+    "kubectl usage pod"
+   ],
+   "explain": "需要 metrics-server。top node 看节点。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_rollout",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "查看 Deployment 滚动更新进度应使用？",
+   "answer": "kubectl rollout status deployment/name",
+   "distractors": [
+    "kubectl status deployment/name",
+    "kubectl progress deployment/name",
+    "kubectl deploy status name"
+   ],
+   "explain": "rollout undo 回滚，rollout history 看版本，rollout restart 重启。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_scale",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "把 Deployment 扩到 5 个副本应使用？",
+   "answer": "kubectl scale deployment/name --replicas=5",
+   "distractors": [
+    "kubectl replicas deployment/name 5",
+    "kubectl set replicas 5",
+    "kubectl deploy name 5"
+   ],
+   "explain": "也可直接改 YAML 后 apply。HPA 会根据指标自动调整 replicas。",
+   "type": "choice"
+  },
+  {
+   "id": "service_clusterip",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "只能在集群内部访问的 Service 类型是？",
+   "answer": "ClusterIP",
+   "distractors": [
+    "NodePort",
+    "LoadBalancer",
+    "ExternalName"
+   ],
+   "explain": "ClusterIP 是默认类型，分配集群内虚拟 IP，外部不可达。",
+   "type": "choice"
+  },
+  {
+   "id": "service_nodeport",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "NodePort 的端口范围默认是？",
+   "answer": "30000-32767",
+   "distractors": [
+    "1024-65535",
+    "8000-9000",
+    "1-1024"
+   ],
+   "explain": "每个节点都会监听这个端口并转发到 Service。",
+   "type": "choice"
+  },
+  {
+   "id": "service_lb",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "在云上自动创建外部负载均衡器的类型是？",
+   "answer": "LoadBalancer",
+   "distractors": [
+    "NodePort",
+    "ClusterIP",
+    "Ingress"
+   ],
+   "explain": "LoadBalancer 会在云厂商创建 LB，并给 Service 分配外部 IP。",
+   "type": "choice"
+  },
+  {
+   "id": "service_headless",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "Headless Service 的特点是？",
+   "answer": "不分配 ClusterIP，直接返回 Pod IP 列表",
+   "distractors": [
+    "不能选择 Pod",
+    "只能内部访问",
+    "不支持 TCP"
+   ],
+   "explain": "用于需要直接访问每个 Pod 的场景（如 StatefulSet 的成员发现）。",
+   "type": "choice"
+  },
+  {
+   "id": "ingress_vs_service",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "Ingress 与 Service 的主要区别是？",
+   "answer": "Ingress 提供 L7（HTTP）路由，Service 是 L4",
+   "distractors": [
+    "Ingress 只能用于 HTTPS",
+    "Service 不能做负载均衡",
+    "两者完全等价"
+   ],
+   "explain": "Ingress 基于 host/path 路由，需要 Ingress Controller（如 nginx-ingress）实现。",
+   "type": "choice"
+  },
+  {
+   "id": "probe_liveness",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "容器卡死但进程还在，应该用哪种探针检测？",
+   "answer": "livenessProbe",
+   "distractors": [
+    "readinessProbe",
+    "startupProbe",
+    "preStop"
+   ],
+   "explain": "liveness 失败会重启容器；readiness 失败只是从 Service 摘除。",
+   "type": "choice"
+  },
+  {
+   "id": "probe_readiness",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "新 Pod 还没准备好接收流量，应配置？",
+   "answer": "readinessProbe",
+   "distractors": [
+    "livenessProbe",
+    "startupProbe",
+    "postStart"
+   ],
+   "explain": "readiness 失败不会重启，只是不接流量。这是防止 502 的关键。",
+   "type": "choice"
+  },
+  {
+   "id": "probe_startup",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "启动很慢的应用（如 JVM）应配置？",
+   "answer": "startupProbe",
+   "distractors": [
+    "livenessProbe",
+    "readinessProbe",
+    "initContainer"
+   ],
+   "explain": "startupProbe 成功前，liveness/readiness 都不生效。避免慢启动被误杀。",
+   "type": "choice"
+  },
+  {
+   "id": "resources_limits",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "限制容器最多能用多少 CPU 的字段是？",
+   "answer": "resources.limits",
+   "distractors": [
+    "resources.requests",
+    "resources.max",
+    "resources.quota"
+   ],
+   "explain": "requests 是调度依据（保证能拿到）；limits 是上限（超了会被 throttle 或 OOMKill）。",
+   "type": "choice"
+  },
+  {
+   "id": "resources_oom",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "容器内存超过 limits 会？",
+   "answer": "被 OOMKilled 并重启",
+   "distractors": [
+    "自动扩容内存",
+    "变慢但继续运行",
+    "被驱逐出节点"
+   ],
+   "explain": "内存超限直接杀进程（exit code 137）。CPU 超限是限流（throttle），不杀。",
+   "type": "choice"
+  },
+  {
+   "id": "requests_scheduling",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "Pod 能否调度到某节点，取决于？",
+   "answer": "该节点的可分配资源是否满足 Pod 的 requests 总和",
+   "distractors": [
+    "Pod 的 limits 总和",
+    "节点的总内存",
+    "Pod 的优先级"
+   ],
+   "explain": "调度器只看 requests，不看 limits。这是「超卖」的基础。",
+   "type": "choice"
+  },
+  {
+   "id": "qos_classes",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "requests 等于 limits 的 Pod 属于哪个 QoS 等级？",
+   "answer": "Guaranteed",
+   "distractors": [
+    "Burstable",
+    "BestEffort",
+    "GuaranteedPlus"
+   ],
+   "explain": "Guaranteed 最先保命，BestEffort 最先被杀。这是 OOM 时驱逐顺序的依据。",
+   "type": "choice"
+  },
+  {
+   "id": "hpa_metric",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "HPA 默认根据什么指标扩缩容？",
+   "answer": "CPU 使用率",
+   "distractors": [
+    "内存使用率",
+    "网络流量",
+    "磁盘 IOPS"
+   ],
+   "explain": "默认 CPU。可用 custom metrics（如 QPS、队列长度）需配 metrics adapter。",
+   "type": "choice"
+  },
+  {
+   "id": "pvc_pv",
+   "stage": 7,
+   "topic": "存储",
+   "prompt": "PVC 和 PV 的关系是？",
+   "answer": "PVC 是用户对存储的请求，PV 是集群提供的实际存储",
+   "distractors": [
+    "PV 是 PVC 的副本",
+    "两者等价",
+    "PVC 由节点创建"
+   ],
+   "explain": "PVC 绑定 PV（按 StorageClass 动态供给或手动绑定）。Pod 通过 PVC 挂载。",
+   "type": "choice"
+  },
+  {
+   "id": "storageclass",
+   "stage": 7,
+   "topic": "存储",
+   "prompt": "动态创建 PV 需要？",
+   "answer": "StorageClass",
+   "distractors": [
+    "PersistentVolume",
+    "VolumeClaimTemplate",
+    "StorageProvisioner"
+   ],
+   "explain": "StorageClass 定义 provisioner（如 nfs、ceph）。PVC 指定 storageClassName 触发动态供给。",
+   "type": "choice"
+  },
+  {
+   "id": "access_modes",
+   "stage": 7,
+   "topic": "存储",
+   "prompt": "多个节点可同时读写同一卷，需要哪个访问模式？",
+   "answer": "ReadWriteMany",
+   "distractors": [
+    "ReadWriteOnce",
+    "ReadOnlyMany",
+    "ReadWriteAll"
+   ],
+   "explain": "RWO 单节点读写（多数本地存储）；ROX 多节点只读；RWX 多节点读写（需 NFS/Ceph 等）。",
+   "type": "choice"
+  },
+  {
+   "id": "configmap",
+   "stage": 8,
+   "topic": "配置与密钥",
+   "prompt": "把配置文件挂载为卷应使用？",
+   "answer": "ConfigMap",
+   "distractors": [
+    "Secret",
+    "Volume",
+    "EnvVar"
+   ],
+   "explain": "ConfigMap 可挂载为文件或环境变量。改动后 Pod 内文件自动更新（有延迟）。",
+   "type": "choice"
+  },
+  {
+   "id": "secret_encode",
+   "stage": 8,
+   "topic": "配置与密钥",
+   "prompt": "Secret 的数据默认如何存储？",
+   "answer": "Base64 编码（不是加密）",
+   "distractors": [
+    "AES 加密",
+    "明文",
+    "bcrypt 哈希"
+   ],
+   "explain": "Base64 只是编码，任何能读 etcd 的人都能解。要真加密需开 encryption-at-rest。",
+   "type": "choice"
+  },
+  {
+   "id": "imagepullsecret",
+   "stage": 8,
+   "topic": "配置与密钥",
+   "prompt": "拉取私有仓库镜像需要？",
+   "answer": "imagePullSecret",
+   "distractors": [
+    "registryToken",
+    "pullAuth",
+    "privateRegistry"
+   ],
+   "explain": "先 kubectl create secret docker-registry，再在 Pod 或 ServiceAccount 引用。",
+   "type": "choice"
+  },
+  {
+   "id": "rbac_role",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "Role 和 ClusterRole 的区别是？",
+   "answer": "Role 只在一个命名空间内生效",
+   "distractors": [
+    "Role 是只读的",
+    "ClusterRole 不能授权",
+    "两者等价"
+   ],
+   "explain": "Role 限 ns；ClusterRole 可授权集群级资源，也可授权所有 ns。RoleBinding 绑定到 ns。",
+   "type": "choice"
+  },
+  {
+   "id": "serviceaccount",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "Pod 默认使用的身份是？",
+   "answer": "default ServiceAccount",
+   "distractors": [
+    "root",
+    "system:admin",
+    "node"
+   ],
+   "explain": "每个 ns 都有 default SA。挂载的 token 可访问 API（默认）。可用 automountServiceAccountToken: false 关掉。",
+   "type": "choice"
+  },
+  {
+   "id": "networkpolicy",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "控制 Pod 之间网络访问的資源是？",
+   "answer": "NetworkPolicy",
+   "distractors": [
+    "Firewall",
+    "Ingress",
+    "SecurityPolicy"
+   ],
+   "explain": "默认允许所有。NetworkPolicy 是白名单模型，需 CNI 支持（Calico/Cilium）。",
+   "type": "choice"
+  },
+  {
+   "id": "securitycontext",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "禁止容器提权（禁止 setuid）应设置？",
+   "answer": "allowPrivilegeEscalation: false",
+   "distractors": [
+    "privileged: true",
+    "runAsRoot: false",
+    "noSuid: true"
+   ],
+   "explain": "配合 runAsNonRoot 和 readOnlyRootFilesystem 是容器加固三件套。",
+   "type": "choice"
+  },
+  {
+   "id": "node_taint",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "让节点不接受普通 Pod 调度应使用？",
+   "answer": "Taint",
+   "distractors": [
+    "Label",
+    "Annotation",
+    "Cordon"
+   ],
+   "explain": "Taint 是节点上的「排斥」标记；只有带对应 toleration 的 Pod 能调度上来。",
+   "type": "choice"
+  },
+  {
+   "id": "node_cordon",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "让节点不再接受新 Pod，但保留已有 Pod 应使用？",
+   "answer": "kubectl cordon node",
+   "distractors": [
+    "kubectl drain node",
+    "kubectl taint node",
+    "kubectl delete node"
+   ],
+   "explain": "cordon 只标记不可调度；drain 会驱逐已有 Pod（用于维护）。",
+   "type": "choice"
+  },
+  {
+   "id": "affinity",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "要求 Pod 分散到不同节点应使用？",
+   "answer": "podAntiAffinity",
+   "distractors": [
+    "podAffinity",
+    "nodeAffinity",
+    "nodeSelector"
+   ],
+   "explain": "podAntiAffinity 让同类 Pod 不共处一节点，提高可用性。",
+   "type": "choice"
+  },
+  {
+   "id": "initcontainer",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "在主容器启动前执行准备任务应使用？",
+   "answer": "initContainer",
+   "distractors": [
+    "preStart",
+    "setupContainer",
+    "sidecar"
+   ],
+   "explain": "initContainer 按顺序执行完才轮到主容器。常用于等依赖、下载配置。",
+   "type": "choice"
+  },
+  {
+   "id": "sidecar",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "与主容器共享网络和存储、辅助处理日志的容器叫？",
+   "answer": "sidecar",
+   "distractors": [
+    "helper",
+    "agent",
+    "daemon"
+   ],
+   "explain": "sidecar 是设计模式，不是 K8s 资源。常见于 service mesh（istio-proxy）。",
+   "type": "choice"
+  },
+  {
+   "id": "evicted",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "节点内存不足时，哪个 Pod 最先被驱逐？",
+   "answer": "BestEffort（未设 requests/limits）",
+   "distractors": [
+    "Guaranteed",
+    "Burstable",
+    "优先级最高的"
+   ],
+   "explain": "驱逐顺序：BestEffort → Burstable → Guaranteed。按超出 requests 的比例排序。",
+   "type": "choice"
+  },
+  {
+   "id": "readiness_traffic",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "readinessProbe 失败时，Pod 会？",
+   "answer": "从 Service 的端点列表中摘除，但不重启",
+   "distractors": [
+    "被重启",
+    "被删除",
+    "继续接收流量"
+   ],
+   "explain": "Endpoints 控制器只把 ready 的 Pod 加进去。这是滚动更新不中断服务的关键。",
+   "type": "choice"
+  },
+  {
+   "id": "rolling_update",
+   "stage": 1,
+   "topic": "工作负载",
+   "prompt": "Deployment 默认的更新策略是？",
+   "answer": "RollingUpdate",
+   "distractors": [
+    "Recreate",
+    "BlueGreen",
+    "Canary"
+   ],
+   "explain": "RollingUpdate 逐步替换 Pod。maxUnavailable/maxSurge 控制并发度。",
+   "type": "choice"
+  },
+  {
+   "id": "recreate",
+   "stage": 1,
+   "topic": "工作负载",
+   "prompt": "要求更新时先全部停旧 Pod 再启新 Pod，应设置？",
+   "answer": "strategy: Recreate",
+   "distractors": [
+    "strategy: RollingUpdate",
+    "update: all",
+    "maxUnavailable: 100%"
+   ],
+   "explain": "Recreate 会有停机时间，但避免新旧版本同时运行（如数据库迁移场景）。",
+   "type": "choice"
+  },
+  {
+   "id": "finalizer",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "防止资源被意外删除的机制是？",
+   "answer": "finalizer",
+   "distractors": [
+    "protection",
+    "lock",
+    "guard"
+   ],
+   "explain": "finalizer 让控制器在删除前执行清理逻辑，删除会卡在 Terminating。",
+   "type": "choice"
+  },
+  {
+   "id": "pod_vs_container",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "Pod 和容器是一对一吗？",
+   "answer": "不是，一个 Pod 可包含多个共享网络的容器",
+   "distractors": [
+    "是，永远一对一",
+    "一个容器可属于多个 Pod",
+    "Pod 就是容器"
+   ],
+   "explain": "Pod 是 K8s 调度的最小单位，内含一个或多个容器，共享 network namespace 和 volumes。",
+   "type": "choice"
+  },
+  {
+   "id": "pod_ip",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "同一个 Pod 内的容器如何通信？",
+   "answer": "通过 localhost",
+   "distractors": [
+    "通过 Pod IP",
+    "通过 Service 名",
+    "必须通过网络"
+   ],
+   "explain": "Pod 内容器共享网络栈，互相用 localhost。这也是 sidecar 模式的基础。",
+   "type": "choice"
+  },
+  {
+   "id": "pod_restart_policy",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "Pod 的 restartPolicy 默认值是？",
+   "answer": "Always",
+   "distractors": [
+    "OnFailure",
+    "Never",
+    "IfNotPresent"
+   ],
+   "explain": "Always 是默认（对 Deployment 而言）。Job 通常是 Never 或 OnFailure。",
+   "type": "choice"
+  },
+  {
+   "id": "pod_phase",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "Pod 的 Pending 状态表示？",
+   "answer": "已被调度但容器还没准备好（拉镜像/挂载卷）",
+   "distractors": [
+    "正在运行",
+    "已经失败",
+    "已被删除"
+   ],
+   "explain": "Pending 常见原因：镜像拉取慢、调度不到、PVC 未绑定。describe 看 Events。",
+   "type": "choice"
+  },
+  {
+   "id": "pod_succeeded",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "Pod 的 Succeeded 状态表示？",
+   "answer": "所有容器成功退出且不会重启",
+   "distractors": [
+    "容器还在运行",
+    "容器启动失败",
+    "Pod 被驱逐"
+   ],
+   "explain": "Succeeded 只对 restartPolicy=Never/OnFailure 的 Job 类型有意义。",
+   "type": "choice"
+  },
+  {
+   "id": "pod_terminating",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "Pod 显示 Terminating 但一直删不掉，可能原因是？",
+   "answer": "有 finalizer 未清理",
+   "distractors": [
+    "镜像太大",
+    "内存不足",
+    "网络不通"
+   ],
+   "explain": "finalizer 让控制器在删除前执行清理。卡住时通常要手工去掉 finalizer。",
+   "type": "choice"
+  },
+  {
+   "id": "container_lifecycle",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "容器的 postStart 钩子何时执行？",
+   "answer": "容器主进程启动后立即（异步）",
+   "distractors": [
+    "容器启动前",
+    "容器停止后",
+    "每次重启前"
+   ],
+   "explain": "postStart 不保证在主进程之前完成。preStop 则在收到 SIGTERM 前执行，常用于摘流量。",
+   "type": "choice"
+  },
+  {
+   "id": "deployment_strategy",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "Deployment 的 maxSurge 表示？",
+   "answer": "更新时最多可以额外创建的 Pod 数",
+   "distractors": [
+    "最多可以不可用的 Pod 数",
+    "最多重试次数",
+    "最多副本数"
+   ],
+   "explain": "maxSurge + maxUnavailable 共同控制滚动更新的并发度。25% 是默认。",
+   "type": "choice"
+  },
+  {
+   "id": "deployment_rollback",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "回滚 Deployment 到上一版本应使用？",
+   "answer": "kubectl rollout undo deployment/name",
+   "distractors": [
+    "kubectl rollback deployment/name",
+    "kubectl deploy undo name",
+    "kubectl revert deployment/name"
+   ],
+   "explain": "rollout undo --to-revision=N 可指定版本。rollout history 查看历史。",
+   "type": "choice"
+  },
+  {
+   "id": "statefulset_order",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "StatefulSet 的 Pod 创建顺序是？",
+   "answer": "按序号从小到大，前一个 Ready 才创建下一个",
+   "distractors": [
+    "随机顺序",
+    "全部并行",
+    "从大到小"
+   ],
+   "explain": "逆序删除（先删大的）。这个顺序保证了有状态服务的初始化安全。",
+   "type": "choice"
+  },
+  {
+   "id": "statefulset_headless",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "StatefulSet 通常配合哪种 Service？",
+   "answer": "Headless Service",
+   "distractors": [
+    "ClusterIP",
+    "NodePort",
+    "LoadBalancer"
+   ],
+   "explain": "Headless Service 为每个 Pod 提供稳定的 DNS 名（pod-name.svc.cluster.local）。",
+   "type": "choice"
+  },
+  {
+   "id": "daemonset_scheduling",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "DaemonSet 会不会调度到 master 节点？",
+   "answer": "默认不会（master 有污点）",
+   "distractors": [
+    "一定会",
+    "一定不会",
+    "取决于 Pod 配置"
+   ],
+   "explain": "master 通常有 node-role.kubernetes.io/control-plane:NoSchedule 污点，需 toleration 才能调度。",
+   "type": "choice"
+  },
+  {
+   "id": "job_completions",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "Job 的 completions 和 parallelism 区别是？",
+   "answer": "completions 是成功完成数，parallelism 是并发数",
+   "distractors": [
+    "两者等价",
+    "completions 是并发数",
+    "parallelism 是重试次数"
+   ],
+   "explain": "completions=3 parallelism=1 表示串行跑 3 次；两者相等就是纯并发。",
+   "type": "choice"
+  },
+  {
+   "id": "cronjob_suspend",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "临时暂停 CronJob 应设置？",
+   "answer": "suspend: true",
+   "distractors": [
+    "pause: true",
+    "enabled: false",
+    "stop: true"
+   ],
+   "explain": "suspend 保留调度配置但不创建新 Job。恢复设回 false。",
+   "type": "choice"
+  },
+  {
+   "id": "cronjob_history",
+   "stage": 1,
+   "topic": "基础概念与工作负载",
+   "prompt": "CronJob 的 successfulJobsHistoryLimit 控制？",
+   "answer": "保留多少个成功 Job 的历史",
+   "distractors": [
+    "最多并发数",
+    "重试次数",
+    "超时时间"
+   ],
+   "explain": "默认成功 3 个、失败 1 个。不限制会堆积大量已完成 Job。",
+   "type": "choice"
+  },
+  {
+   "id": "label_syntax",
+   "stage": 2,
+   "topic": "标签与命名空间",
+   "prompt": "有效的 label 值长度上限是？",
+   "answer": "63 个字符",
+   "distractors": [
+    "32 个",
+    "128 个",
+    "256 个"
+   ],
+   "explain": "键的 name 部分最多 63，值也是 63。前缀（如 app.kubernetes.io）最多 253。",
+   "type": "choice"
+  },
+  {
+   "id": "annotation_size",
+   "stage": 2,
+   "topic": "标签与命名空间",
+   "prompt": "annotation 和 label 在大小限制上的区别是？",
+   "answer": "annotation 可以存更大内容（256KB）",
+   "distractors": [
+    "annotation 更小",
+    "两者相同",
+    "annotation 不能是键值对"
+   ],
+   "explain": "annotation 用于存大段元数据（如构建信息、证书），不参与 selector。",
+   "type": "choice"
+  },
+  {
+   "id": "namespace_quota",
+   "stage": 2,
+   "topic": "标签与命名空间",
+   "prompt": "限制命名空间的资源总量应使用？",
+   "answer": "ResourceQuota",
+   "distractors": [
+    "LimitRange",
+    "ResourceLimit",
+    "NamespaceQuota"
+   ],
+   "explain": "ResourceQuota 限制 ns 总量（如 requests.cpu 总数）；LimitRange 限制单个 Pod 的上下限。",
+   "type": "choice"
+  },
+  {
+   "id": "limitrange_default",
+   "stage": 2,
+   "topic": "标签与命名空间",
+   "prompt": "给命名空间设置默认 requests/limits 应使用？",
+   "answer": "LimitRange",
+   "distractors": [
+    "ResourceQuota",
+    "DefaultResources",
+    "PodDefaults"
+   ],
+   "explain": "LimitRange 可以设默认值，避免开发者忘写 resources 导致 Pod 被乱调度。",
+   "type": "choice"
+  },
+  {
+   "id": "namespace_delete",
+   "stage": 2,
+   "topic": "标签与命名空间",
+   "prompt": "删除命名空间会？",
+   "answer": "删除其中所有资源",
+   "distractors": [
+    "只删空的命名空间",
+    "需要逐个删资源",
+    "只删 Pod"
+   ],
+   "explain": "删 ns 会级联删除所有资源，包括 PV（如果 reclaim policy 允许）。",
+   "type": "choice"
+  },
+  {
+   "id": "default_namespace",
+   "stage": 2,
+   "topic": "标签与命名空间",
+   "prompt": "未指定命名空间时资源默认创建在？",
+   "answer": "default",
+   "distractors": [
+    "kube-system",
+    "root",
+    "main"
+   ],
+   "explain": "default 是默认 ns。kube-system 留给系统组件，不应放业务。",
+   "type": "choice"
+  },
+  {
+   "id": "kube_system",
+   "stage": 2,
+   "topic": "标签与命名空间",
+   "prompt": "kube-system 命名空间里放什么？",
+   "answer": "K8s 系统组件（DNS、CNI、调度器）",
+   "distractors": [
+    "业务应用",
+    "用户数据",
+    "日志"
+   ],
+   "explain": "不要在 kube-system 部署业务。升级集群时系统组件可能被替换。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_get_o_yaml",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "导出资源的 YAML 应使用？",
+   "answer": "kubectl get pod x -o yaml",
+   "distractors": [
+    "kubectl get pod x --yaml",
+    "kubectl export pod x",
+    "kubectl dump pod x"
+   ],
+   "explain": "-o yaml 输出；--dry-run=client 配合可生成模板。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_explain",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "查看某个字段的含义和类型应使用？",
+   "answer": "kubectl explain pod.spec.containers",
+   "distractors": [
+    "kubectl help pod.spec",
+    "kubectl doc pod",
+    "kubectl info pod"
+   ],
+   "explain": "explain 逐级展开，是写 YAML 时最好的离线文档。--recursive 看全部。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_api_resources",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "查看集群支持的所有资源类型应使用？",
+   "answer": "kubectl api-resources",
+   "distractors": [
+    "kubectl get types",
+    "kubectl resources",
+    "kubectl list api"
+   ],
+   "explain": "api-resources 会列出短名（po、svc、deploy），方便记命令。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_get_events",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "查看最近的事件（排障第一步）应使用？",
+   "answer": "kubectl get events --sort-by=.lastTimestamp",
+   "distractors": [
+    "kubectl events list",
+    "kubectl log events",
+    "kubectl show events"
+   ],
+   "explain": "事件记录调度失败、拉镜像失败、OOM 等。按时间排序看最新的。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_wait",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "等待 Pod 变为 Ready 应使用？",
+   "answer": "kubectl wait --for=condition=Ready pod/x",
+   "distractors": [
+    "kubectl sleep pod/x",
+    "kubectl until pod/x",
+    "kubectl block pod/x"
+   ],
+   "explain": "wait 在脚本里很有用。--timeout 防止无限等。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_label",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "给资源打标签应使用？",
+   "answer": "kubectl label pod x env=prod",
+   "distractors": [
+    "kubectl tag pod x env=prod",
+    "kubectl annotate pod x env=prod",
+    "kubectl set label"
+   ],
+   "explain": "加 --overwrite 覆盖已存在的标签。label 和 annotate 命令不同。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_annotate",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "给资源加注释应使用？",
+   "answer": "kubectl annotate pod x note=text",
+   "distractors": [
+    "kubectl label pod x note=text",
+    "kubectl comment pod x",
+    "kubectl note pod x"
+   ],
+   "explain": "annotation 不参与 selector，用于存元数据。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_delete_force",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "强制删除卡住的 Pod 应使用？",
+   "answer": "kubectl delete pod x --grace-period=0 --force",
+   "distractors": [
+    "kubectl rm pod x --force",
+    "kubectl kill pod x",
+    "kubectl delete -f pod.yaml --now"
+   ],
+   "explain": "强制删除可能导致数据不一致。先试正常删除。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_edit",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "直接编辑运行中资源的 YAML 应使用？",
+   "answer": "kubectl edit pod x",
+   "distractors": [
+    "kubectl modify pod x",
+    "kubectl change pod x",
+    "kubectl vi pod x"
+   ],
+   "explain": "edit 打开编辑器，保存即生效。部分字段不可修改（如 Pod 的 image 以外大部分）。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_patch",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "只改一个字段而不影响其他应使用？",
+   "answer": "kubectl patch deployment x -p '{\"spec\":{\"replicas\":3}}'",
+   "distractors": [
+    "kubectl update deployment x --replicas=3",
+    "kubectl set deployment x replicas=3",
+    "kubectl edit -p"
+   ],
+   "explain": "patch 支持 strategic/merge/json 三种类型。strategic 是默认，会合并列表。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_set_image",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "更新 Deployment 的镜像应使用？",
+   "answer": "kubectl set image deployment/x c=nginx:1.25",
+   "distractors": [
+    "kubectl update image",
+    "kubectl change image",
+    "kubectl deploy image"
+   ],
+   "explain": "格式是 容器名=新镜像。会触发滚动更新。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_rollout_restart",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "不改变配置但强制重启所有 Pod 应使用？",
+   "answer": "kubectl rollout restart deployment/x",
+   "distractors": [
+    "kubectl restart deployment/x",
+    "kubectl reload deployment/x",
+    "kubectl refresh deployment/x"
+   ],
+   "explain": "restart 会更新 pod template 的注解触发滚动。比删 Pod 更可控。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_logs_multi",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "查看多容器 Pod 中某个容器的日志应加？",
+   "answer": "-c container-name",
+   "distractors": [
+    "--container-name",
+    "-n container",
+    "--which container"
+   ],
+   "explain": "多容器 Pod 必须指定 -c，否则默认第一个。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_cp",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "从 Pod 里拷文件到本地应使用？",
+   "answer": "kubectl cp pod:/path /local",
+   "distractors": [
+    "kubectl copy pod:/path /local",
+    "kubectl get pod:/path",
+    "kubectl download pod:/path"
+   ],
+   "explain": "格式和 docker cp 类似。tar 必须存在容器内。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_auth_can",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "检查自己有没有某个操作权限应使用？",
+   "answer": "kubectl auth can-i get pods",
+   "distractors": [
+    "kubectl check-perm",
+    "kubectl perm get pods",
+    "kubectl rbac can-i"
+   ],
+   "explain": "can-i --list 列出全部权限。排查 403 第一步。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_config_use",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "切换到另一个集群上下文应使用？",
+   "answer": "kubectl config use-context name",
+   "distractors": [
+    "kubectl context use name",
+    "kubectl use-context name",
+    "kubectl switch name"
+   ],
+   "explain": "config get-contexts 列出所有。current-context 看当前。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_top_node",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "查看节点资源使用率应使用？",
+   "answer": "kubectl top node",
+   "distractors": [
+    "kubectl stats node",
+    "kubectl usage node",
+    "kubectl metrics node"
+   ],
+   "explain": "需要 metrics-server。top pod 看 Pod 级别。",
+   "type": "choice"
+  },
+  {
+   "id": "kubectl_describe_events",
+   "stage": 3,
+   "topic": "kubectl 命令",
+   "prompt": "describe 输出里 Events 部分的作用是？",
+   "answer": "记录该资源的生命周期事件（调度、拉镜像、启动失败）",
+   "distractors": [
+    "记录容器日志",
+    "记录资源使用量",
+    "记录配置变更"
+   ],
+   "explain": "排障第一站。Pod 起不来时 Events 里通常有明确原因。",
+   "type": "choice"
+  },
+  {
+   "id": "service_endpoints",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "Service 的 Endpoints 是怎么生成的？",
+   "answer": "由 Endpoints 控制器根据 selector 匹配的 Ready Pod 生成",
+   "distractors": [
+    "由 kube-proxy 手工维护",
+    "由 Pod 自己注册",
+    "由 DNS 生成"
+   ],
+   "explain": "只有 Ready 的 Pod 会进 Endpoints。这就是 readinessProbe 控制流量的原理。",
+   "type": "choice"
+  },
+  {
+   "id": "service_session_affinity",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "让同一客户端总是访问同一 Pod 应设置？",
+   "answer": "sessionAffinity: ClientIP",
+   "distractors": [
+    "sticky: true",
+    "affinity: client",
+    "persist: true"
+   ],
+   "explain": "ClientIP 基于源 IP 哈希。有状态会话应优先考虑共享存储而不是粘性。",
+   "type": "choice"
+  },
+  {
+   "id": "service_externalname",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "把外部服务纳入集群 DNS 应使用？",
+   "answer": "ExternalName 类型 Service",
+   "distractors": [
+    "ClusterIP + Endpoints",
+    "NodePort",
+    "LoadBalancer"
+   ],
+   "explain": "ExternalName 只是 CNAME 到外部域名，不做负载均衡。",
+   "type": "choice"
+  },
+  {
+   "id": "service_externalips",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "给 Service 指定外部可访问的 IP 应使用？",
+   "answer": "externalIPs",
+   "distractors": [
+    "externalIP",
+    "nodePort",
+    "loadBalancerIP"
+   ],
+   "explain": "externalIPs 需要节点确实拥有该 IP（或配了 ARP 通告）。",
+   "type": "choice"
+  },
+  {
+   "id": "kube_proxy",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "负责实现 Service 虚拟 IP 和负载均衡的组件是？",
+   "answer": "kube-proxy",
+   "distractors": [
+    "kubelet",
+    "coredns",
+    "controller-manager"
+   ],
+   "explain": "kube-proxy 写 iptables/IPVS 规则。IPVS 模式性能更好、规则更多。",
+   "type": "choice"
+  },
+  {
+   "id": "ipvs_vs_iptables",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "Service 的 IPVS 模式相比 iptables 的优势是？",
+   "answer": "支持更多规则、性能更好、支持多种调度算法",
+   "distractors": [
+    "配置更简单",
+    "不需要内核模块",
+    "支持 L7"
+   ],
+   "explain": "IPVS 用哈希表存规则，大规模集群下性能明显优于 iptables 的线性匹配。",
+   "type": "choice"
+  },
+  {
+   "id": "dns_record",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "Service 的 DNS 记录格式是？",
+   "answer": "service.namespace.svc.cluster.local",
+   "distractors": [
+    "service.cluster.local",
+    "namespace.service.svc",
+    "svc.namespace.service"
+   ],
+   "explain": "Pod 的 DNS 是 pod-ip.namespace.pod.cluster.local（点换成横线）。",
+   "type": "choice"
+  },
+  {
+   "id": "ingress_class",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "指定 Ingress 由哪个控制器处理应设置？",
+   "answer": "ingressClassName",
+   "distractors": [
+    "controller: name",
+    "class: name",
+    "ingressClass: name"
+   ],
+   "explain": "集群可能有多个 Ingress 控制器。不指定时用默认 class。",
+   "type": "choice"
+  },
+  {
+   "id": "ingress_tls",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "在 Ingress 上配置 HTTPS 应使用？",
+   "answer": "tls 字段引用 Secret",
+   "distractors": [
+    "certificate 字段",
+    "https: true",
+    "ssl: true"
+   ],
+   "explain": "tls.secretName 指向含证书和私钥的 Secret。可实现多个域名的证书。",
+   "type": "choice"
+  },
+  {
+   "id": "ingress_annotations",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "nginx-ingress 的特定配置通常写在哪？",
+   "answer": "annotation（如 nginx.ingress.kubernetes.io/rewrite-target）",
+   "distractors": [
+    "spec.config",
+    "metadata.config",
+    "status.annotations"
+   ],
+   "explain": "不同 Ingress 控制器的 annotation 不同，这是最容易踩坑的地方。",
+   "type": "choice"
+  },
+  {
+   "id": "service_lb_external",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "裸金属集群想实现 LoadBalancer 类型通常需要？",
+   "answer": "MetalLB 之类的软件 LB",
+   "distractors": [
+    "修改 Service 定义",
+    "升级 K8s",
+    "配置 NodePort"
+   ],
+   "explain": "LoadBalancer 需要云厂商支持。自建集群用 MetalLB 通过 ARP/BGP 提供外部 IP。",
+   "type": "choice"
+  },
+  {
+   "id": "endpointslice",
+   "stage": 4,
+   "topic": "服务发现",
+   "prompt": "现代 K8s 用 EndpointSlice 替代 Endpoints 的原因是？",
+   "answer": "支持更多 Pod、更高效的分发",
+   "distractors": [
+    "更安全",
+    "支持 IPv6",
+    "支持多集群"
+   ],
+   "explain": "EndpointSlice 每个最多 100 个端点，避免单个大对象频繁更新。",
+   "type": "choice"
+  },
+  {
+   "id": "probe_initial_delay",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "探针的 initialDelaySeconds 含义是？",
+   "answer": "容器启动后等待多少秒才开始探测",
+   "distractors": [
+    "两次探测的间隔",
+    "失败多少次后重启",
+    "探测超时时间"
+   ],
+   "explain": "initialDelaySeconds 等待期；periodSeconds 是间隔；failureThreshold 是失败阈值。",
+   "type": "choice"
+  },
+  {
+   "id": "probe_http_header",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "给 httpGet 探针加自定义头应使用？",
+   "answer": "httpHeaders",
+   "distractors": [
+    "headers",
+    "customHeaders",
+    "requestHeaders"
+   ],
+   "explain": "某些应用在特定 Host 或认证头下才返回 200，需要 httpHeaders 配置。",
+   "type": "choice"
+  },
+  {
+   "id": "probe_tcp",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "探测 TCP 端口是否可连接应使用？",
+   "answer": "tcpSocket",
+   "distractors": [
+    "httpGet",
+    "exec",
+    "portCheck"
+   ],
+   "explain": "tcpSocket 只测连接，不验证应用是否真正可用。HTTP 探针更准确。",
+   "type": "choice"
+  },
+  {
+   "id": "probe_exec",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "在容器内执行命令判断健康应使用？",
+   "answer": "exec",
+   "distractors": [
+    "command",
+    "run",
+    "script"
+   ],
+   "explain": "exec.command 返回 0 表示健康。常用于数据库类应用。",
+   "type": "choice"
+  },
+  {
+   "id": "probe_grpc",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "K8s 1.24+ 原生支持的探针类型还有？",
+   "answer": "grpc",
+   "distractors": [
+    "websocket",
+    "mqtt",
+    "redis"
+   ],
+   "explain": "grpc 探针直接调 gRPC 健康检查协议，适合微服务。",
+   "type": "choice"
+  },
+  {
+   "id": "prestop_drain",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "让 Pod 删除前等待旧连接结束应使用？",
+   "answer": "preStop 钩子 sleep",
+   "distractors": [
+    "readinessProbe",
+    "terminationGracePeriodSeconds",
+    "postStart"
+   ],
+   "explain": "preStop 里 sleep 几秒 + 调摘流量接口，配合 gracePeriod 实现优雅下线。",
+   "type": "choice"
+  },
+  {
+   "id": "grace_period",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "terminationGracePeriodSeconds 控制？",
+   "answer": "Pod 删除后等待终止的秒数",
+   "distractors": [
+    "探针超时",
+    "启动延迟",
+    "重启间隔"
+   ],
+   "explain": "默认 30 秒。期间容器收到 SIGTERM，超时后被 SIGKILL。",
+   "type": "choice"
+  },
+  {
+   "id": "readiness_gating",
+   "stage": 5,
+   "topic": "探针",
+   "prompt": "让 Pod 在额外条件满足前不接流量（如等待配置下发）应使用？",
+   "answer": "readinessGates",
+   "distractors": [
+    "startupProbe",
+    "preStop",
+    "initContainer"
+   ],
+   "explain": "readinessGates 可引用自定义 Condition（如 DNS 已就绪）。",
+   "type": "choice"
+  },
+  {
+   "id": "resource_units",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "CPU 单位 100m 表示？",
+   "answer": "0.1 个 CPU 核心",
+   "distractors": [
+    "100 毫秒",
+    "100% 一个核",
+    "100 个核心"
+   ],
+   "explain": "m = milli，1000m = 1 核。内存用 Ki/Mi/Gi（1024 进制）或 K/M/G（1000 进制）。",
+   "type": "choice"
+  },
+  {
+   "id": "memory_units",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "内存写成 1Gi 和 1G 的区别是？",
+   "answer": "Gi 是 1024^3 字节，G 是 1000^3",
+   "distractors": [
+    "两者相同",
+    "Gi 更小",
+    "G 是无效单位"
+   ],
+   "explain": "混用会导致预期偏差。K8s 推荐用 Gi/Mi/Ki。",
+   "type": "choice"
+  },
+  {
+   "id": "limitrange_type",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "LimitRange 的 type 可以是？",
+   "answer": "Container、Pod、PersistentVolumeClaim",
+   "distractors": [
+    "Container、Node、Service",
+    "Pod、Namespace",
+    "Container、Volume"
+   ],
+   "explain": "Container 最常用：限制单个容器的 min/max/default。",
+   "type": "choice"
+  },
+  {
+   "id": "hpa_behavior",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "控制 HPA 扩缩容速度应使用？",
+   "answer": "behavior（scaleUp/scaleDown 的 stabilizationWindow）",
+   "distractors": [
+    "speed",
+    "rate",
+    "interval"
+   ],
+   "explain": "stabilizationWindowSeconds 防止抖动；policies 控制每次最多增减多少。",
+   "type": "choice"
+  },
+  {
+   "id": "hpa_custom_metrics",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "按 QPS 而不是 CPU 做自动扩缩需要？",
+   "answer": "custom metrics API + metrics adapter",
+   "distractors": [
+    "修改 HPA 定义即可",
+    "启用 HPA v2",
+    "配置 Prometheus"
+   ],
+   "explain": "需要 adapter 把监控数据转成 K8s 的 custom.metrics API。",
+   "type": "choice"
+  },
+  {
+   "id": "vpa",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "自动调整 Pod 的 requests 应使用？",
+   "answer": "VerticalPodAutoscaler",
+   "distractors": [
+    "HPA",
+    "ClusterAutoscaler",
+    "ResourceTuner"
+   ],
+   "explain": "VPA 改 requests（需重启 Pod）；HPA 改副本数。两者可配合但要注意冲突。",
+   "type": "choice"
+  },
+  {
+   "id": "cluster_autoscaler",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "节点资源不足时自动扩容节点应使用？",
+   "answer": "Cluster Autoscaler",
+   "distractors": [
+    "HPA",
+    "VPA",
+    "NodeScaler"
+   ],
+   "explain": "CA 依赖云厂商的节点组 API。自建集群需要相应实现。",
+   "type": "choice"
+  },
+  {
+   "id": "pod_priority",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "让重要 Pod 在资源紧张时优先保留应设置？",
+   "answer": "priorityClassName",
+   "distractors": [
+    "priority: high",
+    "weight: 100",
+    "importance: high"
+   ],
+   "explain": "优先级是 Preemption 的依据：高优先级 Pod 可抢占低优先级 Pod 的资源。",
+   "type": "choice"
+  },
+  {
+   "id": "limit_range_default_request",
+   "stage": 6,
+   "topic": "资源管理",
+   "prompt": "LimitRange 里 defaultRequest 的作用是？",
+   "answer": "Pod 没写 requests 时自动填默认值",
+   "distractors": [
+    "覆盖 Pod 的 requests",
+    "限制 requests 最大值",
+    "只是文档"
+   ],
+   "explain": "配合 default 使用，避免开发者忘写导致调度器误判节点容量。",
+   "type": "choice"
+  },
+  {
+   "id": "pvc_binding",
+   "stage": 7,
+   "topic": "存储",
+   "prompt": "PVC 和 PV 的绑定关系是？",
+   "answer": "一对一（一个 PVC 绑定一个 PV）",
+   "distractors": [
+    "多对多",
+    "一个 PV 可被多个 PVC 共享",
+    "随机"
+   ],
+   "explain": "绑定后 PV 不能再被其他 PVC 使用。RWX 是访问模式，不是共享绑定。",
+   "type": "choice"
+  },
+  {
+   "id": "reclaim_policy",
+   "stage": 7,
+   "topic": "存储",
+   "prompt": "PVC 删除后保留 PV 和数据应设置？",
+   "answer": "Retain",
+   "distractors": [
+    "Delete",
+    "Keep",
+    "Preserve"
+   ],
+   "explain": "Retain 需手工清理；Delete 自动删（云盘场景常用）。",
+   "type": "choice"
+  },
+  {
+   "id": "storageclass_reclaim",
+   "stage": 7,
+   "topic": "存储",
+   "prompt": "StorageClass 的 reclaimPolicy 默认是？",
+   "answer": "Delete",
+   "distractors": [
+    "Retain",
+    "Recycle",
+    "Keep"
+   ],
+   "explain": "动态供给的 PV 默认随 PVC 删除。重要数据要改成 Retain。",
+   "type": "choice"
+  },
+  {
+   "id": "storageclass_volumebinding",
+   "stage": 7,
+   "topic": "存储",
+   "prompt": "让 PVC 先绑定 PV 再调度 Pod 应设置？",
+   "answer": "volumeBindingMode: WaitForFirstConsumer",
+   "distractors": [
+    "Immediate",
+    "LateBinding",
+    "OnDemand"
+   ],
+   "explain": "WaitForFirstConsumer 避免 Pod 因卷绑定在不合适节点而无法调度。",
+   "type": "choice"
+  },
+  {
+   "id": "pvc_resources",
+   "stage": 7,
+   "topic": "存储",
+   "prompt": "PVC 请求 10Gi 存储的字段是？",
+   "answer": "resources.requests.storage",
+   "distractors": [
+    "size",
+    "capacity",
+    "storage"
+   ],
+   "explain": "storage 是 requests 下的字段。扩容需要 StorageClass 支持 allowVolumeExpansion。",
+   "type": "choice"
+  },
+  {
+   "id": "volume_expansion",
+   "stage": 7,
+   "topic": "存储",
+   "prompt": "PVC 扩容需要 StorageClass 开启什么？",
+   "answer": "allowVolumeExpansion: true",
+   "distractors": [
+    "expandable: true",
+    "resize: true",
+    "grow: true"
+   ],
+   "explain": "开启后才能改 PVC 的 requests。部分驱动支持在线扩容。",
+   "type": "choice"
+  },
+  {
+   "id": "pv_node_affinity",
+   "stage": 7,
+   "topic": "存储",
+   "prompt": "本地存储的 PV 如何绑定到特定节点？",
+   "answer": "nodeAffinity",
+   "distractors": [
+    "nodeSelector",
+    "hostPath",
+    "localVolume"
+   ],
+   "explain": "local 类型的 PV 必须声明 nodeAffinity，否则 Pod 调度不到那个节点。",
+   "type": "choice"
+  },
+  {
+   "id": "csi",
+   "stage": 7,
+   "topic": "存储",
+   "prompt": "现代 K8s 存储插件标准是？",
+   "answer": "CSI（Container Storage Interface）",
+   "distractors": [
+    "FlexVolume",
+    "in-tree plugin",
+    "NFS driver"
+   ],
+   "explain": "CSI 是独立进程的插件模型，in-tree 插件已废弃。",
+   "type": "choice"
+  },
+  {
+   "id": "configmap_update",
+   "stage": 8,
+   "topic": "配置与密钥",
+   "prompt": "ConfigMap 更新后容器内的环境变量会？",
+   "answer": "不会自动更新，需重启容器",
+   "distractors": [
+    "立即生效",
+    "5 分钟后生效",
+    "由 kubelet 推送"
+   ],
+   "explain": "环境变量在容器启动时注入。挂载为文件的会自动更新（有延迟）。",
+   "type": "choice"
+  },
+  {
+   "id": "configmap_file_update",
+   "stage": 8,
+   "topic": "配置与密钥",
+   "prompt": "ConfigMap 挂载为文件后更新会？",
+   "answer": "文件会自动更新，但有延迟（约 1 分钟）",
+   "distractors": [
+    "立即生效",
+    "不会更新",
+    "需要重启"
+   ],
+   "explain": "kubelet 定期同步。应用需要 watch 文件变化才能感知。",
+   "type": "choice"
+  },
+  {
+   "id": "secret_type",
+   "stage": 8,
+   "topic": "配置与密钥",
+   "prompt": "存放 Docker 仓库凭据的 Secret 类型是？",
+   "answer": "kubernetes.io/dockerconfigjson",
+   "distractors": [
+    "Opaque",
+    "kubernetes.io/tls",
+    "kubernetes.io/basic-auth"
+   ],
+   "explain": "docker-registry 类型用于 imagePullSecrets；tls 用于 Ingress 证书。",
+   "type": "choice"
+  },
+  {
+   "id": "secret_size_limit",
+   "stage": 8,
+   "topic": "配置与密钥",
+   "prompt": "单个 Secret 的大小上限约是？",
+   "answer": "1MB",
+   "distractors": [
+    "10MB",
+    "100KB",
+    "无限制"
+   ],
+   "explain": "etcd 的单值限制约 1MB。大文件应放 ConfigMap 或外部存储。",
+   "type": "choice"
+  },
+  {
+   "id": "sealed_secrets",
+   "stage": 8,
+   "topic": "配置与密钥",
+   "prompt": "把加密后的 Secret 存入 Git 应使用？",
+   "answer": "SealedSecrets",
+   "distractors": [
+    "EncryptedSecret",
+    "VaultSecret",
+    "SecretBox"
+   ],
+   "explain": "SealedSecrets 用集群公钥加密，只有集群能解。适合 GitOps。",
+   "type": "choice"
+  },
+  {
+   "id": "rbac_verbs",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "RBAC 里表示「列出资源」的 verb 是？",
+   "answer": "list",
+   "distractors": [
+    "get",
+    "show",
+    "read"
+   ],
+   "explain": "get 是单个，list 是列表，watch 是监听。还有 create/update/patch/delete。",
+   "type": "choice"
+  },
+  {
+   "id": "rbac_resource_names",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "限制只能访问特定名字的资源应使用？",
+   "answer": "resourceNames",
+   "distractors": [
+    "names",
+    "filter",
+    "whitelist"
+   ],
+   "explain": "resourceNames 只能限制 get/update/delete，不能限制 list（因为不知道名字）。",
+   "type": "choice"
+  },
+  {
+   "id": "psp_deprecated",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "PodSecurityPolicy 的现状是？",
+   "answer": "1.25 起被移除，改用 Pod Security Standards",
+   "distractors": [
+    "仍是推荐方案",
+    "改名成了 PSP v2",
+    "只支持企业版"
+   ],
+   "explain": "PSS 有三种级别：privileged/baseline/restricted，通过 admission 实现。",
+   "type": "choice"
+  },
+  {
+   "id": "pod_security_standard",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "restricted 级别的 Pod Security 要求？",
+   "answer": "必须 runAsNonRoot、Drop ALL capabilities、只读根文件系统",
+   "distractors": [
+    "允许特权容器",
+    "允许 hostNetwork",
+    "必须 root 运行"
+   ],
+   "explain": "restricted 是最严格的级别。baseline 宽松一些。",
+   "type": "choice"
+  },
+  {
+   "id": "network_policy_default",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "NetworkPolicy 的默认行为是？",
+   "answer": "允许所有（除非显式拒绝）",
+   "distractors": [
+    "拒绝所有",
+    "只允许同 ns",
+    "需要 CNI 支持才能生效"
+   ],
+   "explain": "白名单模型：写了 policy 才限制。需要 CNI 支持（Calico/Cilium），Flannel 不支持。",
+   "type": "choice"
+  },
+  {
+   "id": "network_policy_ingress",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "限制只有带 label app=frontend 的 Pod 能访问应使用？",
+   "answer": "NetworkPolicy 的 ingress.from.podSelector",
+   "distractors": [
+    "ingress.allow.app",
+    "ingress.from.label",
+    "ingress.source.app"
+   ],
+   "explain": "NetworkPolicy 是白名单。写一条 deny all + 逐条 allow 是标准做法。",
+   "type": "choice"
+  },
+  {
+   "id": "serviceaccount_token",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "禁止 Pod 自动挂载 SA token 应设置？",
+   "answer": "automountServiceAccountToken: false",
+   "distractors": [
+    "token: false",
+    "mountToken: false",
+    "serviceAccount: none"
+   ],
+   "explain": "不需要访问 API 的 Pod 应关掉，减少凭证泄露风险。",
+   "type": "choice"
+  },
+  {
+   "id": "audit_log",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "记录谁在什么时候对什么资源做了什么应启用？",
+   "answer": "Audit Logging",
+   "distractors": [
+    "Event Log",
+    "Access Log",
+    "API Log"
+   ],
+   "explain": "审计日志是安全事件回溯的关键。可配置 policy 决定记录级别。",
+   "type": "choice"
+  },
+  {
+   "id": "image_signature",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "验证镜像签名应使用？",
+   "answer": "cosign / Sigstore",
+   "distractors": [
+    "docker sign",
+    "image trust",
+    "notary only"
+   ],
+   "explain": "cosign 是云原生签名标准。可配合 admission 只允许签名镜像。",
+   "type": "choice"
+  },
+  {
+   "id": "opa_gatekeeper",
+   "stage": 9,
+   "topic": "安全",
+   "prompt": "用策略即代码限制集群行为应使用？",
+   "answer": "OPA Gatekeeper",
+   "distractors": [
+    "Kyverno only",
+    "Policy Engine",
+    "Admission Controller"
+   ],
+   "explain": "Gatekeeper 用 Rego 写策略。Kyverno 是另一个选择（用 YAML 写策略）。",
+   "type": "choice"
+  },
+  {
+   "id": "taint_effect",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "NoSchedule 和 PreferNoSchedule 的区别是？",
+   "answer": "NoSchedule 绝对不调度，PreferNoSchedule 尽量避免",
+   "distractors": [
+    "两者等价",
+    "NoSchedule 只在资源不足时生效",
+    "PreferNoSchedule 会强制"
+   ],
+   "explain": "NoSchedule 是硬约束，PreferNoSchedule 是软约束，NoExecute 还会驱逐已运行的。",
+   "type": "choice"
+  },
+  {
+   "id": "toleration_seconds",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "tolerationSeconds 的作用是？",
+   "answer": "容忍某污点的时间长度（超时后被驱逐）",
+   "distractors": [
+    "重试间隔",
+    "等待时间",
+    "超时时间"
+   ],
+   "explain": "常用于节点维护：容忍 NoExecute 一段时间后自动迁走。",
+   "type": "choice"
+  },
+  {
+   "id": "node_affinity_required",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "必须调度到某类节点应使用？",
+   "answer": "nodeAffinity 的 requiredDuringSchedulingIgnoredDuringExecution",
+   "distractors": [
+    "nodeSelector only",
+    "preferredDuringScheduling",
+    "nodeAffinity 的 preferred"
+   ],
+   "explain": "required 是硬约束（不满足则不调度）；preferred 是软偏好。",
+   "type": "choice"
+  },
+  {
+   "id": "pod_affinity_topology",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "podAffinity 的 topologyKey 表示？",
+   "answer": "在哪个层级上做亲和/反亲和（如 kubernetes.io/hostname）",
+   "distractors": [
+    "亲和强度",
+    "节点标签键",
+    "调度权重"
+   ],
+   "explain": "topologyKey 决定「同一/不同」的粒度：hostname=不同节点，zone=不同可用区。",
+   "type": "choice"
+  },
+  {
+   "id": "node_selector",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "最简单的按标签选节点应使用？",
+   "answer": "nodeSelector",
+   "distractors": [
+    "nodeAffinity",
+    "nodeFilter",
+    "nodeMatch"
+   ],
+   "explain": "nodeSelector 只支持等值匹配。复杂条件（In/NotIn/Exists）要用 nodeAffinity。",
+   "type": "choice"
+  },
+  {
+   "id": "spread_constraint",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "让 Pod 在多个可用区均匀分布应使用？",
+   "answer": "topologySpreadConstraints",
+   "distractors": [
+    "podAntiAffinity",
+    "nodeSpread",
+    "zoneBalance"
+   ],
+   "explain": "spread constraints 比 anti-affinity 更适合多区域分布，支持 maxSkew 控制倾斜度。",
+   "type": "choice"
+  },
+  {
+   "id": "priority_class_preempt",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "高优先级 Pod 抢占低优先级 Pod 资源的过程叫？",
+   "answer": "Preemption",
+   "distractors": [
+    "Eviction",
+    "Rescheduling",
+    "Draining"
+   ],
+   "explain": "抢占会驱逐低优先级 Pod。Eviction 是资源不足时 kubelet 的行为，不是调度器。",
+   "type": "choice"
+  },
+  {
+   "id": "scheduler_profile",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "多个调度器共存时通过什么区分？",
+   "answer": "schedulerName",
+   "distractors": [
+    "scheduler: name",
+    "profile: name",
+    "using: name"
+   ],
+   "explain": "Pod 指定 schedulerName 选择调度器。默认是 default-scheduler。",
+   "type": "choice"
+  },
+  {
+   "id": "dry_run",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "只验证 YAML 而不真正创建应使用？",
+   "answer": "--dry-run=server 或 client",
+   "distractors": [
+    "--test",
+    "--validate",
+    "--check"
+   ],
+   "explain": "server 会做完整的 admission 校验；client 只做本地校验，快但不完整。",
+   "type": "choice"
+  },
+  {
+   "id": "field_selector",
+   "stage": 10,
+   "topic": "调度",
+   "prompt": "按字段过滤资源（如只查某节点的 Pod）应使用？",
+   "answer": "--field-selector",
+   "distractors": [
+    "--filter",
+    "--where",
+    "--select"
+   ],
+   "explain": "field-selector 支持 spec.nodeName、status.phase 等。和 label-selector 互补。",
+   "type": "choice"
+  }
+ ],
+ "stageTitles": {
+  "1": "基础概念与工作负载",
+  "2": "标签与命名空间",
+  "3": "kubectl 命令",
+  "4": "服务发现",
+  "5": "探针",
+  "6": "资源管理",
+  "7": "存储",
+  "8": "配置与密钥",
+  "9": "安全",
+  "10": "调度"
+ }
+}

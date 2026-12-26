@@ -1,137 +1,285 @@
-# PyLearn · 从零学 Python（Android APK 版）
+# 凡人修仙传 · 离线自学 App
 
-一套**离线可用**的交互式 Python 自学系统。装到安卓手机上，从第一个 `print` 学到能独立写 200 行小项目。
+一款**完全离线**的自学刷题 App，用 Python 写成，通过 Briefcase 打包成 Android APK。
+五门科目、六万四千余道题，全部在本地运行——不联网、无账号、无后端。
 
-- **交付形态**：一个 APK + 一个桌面启动脚本（仅用于开发验证）
-- **运行时依赖**：`toga`、`jinja2`、`markupsafe==3.0.3`
-- **零前端构建**：没有 npm、没有 webpack、没有 CDN，APK 完全离线
-- **界面语言**：全中文
+<p align="center">
+  <img src="assets/icons/icon-512.png" width="128" height="128" alt="App 图标">
+</p>
+
+<p align="center">
+  <a href="#科目">科目</a> ·
+  <a href="#功能">功能</a> ·
+  <a href="#安装">安装</a> ·
+  <a href="#从源码构建">从源码构建</a> ·
+  <a href="#项目结构">项目结构</a> ·
+  <a href="#开发约定">开发约定</a>
+</p>
 
 ---
 
-## 快速开始
+## 科目
 
-### 桌面版（开发 / 自动化验证）
+| 科目 | 题量 | 说明 |
+|------|------|------|
+| 🐍 **Python 修仙编程** | 64000 | 十重境界，从第一个 `print` 到能独立写 200 行小项目。题目按题号**确定性生成** |
+| 🐧 **Linux 运维** | 154 | 文件与目录、权限、进程、磁盘、服务、网络、Shell |
+| 🐳 **Docker 容器** | 122 | 镜像与容器、生命周期、网络、存储、Compose、Swarm |
+| ☸️ **K8s 编排** | 154 | 工作负载、标签、kubectl、服务发现、探针、资源、存储、安全、调度 |
+| 🚗 **驾照刷题** | 238 | 科目一 / 科目四：交通信号、安全驾驶、驾驶规则、灯光、记分、应急处置 |
+
+**合计 64,668 道。**
+
+> **关于题量分布的说明**：Python 题库靠**数值变体**铺量——同一个出题模板换一组
+> 数字就是新题，所以能稳定产出六万道且每题都不同。Linux / Docker / K8s / 驾照
+> 是**概念题**，没有可替换的数字（「`--no-cache` 有什么作用」翻来覆去只有一个
+> 正确答案）。硬套模板凑到几万道只会得到大量重复题，比少而精更糟。所以这四门
+> 走的是「精选真实条目」路线：每条都是可验证的知识点，逐题给出解析。
+> 想要更多，正确做法是补真实条目（见[贡献](#贡献)），不是生成重复。
+
+---
+
+## 功能
+
+### 📚 刷题
+
+- **顺序学习**：按章节推进，每章抽题
+- **随机刷题**：跨章节随机抽取（`?random=1`），或一次 10 道
+- **题号直达**：`?qid=B1.print_hello.0000` 精确打开某一道
+- **错题本**：答错自动收集，重做正确后标记「已攻克」
+
+### 🔍 搜索
+
+全站搜索，支持四种查询方式：
+
+| 查询 | 示例 | 说明 |
+|------|------|------|
+| 题号 | `B1.print_hello.0000` | 精确定位。也支持省略序号 `B1.print_hello`、省略阶段 `print_hello`、省略前缀 `1.print_hello` |
+| 主题 | `切片` | 按主题名匹配 |
+| 知识点 | `花括号` | 匹配「学什么」和知识点条目 |
+| 关键字 | `探针`、`卷` | 匹配题干、答案、解析 |
+
+题号命中永远排第一。搜索结果点进去**直达该题**，不是打开随机列表。
+
+### 📝 笔记
+
+- Markdown 编辑，左右实时预览
+- 插入**图片和文件**（自动插入 Markdown 语法）
+- 导出 **Markdown / HTML / PDF / ZIP**（ZIP 含附件）
+- 导入 Markdown 和 ZIP（导出格式就是导入格式，能回环）
+
+PDF 导出的中文通过**嵌入子集化字体**实现——把 13MB 的系统字体裁到只含本文用到的
+字（实测 29 个字 → 16KB），不依赖 reportlab 或任何外部工具。
+
+### 🎨 界面
+
+- 深色 / 浅色双主题
+- 液态玻璃风格：半透明 + 背景模糊 + 顶部高光 + 环境光斑
+- 响应式三栏布局，手机上自动收为单栏 + 底部 Tab
+
+---
+
+## 安装
+
+1. 到 [Releases](https://github.com/armyseven/fanren-python/releases) 下载
+   `PyLearn-<版本>-arm64-v8a-debug.apk`
+2. 传到手机，允许「未知来源」后安装
+3. 打开即可用，**不需要任何网络权限**
+
+> **仅提供 arm64-v8a**。Python 3.12+ 不再提供 32 位 ABI 支持，所以没有 32 位包。
+
+---
+
+## 从源码构建
+
+### 环境要求
+
+| 项 | 版本 |
+|----|------|
+| 操作系统 | macOS arm64 **或** Linux x86_64 |
+| JDK | 17 |
+| Python | 3.12 |
+| uv | 最新 |
+
+> ⚠️ **Linux aarch64 无法构建**。Google 只发布 linux-x86_64 的 build-tools，
+> ARM 服务器跑不了 gradle。请在 Mac 上构建，或把代码同步过去。
+
+### 构建
 
 ```bash
-uv venv --python 3.12 .venv
-uv sync
-./start.sh                      # http://127.0.0.1:8770
-.venv/bin/python -m pytest -q
-.venv/bin/python scripts/validate_all.py
+uv sync                                        # 安装依赖
+uv run --with pillow python scripts/make_icons_art.py   # 生成图标
+bash build_apk.sh                              # 一键打包
 ```
 
-### APK（macOS arm64 或 Linux x86_64）
+产物在 `dist/PyLearn-<版本>-arm64-v8a-debug.apk`。旧版本会归档到
+`dist/archive/`（保留最近 3 版）。
+
+### 构建流程为什么是这个顺序
+
+Briefcase 的四个阶段会**互相覆盖**，顺序错了会出现「构建成功但手机上行为不对」
+这种极难排查的问题：
+
+```
+写 build_info → briefcase create → 注入图标 → briefcase package
+```
+
+- **build_info 必须在 create 之前**：`create` 会把 `sources` 目录整份拷贝到
+  bundle，之后再写 `pylearn/build_info.py` 不会重新拷贝，`/api/health` 的
+  build_id 永远是 `dev`
+- **图标必须在 create 之后**：`create` 会用自己的默认图标覆盖 `res/mipmap-*`，
+  手改 `android/` 目录在下次 create 时全部失效
+- **package 最后**：这是唯一真正打包的环节
+
+---
+
+## 运行测试
 
 ```bash
-./build_apk.sh                  # 产出 dist/PyLearn-0.1.0-arm64-v8a-debug.apk
-
-ADB=~/Library/Caches/org.beeware.briefcase/tools/android_sdk/platform-tools/adb
-$ADB install -r dist/PyLearn-0.1.0-arm64-v8a-debug.apk
-$ADB shell monkey -p com.pylearn.pylearn -c android.intent.category.LAUNCHER 1
+uv run pytest                                # 146 项
+uv run python scripts/check_bank.py          # 题库抽查
+uv run python scripts/check_bank.py --full   # 全量逐题复验（约 5 分钟）
 ```
 
-> Linux aarch64 **不能**构建 APK（Google 只发布 x86_64 的 build-tools）。在 ARM 服务器上写代码，用 `scripts/sync_to_mac.sh` 同步到 Mac 构建。
+`check_bank.py` 守四条不变量：
+
+1. 每道题都能生成，`expectedStdout` 与真跑结果**逐字节一致**
+2. 同题号两次生成结果相同（确定性）
+3. 选项题的答案下标在范围内，且选项无重复
+4. 阶段题量总和等于预期值
+
+外加 `check_meta()`：207 个 Python 主题必须都有学习目的和知识点。
 
 ---
 
-## 学员上手三步
-
-1. **装**：把 `dist/PyLearn-0.1.0-arm64-v8a-debug.apk` 传到手机，点开安装（需要允许「未知来源」）。
-2. **开始**：点图标 → 首屏点「开始第一课」→ 往下读「是什么 / 为什么 / 看它跑起来」，点「运行示例」看真实输出，再在「你来写」里做题。
-3. **进度存哪**：App 私有存储的 `pylearn/progress.db`（SQLite）。清 App 数据会丢进度，卸载也会。
-
----
-
-## 目录结构
+## 项目结构
 
 ```
-.
-├── start.sh / stop.sh          # 桌面启停
-├── build_apk.sh                # APK 构建（含架构/JDK/SDK 闸门）
-├── sync_to_mac.sh              # ARM 服务器 → Mac 构建机
-├── pyproject.toml              # uv 项目 + [tool.briefcase.*]
-├── pylearn/                    # 包名必须 = app_name
-│   ├── config.py               # 路径/端口/平台判定
-│   ├── server.py               # ThreadingHTTPServer + 手写路由
-│   ├── templating.py           # Jinja2 环境（autoescape 开启）
-│   ├── highlight.py            # tokenize → <span> 高亮
-│   ├── platform/               # 数据目录 + Android WebView 壳
-│   ├── curriculum/             # 课程模型 + 加载器
-│   ├── engine/                 # 判分 / 错误教练 / 进度 / 报告
-│   ├── runner/                 # 桌面后端 + Android 后端 + 沙箱
-│   ├── routes/                 # 页面路由 + JSON API
-│   ├── templates/              # Jinja2 模板
-│   └── static/                 # app.css / app.js / icons.svg
-├── data/curriculum/            # stage-01..10.json
-├── assets/icon.svg             # App 图标源
-├── scripts/
-│   ├── make_icons.py           # 生成各尺寸 App 图标
-│   ├── generate_stages.py      # 生成 L4–L10 骨架（输出由真实解释器产生）
-│   └── validate_all.py         # 课程数据校验
-└── tests/                      # 85 个测试
+pylearn/
+├── bank/                  题库
+│   ├── core.py            Python 题库引擎（模板 + 种子，64000 道）
+│   ├── meta.py            207 个主题的学习目的与知识点
+│   ├── concept.py         概念题引擎（Linux/Docker/K8s/驾照共用）
+│   ├── subjects.py        科目注册表 + 题号路由
+│   ├── search.py          跨科目搜索
+│   └── gen_stage01..10.py 十个阶段的出题模板
+├── curriculum/            课程内容（JSON → 模型）
+├── engine/
+│   ├── grader.py          代码判分（比对 stdout）
+│   ├── progress.py        进度与错题本（sqlite3 + WAL）
+│   ├── notes.py           Markdown 笔记 + 附件 + 导入导出
+│   ├── pdf_writer.py      手写 PDF 生成器（零依赖）
+│   └── ttf_subset.py      TrueType 字体子集化（中文 PDF 用）
+├── platform/              路径与平台判定
+├── routes/                HTTP 路由（pages = SSR，api = JSON）
+├── runner/                Python 代码执行后端
+├── static/                CSS / JS（无框架、无构建步骤）
+├── templates/             Jinja2 模板
+└── server.py              HTTP 服务器（标准库）
 ```
 
----
+### 题号规则
 
-## 课程大纲
-
-| 阶段 | 主题 | 课时 |
-|---|---|---|
-| L1 | 起步：认识 Python | 6 |
-| L2 | 数据：字符串与容器 | 6 |
-| L3 | 流程：让程序会判断 | 5 |
-| L4 | 复用：函数 | 2 |
-| L5 | 进阶数据：效率与文件 | 2 |
-| L6 | 面向对象：用类组织世界 | 2 |
-| L7 | 工程化：像工程师一样写 | 2 |
-| L8 | 进阶：写出漂亮的 Python | 2 |
-| L9 | 实战：做完整的东西 | 2 |
-| L10 | 版本特性：跟上时代的 Python | 2 |
-
-共 **29 课时 / 44 道练习**，每课固定五步：概念 → 为什么 → 可运行示例 → 你来写 → 即时反馈。
-
-> **改课程要重新打包**。APK 里的资源是只读的，改 `data/curriculum/*.json` 后必须重跑 `./build_apk.sh` 才生效。
-
----
-
-## 设计与技术要点
-
-- **设计令牌**：所有颜色/字号/间距都在 `pylearn/static/app.css` 顶部的 `:root`，另有 `html[data-theme="light"]` 覆盖。
-- **响应式三档**：≥1024 三栏 / 640–1023 两栏抽屉 / <640 单栏 + 底部 4 Tab（课程/练习/控制台/我的）。
-- **代码高亮**：标准库 `tokenize` 生成 `<span>`，先 `html.escape` 再拼标签。
-- **执行器双后端**：桌面走 `subprocess` + `rlimit`；Android 走进程内 `exec` + `sys.settrace` 指令预算 + 虚拟 stdin。
-- **平台判定可注入**：`for_platform("android")` 让 Android 后端在桌面 pytest 里被完整覆盖。
-- **进度**：`sqlite3` + WAL，每请求新建连接（并发安全）。
-
----
-
-## 已知限制（如实说明）
-
-| 限制 | 说明 |
-|---|---|
-| 这是**教学沙箱，不是安全沙箱** | 静态 AST 扫描只拦常见危险调用。Android 上学员代码与 App 同进程，恶意代码理论上能读 App 私有数据 —— 不要运行来历不明的代码。 |
-| `settrace` 有性能损耗 | Android 上代码执行比电脑慢 10–50 倍，这是正常的。 |
-| 线程泄漏 | 学员写 `while True: time.sleep(1)` 这类代码时，tracer 不触发，线程无法回收。连续触发会累积，UI 提示「请关闭该练习后重试」。 |
-| `input()` 需要预置输入 | Chaquopy 的 `sys.stdin` 永远 EOF。涉及 `input()` 的题目在 JSON 里带 `stdin` 字段。 |
-| 仅 arm64-v8a | Python 3.12+ 只有 64 位 ABI，`armeabi-v7a` 装不上。 |
-| 改课程需重新打包 | APK 内资源只读。 |
-| 构建机限制 | Linux aarch64 无法构建 APK，需在 macOS arm64 或 Linux x86_64 上构建。 |
-
----
-
-## 验证
-
-```bash
-.venv/bin/python -m pytest -q              # 85 passed
-.venv/bin/python scripts/validate_all.py   # 阶段 10 | 课时 29 | 练习 44 | 全部通过
-curl -s http://127.0.0.1:8770/api/health   # platform: desktop
+```
+Python    B1.print_hello.0000        B<阶段>.<主题>.<序号>
+Docker    docker:1.image_vs_container.0
+K8s       k8s:5.liveness_probe.0
+驾照       driving:1.red_light.0
 ```
 
-真机（模拟器）验证：
+Python 的题号**不带前缀**（向后兼容），其他科目带 `科目:` 前缀。
 
-```bash
-$ADB shell monkey -p com.pylearn.pylearn -c android.intent.category.LAUNCHER 1
-$ADB forward tcp:18770 tcp:8770
-curl -s http://127.0.0.1:18770/api/health  # platform: android, build_id 与 pylearn/build_info.py 一致
+Python 题号稳定：改出题权重不会让其他题的题号整体位移。种子是
+`random.Random(f"{SALT}|{stage}|{slug}|{idx:04d}")`——Python 对字符串种子用
+sha512 哈希，跨进程跨版本稳定（不像 `hash()` 每次进程都不同）。
+
+---
+
+## 开发约定
+
+这些是从实际踩坑里总结的，改代码前建议读一遍。
+
+### 题库
+
+- **预期输出必须真跑出来，不能手写**。`cf()` 会执行补全后的代码，把真实
+  stdout 存进 `expectedStdout`。手写常量迟早和实现不一致
+- **`cf()` 遇到空输出会抛异常**。空 stdout 会让判分器跳过比对（`if expected_stdout:`），
+  等于这题只检查「不报错」——几乎从不是出题人的本意
+- **生成题目不能有副作用**。不用 `redirect_stdout`（改全局 `sys.stdout`，
+  多线程会串台）；`open()` 相对路径重定向到临时目录；`os.chdir` 禁用
+- **选项里不能有重复**。`ConceptBank._validate()` 会在加载时就报错
+- **加主题必须同步写 `meta.py`**。缺元数据会抛 `BankError`，不会静默显示空白
+
+### 判分
+
+- **Python 题走 `grader`，概念题走 `grade_concept`**。两者绝不能混用：
+  `grader` 对 `expected_stdout` 为空的题是**跳过比对**的，概念题没有 stdout，
+  塞进 grader 会**全部判对**
+- 判分器的 stdout 归一化规则：去掉每行尾部空白、压缩连续空行、整体 strip
+
+### PDF 与中文字体
+
+- 手写 PDF 必须**显式设置颜色和背景**，否则部分阅读器渲染成全黑
+- Type0 + Identity-H 下文本必须是 **2 字节 CID**，不是 UTF-16BE
+- 嵌入字体需要三层对象：`Type0` → `CIDFontType2` → `FontDescriptor` + `FontFile2`
+- Android 的 `NotoSansCJK-Regular.ttc` 是 **CFF 轮廓**，`ttf_subset` 只支持
+  TrueType（glyf）。候选列表里 `DroidSansFallback.ttf` 排第一
+
+### Android 打包
+
+- 必须显式声明 `toga-android`。只写 `toga` 会得到 toga-core，运行时
+  `No Toga backend could be found`
+- `target_os_version` 必须 `< 36`，否则模板的 edge-to-edge 关闭逻辑失效
+- `base_theme` 必须是 Material3 系列，AppCompat 会报 `attr/colorOnPrimary not found`
+- 构建前确认 JDK 17。版本不对会在 gradle 深处报一个看起来毫不相关的错误
+
+---
+
+## 已知限制
+
+- **PDF 中文依赖系统字体**。Android 上优先 `DroidSansFallback.ttf`；如果设备
+  没有可用 TrueType 中文字体，会退回英文模式（中文变空白）。Markdown / HTML /
+  ZIP 导出不受影响
+- **笔记附件单文件上限 8MB**
+- **代码执行是教学沙箱，不是安全沙箱**。手机上你的代码和 App 跑在同一个进程里，
+  恶意代码理论上能读 App 的私有数据——不要运行来历不明的代码
+- **只支持 arm64-v8a**
+
+---
+
+## 贡献
+
+欢迎补题目。加一条概念题只需要往对应的 JSON 里加一项：
+
+```json
+{
+  "id": "my_topic_example",
+  "stage": 3,
+  "topic": "网络",
+  "prompt": "查看监听端口和对应进程应使用？",
+  "answer": "ss -lntp",
+  "distractors": ["netstat -a", "ss -a", "lsof -i"],
+  "explain": "ss 是 netstat 的现代替代：-l 监听、-n 数字、-t TCP、-p 进程。",
+  "type": "choice"
+}
 ```
+
+要求：
+
+- `id` 在本科目内唯一
+- 选项无重复、至少 3 个
+- `explain` 说明**为什么**，不是重复题干
+- 改完跑 `uv run python scripts/check_bank.py` 验证
+
+---
+
+## 许可证
+
+MIT
+
+---
+
+## 作者
+
+**armyseven** · [army.seven@outlook.com](mailto:army.seven@outlook.com) ·
+[github.com/armyseven](https://github.com/armyseven)
