@@ -585,4 +585,163 @@ document.addEventListener('DOMContentLoaded', () => {
   initDrill();
   initNotes();
   initSearch();
+  initCheckin();
 });
+
+/* ---------- 签到 / 打卡 ----------
+   三个交互：
+   1) 签到按钮 → POST /api/checkin/start → 整页刷新（页面是 SSR 的，刷新最省事）
+   2) 签退按钮 → POST /api/checkin/end → 整页刷新
+   3) 学习中的秒表：本地每秒 +1，但**以服务端返回的时刻为基准**重算，
+      不用「页面打开后累加」—— 否则中途锁屏/切后台，秒表就停在原地了。
+*/
+function initCheckin() {
+  const card = $('#checkin-card');
+  if (!card) return;
+
+  /* ---- 选中的 chip（科目 / 学习情况）---- */
+  $$('.chip-row[data-field]', card).forEach(row => {
+    row.addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip');
+      if (!btn) return;
+      Array.from(row.children).forEach(c => c.classList.toggle('is-active', c === btn));
+    });
+  });
+
+  const pickedOf = (field) => {
+    const el = card.querySelector(`.chip-row[data-field="${field}"] .chip.is-active`);
+    return el ? { value: el.dataset.value || '', name: el.dataset.name || '' } : { value: '', name: '' };
+  };
+
+  /* ---- 签到 ---- */
+  const startBtn = card.querySelector('[data-action="checkin-start"]');
+  if (startBtn) {
+    startBtn.addEventListener('click', async () => {
+      const err = $('#checkin-error');
+      const subject = pickedOf('subject');
+      const mastery = pickedOf('mastery');
+      const content = ($('#checkin-content')?.value || '').trim();
+
+      startBtn.disabled = true;
+      startBtn.classList.add('is-loading');
+      try {
+        const data = await postJSON('/api/checkin/start', {
+          subject: subject.value,
+          subject_name: subject.name,
+          content,
+          mastery: mastery.value,
+        });
+        if (!data.ok) { showCheckinError(err, data.error || '签到失败'); return; }
+        location.reload();
+      } catch (e) {
+        showCheckinError(err, `请求失败：${e.message}`);
+      } finally {
+        startBtn.disabled = false;
+        startBtn.classList.remove('is-loading');
+      }
+    });
+  }
+
+  /* ---- 签退 ---- */
+  const endBtn = card.querySelector('[data-action="checkin-end"]');
+  if (endBtn) {
+    endBtn.addEventListener('click', async () => {
+      const subject = pickedOf('subject');
+      const mastery = pickedOf('mastery-end');
+      const content = ($('#checkin-content-end')?.value || '').trim();
+
+      endBtn.disabled = true;
+      endBtn.classList.add('is-loading');
+      try {
+        const data = await postJSON('/api/checkin/end', {
+          subject: subject.value,
+          subject_name: subject.name,
+          content,
+          mastery: mastery.value,
+        });
+        if (!data.ok) { alert(data.error || '签退失败'); return; }
+        location.reload();
+      } catch (e) {
+        alert(`请求失败：${e.message}`);
+      } finally {
+        endBtn.disabled = false;
+        endBtn.classList.remove('is-loading');
+      }
+    });
+  }
+
+  /* ---- 秒表：以服务端时刻为基准 ----
+     做法：签到时刻当 epoch 基准，用「本地单调计时」推进。
+     页面隐藏再回来（visibilitychange）时重新对时，避免手机挂起后偏差累积。 */
+  const elapsedEl = $('#checkin-elapsed');
+  if (elapsedEl && card.dataset.running === '1') {
+    const startedAt = new Date(card.dataset.startedAt);
+    if (!isNaN(startedAt.getTime())) {
+      let offset = 0;   // 页面隐藏期间丢掉的秒数，回来时补
+      let lastTick = Date.now();
+
+      const tick = () => {
+        const nowMs = Date.now();
+        // 系统休眠会让 Date.now() 直接跳很大一截，这里不修正 —— 跳了就跳了，
+        // 反而是「真实过去的时间」，正是我们要的。
+        const total = Math.max(0, Math.floor((nowMs - startedAt.getTime()) / 1000) + offset);
+        elapsedEl.textContent = fmtHMS(total);
+        lastTick = nowMs;
+      };
+      tick();
+      setInterval(tick, 1000);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') tick();
+      });
+
+      // 和服务器对一次时：防止用户改本机时间导致秒表跑飞
+      fetch('/api/checkin').then(r => r.json()).then(d => {
+        if (!d.ok || !d.open || !d.server_now) return;
+        const serverNow = new Date(d.server_now).getTime();
+        if (Math.abs(serverNow - Date.now()) > 60000) {
+          // 偏差超过 1 分钟：以服务端时刻为锚，重算 startedAt
+          const delta = serverNow - Date.now();
+          const adjusted = new Date(startedAt.getTime() + delta);
+          const total = Math.max(0, Math.floor((serverNow - adjusted.getTime()) / 1000));
+          offset = 0;
+          elapsedEl.textContent = fmtHMS(total);
+        }
+      }).catch(() => {});
+    }
+  }
+
+  /* ---- 热力图：点方块看当天记录 ---- */
+  const grid = $('#heat-grid');
+  const info = $('#heat-dayinfo');
+  if (grid && info) {
+    grid.addEventListener('click', (e) => {
+      const cell = e.target.closest('.heat-cell');
+      if (!cell) return;
+      $$('.heat-cell.is-picked', grid).forEach(c => c.classList.remove('is-picked'));
+      cell.classList.add('is-picked');
+      const iso = cell.dataset.iso;
+      const minutes = Number(cell.dataset.minutes || 0);
+      const [, m, d] = iso.split('-');
+      const weekday = '日一二三四五六'[new Date(`${iso}T12:00:00`).getDay()];
+      info.textContent = minutes > 0
+        ? `${Number(m)} 月 ${Number(d)} 日 周${weekday} · ${minutes} 分钟`
+        : `${Number(m)} 月 ${Number(d)} 日 周${weekday} · 无记录`;
+    });
+  }
+}
+
+function showCheckinError(el, text) {
+  if (!el) { alert(text); return; }
+  el.textContent = text;
+  el.hidden = false;
+  el.classList.add('is-error');
+}
+
+function fmtHMS(total) {
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(h)}:${p(m)}:${p(s)}`;
+}

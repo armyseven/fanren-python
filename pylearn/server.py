@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from pylearn import config
 from pylearn.engine import progress
 from pylearn.platform import paths
-from pylearn.routes import api, notes_api, pages
+from pylearn.routes import api, checkin_routes, notes_api, pages
 
 ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("GET", re.compile(r"^/$"), pages.index),
@@ -50,6 +50,11 @@ ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("GET", re.compile(r"^/api/bank/draw$"), api.bank_draw),
     ("POST", re.compile(r"^/api/bank/submit$"), api.bank_submit),
     ("GET", re.compile(r"^/drill$"), pages.drill),
+    # ---- 签到 ----
+    ("GET", re.compile(r"^/checkin$"), checkin_routes.page),
+    ("GET", re.compile(r"^/api/checkin$"), checkin_routes.state),
+    ("POST", re.compile(r"^/api/checkin/start$"), checkin_routes.start),
+    ("POST", re.compile(r"^/api/checkin/end$"), checkin_routes.end),
     # ---- 笔记 ----
     ("GET", re.compile(r"^/api/notes$"), notes_api.list_notes),
     ("POST", re.compile(r"^/api/notes$"), notes_api.create_note),
@@ -73,7 +78,7 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "FanRenXiuxianzhuan/0.1.1"
+    server_version = "FanRenXiuxianzhuan/0.1.5"
     protocol_version = "HTTP/1.1"
 
     # ---- 基础响应 -------------------------------------------------
@@ -155,10 +160,11 @@ class Handler(BaseHTTPRequestHandler):
 
 def make_server(host: str = config.HOST, port: int = config.PORT) -> ThreadingHTTPServer:
     """创建服务器（不启动），方便测试里直接拿到 socket。"""
-    from pylearn.engine import notes
+    from pylearn.engine import checkin, notes
 
     paths.data_dir()
     progress.init()
+    checkin.init()
     notes.init()
     return Server((host, port), Handler)
 

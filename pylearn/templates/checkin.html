@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% block title %}打卡 · {{ app_name }}{% endblock %}
+{% block status_lesson %}打卡{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-head">
+  <div class="ring" aria-label="今日学习时长">
+    <svg viewBox="0 0 56 56" width="56" height="56">
+      <circle cx="28" cy="28" r="24" class="ring-bg"></circle>
+      <circle cx="28" cy="28" r="24" class="ring-fg"
+              style="--pct: {{ (checkin_today_minutes / 120 * 100) if checkin_today_minutes < 120 else 100 }}"></circle>
+    </svg>
+    <span class="ring-text">{{ checkin_today_minutes }}′</span>
+  </div>
+</div>
+
+<div class="side-head">
+  <span>今日签到</span>
+  <span class="muted">{{ checkin_today|length }} 次</span>
+</div>
+<ul class="side-sessions">
+  {% for s in checkin_today %}
+  <li class="side-session {% if not s.end_at %}is-running{% endif %}">
+    <span class="side-time">{{ s.start_at[11:16] }}</span>
+    <span class="side-dash">—</span>
+    <span class="side-time">{% if s.end_at %}{{ s.end_at[11:16] }}{% else %}学习中{% endif %}</span>
+    <span class="side-min">{% if s.end_at %}{{ s.minutes }}′{% else %}…{% endif %}</span>
+  </li>
+  {% else %}
+  <li class="side-empty">今天还没开始学</li>
+  {% endfor %}
+</ul>
+
+<div class="side-head"><span>累计</span></div>
+<dl class="meta-list side-meta">
+  <dt>总时长</dt><dd>{{ checkin_stats.total_text }}</dd>
+  <dt>签到天数</dt><dd>{{ checkin_stats.total_days }} 天</dd>
+  <dt>连续</dt><dd>{{ checkin_stats.streak }} 天</dd>
+</dl>
+{% endblock %}
+
+{% block content %}
+<h1 class="lesson-title">学习打卡</h1>
+<p class="lesson-meta">学习前签到，学完签退。系统自动累计当天时长，并按天铺开成热力图。</p>
+
+{# ================= 签到卡片：学习前 / 学习中 两个状态 ================= #}
+<section class="checkin-card {% if checkin_open %}is-running{% endif %}"
+         id="checkin-card"
+         data-running="{{ 1 if checkin_open else 0 }}"
+         data-started-at="{{ checkin_started_at }}">
+
+  {% if checkin_open %}
+  <header class="checkin-head">
+    <span class="checkin-state"><i class="pulse"></i>学习中</span>
+    <span class="muted">签到于 {{ checkin_open.start_at[11:16] }}</span>
+  </header>
+
+  <div class="checkin-clock">
+    <span class="checkin-elapsed" id="checkin-elapsed">00:00:00</span>
+    <span class="checkin-elapsed-sub">本次已学</span>
+  </div>
+
+  <dl class="checkin-facts">
+    <dt>签到时间</dt>
+    <dd>{{ checkin_open.start_at[11:16] }}:{{ checkin_open.start_at[17:19] }}</dd>
+    <dt>科目</dt>
+    <dd>{{ checkin_open.subject_name or '未选科目' }}</dd>
+    <dt>学习内容</dt>
+    <dd>{{ checkin_open.content or '—' }}</dd>
+    <dt>学习情况</dt>
+    <dd>{% if checkin_open.mastery %}<span class="tag tag-ok">{{ checkin_open.mastery }}</span>{% else %}—{% endif %}</dd>
+  </dl>
+
+  <div class="field">
+    <label class="field-label">学习内容（可补记）</label>
+    <input class="input" id="checkin-content-end" type="text" maxlength="80"
+           value="{{ checkin_open.content }}"
+           placeholder="例如：Linux 文件权限 chmod / K8s QoS 判定">
+  </div>
+
+  <div class="field">
+    <label class="field-label">学得怎么样</label>
+    <div class="chip-row" data-field="mastery-end">
+      {% for m in checkin_mastery %}
+      <button type="button" class="chip {% if checkin_open.mastery == m %}is-active{% endif %}"
+              data-value="{{ m }}">{{ m }}</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="row-actions">
+    <button class="btn btn-primary" data-action="checkin-end">签退并记录</button>
+    <a class="btn btn-ghost" href="/practice">继续刷题</a>
+    <a class="btn btn-ghost" href="/notes">写笔记</a>
+  </div>
+  <p class="checkin-hint">签退时会把本次时长、科目、学习情况一起记进下面的时间线。</p>
+
+  {% else %}
+  <header class="checkin-head">
+    <span class="checkin-state is-idle">未签到</span>
+    <span class="muted">今天已累计 {{ checkin_today_text }}</span>
+  </header>
+
+  <div class="checkin-form">
+    <div class="field">
+      <label class="field-label">科目</label>
+      <div class="chip-row" data-field="subject">
+        {% for s in checkin_subjects %}
+        <button type="button" class="chip {% if loop.first %}is-active{% endif %}"
+                data-value="{{ s.key }}" data-name="{{ s.name }}">{{ s.icon }} {{ s.name }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="checkin-content">这次学什么</label>
+      <input class="input" id="checkin-content" type="text" maxlength="80"
+             placeholder="例如：Linux 文件权限 chmod / K8s QoS 判定">
+    </div>
+
+    <div class="field">
+      <label class="field-label">学得怎么样</label>
+      <div class="chip-row" data-field="mastery">
+        {% for m in checkin_mastery %}
+        <button type="button" class="chip {% if loop.index == 3 %}is-active{% endif %}"
+                data-value="{{ m }}">{{ m }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="row-actions">
+      <button class="btn btn-primary" data-action="checkin-start">签到 · 开始学习</button>
+      <a class="btn btn-ghost" href="/practice">先去刷题</a>
+    </div>
+    <p class="checkin-hint" id="checkin-error" hidden></p>
+  </div>
+  {% endif %}
+</section>
+
+{# ================= 热力图 ================= #}
+<section class="block">
+  <div class="heat-head">
+    <h2 class="heat-title">
+      {{ checkin_cal.total_text }} <span class="heat-in">累计</span>
+      <span class="heat-streak">{{ checkin_stats.streak }} 天连续</span>
+      <span class="heat-year-note">{{ checkin_cal.days_with_record }} 天有记录</span>
+    </h2>
+    {# 年份横排放在标题行右侧（原来做成竖排侧栏，卡片就得让出 78px，
+       右边缘和下方区块对不齐）。选中项是实心强调色块，和 GitHub 的年份按钮一致。 #}
+    <nav class="year-tabs" aria-label="按年查看">
+      {% for y in checkin_years %}
+      <a class="year-tab {% if y == checkin_year %}is-active{% endif %}"
+         href="/checkin?year={{ y }}">{{ y }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  <div class="heat-layout">
+    <div class="heat-card" style="--cols: {{ checkin_cal.cols }}">
+      {# 月份标签和格子共用同一套 grid-template-columns（第 1 列是星期标签，
+         后面每列一周），所以标签天然落在对应周的左边缘，不用算偏移。 #}
+      <div class="heat-months" aria-hidden="true">
+        {% for m in checkin_cal.months %}
+        <span class="heat-month" style="grid-column: {{ m.week + 2 }} / span 4">{{ m.label }}</span>
+        {% endfor %}
+      </div>
+
+      <div class="heat-body">
+        <div class="heat-scroll">
+          <div class="heat-grid" id="heat-grid" role="grid" aria-label="签到热力图">
+            {# 星期标签和格子**同一个 grid**：第 1 列是标签，后面每列一周。
+               这样月份标签、星期标签、格子三者的列位置由同一份
+               grid-template-columns 决定，不需要手算任何 margin。
+               标签用 align-self:center 居中，字号 9px 比格子小，
+               不会把行撑高（撑高是之前对不齐的根因）。 #}
+            <span class="heat-daylabel" style="grid-area: 1 / 1" aria-hidden="true"></span>
+            <span class="heat-daylabel" style="grid-area: 2 / 1" aria-hidden="true">一</span>
+            <span class="heat-daylabel" style="grid-area: 3 / 1" aria-hidden="true"></span>
+            <span class="heat-daylabel" style="grid-area: 4 / 1" aria-hidden="true">三</span>
+            <span class="heat-daylabel" style="grid-area: 5 / 1" aria-hidden="true"></span>
+            <span class="heat-daylabel" style="grid-area: 6 / 1" aria-hidden="true">五</span>
+            <span class="heat-daylabel" style="grid-area: 7 / 1" aria-hidden="true"></span>
+
+            {% for week in checkin_cal.weeks %}
+              {% for cell in week %}
+              <span class="heat-cell level-{{ cell.level }}{% if cell.outside %} is-outside{% endif %}{% if cell.future %} is-future{% endif %}"
+                    role="gridcell"
+                    style="grid-area: {{ cell.row }} / {{ cell.col }}"
+                    data-iso="{{ cell.iso }}"
+                    data-minutes="{{ cell.minutes }}"
+                    title="{{ cell.title }}"></span>
+              {% endfor %}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="heat-foot">
+        <span class="heat-dayinfo" id="heat-dayinfo">点方块看当天记录</span>
+        <span class="heat-legend">
+          <span>少</span>
+          <i class="heat-cell level-0"></i>
+          <i class="heat-cell level-1"></i>
+          <i class="heat-cell level-2"></i>
+          <i class="heat-cell level-3"></i>
+          <i class="heat-cell level-4"></i>
+          <span>多</span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ================= 数字 ================= #}
+<section class="block">
+  <h2 class="section-title">学习数据</h2>
+  <div class="stat-row">
+    <div class="stat"><span class="stat-num">{{ checkin_stats.streak }}</span><span class="stat-label">连续天数</span></div>
+    <div class="stat"><span class="stat-num">{{ checkin_stats.longest_streak }}</span><span class="stat-label">最长连续</span></div>
+    <div class="stat"><span class="stat-num">{{ checkin_stats.year_days }}</span><span class="stat-label">今年签到</span></div>
+    <div class="stat"><span class="stat-num">{{ checkin_stats.month_text }}</span><span class="stat-label">本月时长</span></div>
+    <div class="stat"><span class="stat-num">{{ checkin_stats.total_text }}</span><span class="stat-label">累计时长</span></div>
+  </div>
+</section>
+
+{# ================= 科目分布 ================= #}
+{% if checkin_breakdown %}
+<section class="block">
+  <h2 class="section-title">{{ checkin_year }} 年科目分布</h2>
+  <ul class="bar-list">
+    {% for b in checkin_breakdown %}
+    <li class="bar-item">
+      <span class="bar-name">{{ b.name }}</span>
+      <span class="bar-track"><span class="bar-fill" style="width: {{ b.pct }}%"></span></span>
+      <span class="bar-val">{{ b.text }} · {{ b.days }} 天</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{# ================= 学习活动（对应 GitHub Contribution activity） ================= #}
+<section class="block">
+  <h2 class="act-heading">学习活动</h2>
+
+  {% for g in checkin_groups %}
+  <div class="act-group">
+    <h3 class="act-month">
+      <span class="act-month-name">{{ g.label }}</span>
+      <span class="act-rule"></span>
+      <span class="act-month-sum">{{ g.text }}</span>
+    </h3>
+
+    <ul class="act-list">
+      {% for d in g.days %}
+      <li class="act-item">
+        <span class="act-icon {% if d.level >= 3 %}is-deep{% endif %}" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
+            <path d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2Zm0 1.5A4.5 4.5 0 1 1 8 12.5 4.5 4.5 0 0 1 8 3.5Z"/>
+            <path d="M7.4 5.2h1.1v3.1l2.2 1.3-.6.9-2.7-1.6Z"/>
+          </svg>
+        </span>
+
+        <div class="act-body">
+          <p class="act-title">
+            <strong>{{ d.day[5:7] | int }} 月 {{ d.day[8:10] | int }} 日</strong>
+            <span class="muted">周{{ d.weekday }}</span>
+            <span class="act-total">{{ d.text }}</span>
+          </p>
+
+          {% for s in d.sessions %}
+          <div class="act-entry {% if not s.end_at %}is-running{% endif %}">
+            <span class="act-range">
+              {{ s.start_at[11:16] }}{% if s.end_at %}–{{ s.end_at[11:16] }}{% else %}– 进行中{% endif %}
+            </span>
+            {% if s.subject_name %}<span class="tag">{{ s.subject_name }}</span>{% endif %}
+            {% if s.mastery %}<span class="tag tag-ok">{{ s.mastery }}</span>{% endif %}
+            <span class="act-min">{% if s.end_at %}{{ s.minutes_text }}{% endif %}</span>
+            {% if s.content %}<p class="act-content">{{ s.content }}</p>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p>还没有签到记录。签一次到，这里就会出现第一条。</p>
+    <a class="btn btn-primary" href="/practice">去刷题</a>
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}
+
+{% block panel %}
+<div class="panel-head"><span>签到</span></div>
+<p class="prose dim">
+  学习前先签到，学完点「签退并记录」。中间忘记签退也没关系，
+  第二天首次打开会提示上一次还在进行中。
+</p>
+<div class="panel-head"><span>怎么算时长</span></div>
+<p class="prose dim">
+  签退时刻减签到时刻，向上取整到分钟。学了 40 秒也记 1 分钟，
+  免得「签了到却没记录」。
+</p>
+<div class="panel-head"><span>今日</span></div>
+<dl class="meta-list">
+  <dt>累计</dt><dd>{{ checkin_today_text }}</dd>
+  <dt>次数</dt><dd>{{ checkin_today|length }} 次</dd>
+  <dt>目标</dt><dd>每天 60 分钟</dd>
+</dl>
+{% endblock %}
