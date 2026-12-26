@@ -80,15 +80,22 @@ class DesktopBackend:
             except Exception as exc:  # 兜底，别让服务 500
                 return RunResult(stderr=f"执行器异常：{exc}", exit_code=-1, backend=self.name)
 
+        # RLIMIT_CPU 先于 subprocess timeout 触发（CPU 限制 5s < 超时 10s），
+        # 这是死循环被系统杀掉，对用户来说同样是「跑太久」。
+        #
+        # 为什么有两种信号：soft limit 触发发 SIGXCPU(-24)，hard limit 触发发
+        # SIGKILL(-9)。macOS 走前者；Linux 上如果 soft==hard 会直接给 SIGKILL，
+        # 容器/cgroup 环境下也常见 -9。两种都要认，否则「死循环」在 CI 上会被
+        # 当成普通退出（exit_code=-9 且 timed_out=False），测试和前端提示都会错。
+        KILLED_BY_LIMIT = (-24, -9)
+
         return RunResult(
             stdout=_clip(proc.stdout or ""),
             stderr=_clip(proc.stderr or ""),
             exit_code=proc.returncode,
             duration_ms=int((time.monotonic() - started) * 1000),
             truncated=_is_truncated(proc.stdout, proc.stderr),
-            # SIGXCPU(-24)：RLIMIT_CPU 先于 subprocess timeout 触发（CPU 限制 5s <
-            # 超时 10s），这是死循环被系统杀掉，对用户来说同样是"跑太久"。
-            timed_out=proc.returncode == -24,
+            timed_out=proc.returncode in KILLED_BY_LIMIT,
             backend=self.name,
         )
 

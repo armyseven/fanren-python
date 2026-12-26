@@ -12,10 +12,21 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
+      # 中文字体是**必需**的，不是可选：PDF 导出会把系统字体子集化后嵌进文件。
+      # ubuntu-latest 的镜像里默认一个中文字体都没有，不装的话
+      # tests/test_search_pdf.py 的 4 个用例会失败（find_cjk_font 返回 None，
+      # 导出的 PDF 退化成只有 Helvetica、打开全是空白）。
+      - name: 安装中文字体
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-wqy-zenhei
+          fc-cache -f >/dev/null 2>&1 || true
+          ls -la /usr/share/fonts/truetype/wqy/ || true
 
       - name: 安装 uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
 
@@ -28,6 +39,8 @@ jobs:
       - name: 题库抽查校验
         run: uv run python scripts/check_bank.py
 
+      # 全量复验很慢（约 5 分钟），默认不跑。提交信息里带 [full] 才跑：
+      #   git commit -m "feat: xxx [full]"
       - name: 题库全量复验
-        if: github.event_name == 'schedule' || contains(github.event.head_commit.message, '[full]')
+        if: contains(github.event.head_commit.message, '[full]')
         run: uv run python scripts/check_bank.py --full

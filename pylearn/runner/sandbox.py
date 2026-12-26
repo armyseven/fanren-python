@@ -115,7 +115,10 @@ def limits():
         # "current limit exceeds maximum limit"），设失败不能影响后续限制，
         # 更不能让整个 preexec_fn 失败（那会让子进程直接起不来）。
         for name, value in (
-            ("RLIMIT_CPU", (5, 5)),
+            # soft(5) 必须小于 hard(8)：soft 触发时发 SIGXCPU（可被捕获、默认终止），
+            # hard 才是 SIGKILL。两者相等时 Linux 会直接给 SIGKILL（-9）而不是
+            # SIGXCPU（-24），后端就认不出「是跑太久被杀的」——CI 上就这么错过一次。
+            ("RLIMIT_CPU", (5, 8)),
             ("RLIMIT_AS", (512 * 1024 * 1024, 512 * 1024 * 1024)),
             ("RLIMIT_FSIZE", (4 * 1024 * 1024, 4 * 1024 * 1024)),
         ):

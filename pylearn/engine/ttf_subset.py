@@ -525,10 +525,17 @@ FONT_CANDIDATES = (
     "/System/Library/Fonts/STHeiti Medium.ttc",
     "/System/Library/Fonts/Supplemental/Songti.ttc",
     "/Library/Fonts/Arial Unicode.ttf",
-    # Linux
+    # Linux。路径要覆盖不同发行版的实际安装位置：
+    #   Debian/Ubuntu 的 fonts-wqy-zenhei → /usr/share/fonts/truetype/wqy/wqy-zenhei.ttc
+    #   Debian/Ubuntu 的 fonts-noto-cjk   → /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+    #   Fedora/Rocky 的 wqy-zenhei         → /usr/share/fonts/wqy-zenhei/wqy-zenhei.ttc
+    # 写漏一个路径，那个发行版上的 PDF 导出就会静默退化成不含中文（只有 Helvetica）。
     "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
     "/usr/share/fonts/wqy-zenhei/wqy-zenhei.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
 )
 
 
