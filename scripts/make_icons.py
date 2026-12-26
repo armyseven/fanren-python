@@ -50,8 +50,9 @@ def render(size: int, *, round_icon: bool = False, adaptive: bool = False) -> "o
     draw = ImageDraw.Draw(img)
 
     if adaptive:
-        # adaptive 图标：内容必须落在中心 66% 的安全区内，背景铺满
-        draw.rectangle([0, 0, s, s], fill=BG + (255,))
+        # adaptive 前景图必须**透明底**：背景由 mipmap-anydpi-v26/ic_launcher.xml 的
+        # <background android:drawable="@color/colorSplashScreenBackground"> 提供。
+        # 这里若铺了深色底，图标会被系统裁成"白底 + 深色小窗"，很难看。
         inner = int(s * 0.66)
         offset = (s - inner) // 2
         _draw_mark(draw, offset, offset, inner)
