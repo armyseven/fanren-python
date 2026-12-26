@@ -408,8 +408,10 @@ def _build_healthcheck_interval(idx: int) -> dict:
 
 def _build_tag_format(idx: int) -> dict:
     """镜像 tag 格式。容量 = 10。"""
-    repos = ["registry.example.com", "harbor.local:8443", "docker.io",
-             "ghcr.io", "registry.cmdi.tj:8443", "192.168.1.10:5000",
+    # 只用公开示例地址。不要放公司内部 registry 或内网 IP —— 这个仓库是开源的，
+    # 题库里出现真实内部域名等于把基础设施信息写进公开代码。
+    repos = ["registry.example.com", "harbor.example.com:8443", "docker.io",
+             "ghcr.io", "registry.gitlab.com", "192.168.1.10:5000",
              "quay.io", "gcr.io", "mcr.microsoft.com", "public.ecr.aws"]
     r = repos[idx % len(repos)]
     correct = f"{r}/myapp:1.0"
