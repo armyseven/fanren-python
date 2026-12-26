@@ -209,13 +209,18 @@ def test_pdf_chinese_text_uses_cid_encoding():
     assert font is not None
     pdf = simple_pdf("t", [("body", "凡人")], font=font)
 
-    # 找内容流并解压，检查是 <XXXX> 十六进制形式而不是 <FEFF...>
+    # 找内容流并解压，检查是 <XXXX> 十六进制形式而不是 <FEFF...>。
+    #
+    # 注意：不能只判断 `b"Tj" in content` —— 嵌入的字体流也是 zlib 压缩的，
+    # 解压后的二进制数据里很可能恰好出现 "Tj" 这两个字节（实测文泉驿的字体流
+    # 里就有），会被误判成内容流，然后在 <XXXX> 里找不到东西而失败。
+    # 内容流的特征是 BT...ET 文本块，用它来区分。
     for m in re.finditer(rb"stream\n(.*?)\nendstream", pdf, re.S):
         try:
             content = zlib.decompress(m.group(1))
         except zlib.error:
             continue
-        if b"Tj" in content:
+        if b"BT" in content and b"Tj" in content:
             hex_strs = re.findall(rb"<([0-9A-F]+)>\s*Tj", content)
             assert hex_strs, f"内容流里没有 CID 十六进制字符串：{content[:200]}"
             # 每段必须是 4 的倍数（每字符 2 字节 = 4 个 hex 字符）

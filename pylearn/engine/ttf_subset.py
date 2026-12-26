@@ -327,7 +327,15 @@ def load_font(path: str, chars: str) -> SubsetFont | None:
         "hhea": _patch_hhea(hhea, len(order)),
         "maxp": _patch_maxp(tables["maxp"], len(order)),
     }
-    for tag in ("post", "OS/2", "name", "cvt ", "fpgm", "prep"):
+    # ---- post 必须重建，不能原样复制 ----
+    # post 表的 version 2.0 里带着**全部字形的名字**（Pascal 字符串）。
+    # 文泉驿正黑这种 4 万字形的字体，post 表有 450KB —— 原样复制等于子集化白做
+    # （实测 5 个汉字的 PDF 带出 455KB 字体，超出 200KB 上限）。
+    # 这里直接换成 version 3.0：不含任何字形名，只有 32 字节，PostScript 打印机
+    # 用不上字形名，屏幕和 PDF 渲染完全不受影响。
+    new_tables["post"] = _build_post_v3()
+
+    for tag in ("OS/2", "name", "cvt ", "fpgm", "prep"):
         if tag in tables:
             new_tables[tag] = tables[tag]
 
@@ -470,6 +478,30 @@ def _patch_maxp(maxp: bytes, num_glyphs: int) -> bytes:
     buf = bytearray(maxp)
     buf[4:6] = struct.pack(">H", num_glyphs)
     return bytes(buf)
+
+
+def _build_post_v3() -> bytes:
+    """post 表 version 3.0：只有表头，不含字形名。
+
+    布局（全部大端）：
+        Fixed version = 0x00030000
+        Fixed italicAngle
+        FWord underlinePosition
+        FWord underlineThickness
+        uint32 isFixedPitch
+        uint32 minMemType42
+        uint32 maxMemType42
+        uint32 minMemType1
+        uint32 maxMemType1
+    共 32 字节。v3 的规范里没有字形名数组。
+    """
+    return struct.pack(">IIhhIIIII",
+                       0x00030000,   # version 3.0
+                       0,            # italicAngle = 0
+                       -100,         # underlinePosition
+                       50,           # underlineThickness
+                       0,            # isFixedPitch = false
+                       0, 0, 0, 0)   # mem usage，全 0
 
 
 def _pack_sfnt(tables: dict[str, bytes]) -> bytes | None:
