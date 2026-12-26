@@ -15,7 +15,8 @@ STAGE_TITLES = {
     5: "探针", 6: "资源管理", 7: "存储", 8: "配置与密钥", 9: "安全", 10: "调度",
 }
 
-bank = ConceptBank("k8s", STAGE_TITLES)
+bank = ConceptBank("k8s", STAGE_TITLES,
+                   gen_module="pylearn.bank.gen_k8s_dyn")
 
 
 # 引擎接口转发：subjects.py 只认这几个名字

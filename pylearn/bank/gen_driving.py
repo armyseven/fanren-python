@@ -15,7 +15,8 @@ STAGE_TITLES = {
     5: "灯光使用", 6: "违法记分", 7: "应急处置",
 }
 
-bank = ConceptBank("driving", STAGE_TITLES)
+bank = ConceptBank("driving", STAGE_TITLES,
+                   gen_module="pylearn.bank.gen_driving_dyn")
 
 
 # 引擎接口转发：subjects.py 只认这几个名字

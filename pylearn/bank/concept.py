@@ -25,6 +25,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from pylearn.bank.core import BankError, run_code
+from pylearn.bank.genbase import build_item, seeded
 from pylearn.curriculum.models import Exercise
 
 #: 每页/每批抽题数
@@ -38,10 +39,104 @@ class ConceptBank:
     同一条目每次生成都必须完全一致（否则提交判分对不上）。
     """
 
-    def __init__(self, subject: str, stage_titles: dict[int, str]) -> None:
+    def __init__(self, subject: str, stage_titles: dict[int, str],
+                 gen_module: str | None = None) -> None:
         self.subject = subject
         self.stage_titles = stage_titles
         self._data: dict | None = None
+        #: 动态生成器模块路径（如 `pylearn.bank.gen_linux_dyn`）。
+        #: 为 None 时只用 JSON 条目。生成器和条目共存：条目是人工精选的概念题，
+        #: 生成器产出可计算出答案的题，题号靠 `g_` 前缀区分。
+        self._gen_module_path = gen_module
+        self._gen_mod = None
+        self._gen_counts: dict[str, int] = {}
+        self._gen_index: list[tuple[str, int]] = []   # (slug, count) 扁平表
+
+    # ------------------------------------------------------------------ 生成器
+    def gen_module(self):
+        """惰性导入生成器模块。没有就返回 None。"""
+        if self._gen_module_path is None:
+            return None
+        if self._gen_mod is None:
+            import importlib
+
+            self._gen_mod = importlib.import_module(self._gen_module_path)
+            for f in self._gen_mod.FAMILIES:
+                # 用 object.__setattr__ 因为 GenFamily 是 frozen dataclass
+                object.__setattr__(f, "subject", self.subject)
+        return self._gen_mod
+
+    def _ensure_gen_counts(self) -> None:
+        """算出每个生成族的题量（按阶段权重分配，不超 capacity）。
+
+        注意：不能按「每阶段 target = TARGET / 阶段数」平均切。各阶段的容量
+        差异很大（有的阶段只有 3 道，有的有 2 万），平均切会让大容量阶段被
+        压到很小、小容量阶段又填不满，总量远低于目标。
+
+        正确做法：按**阶段容量占比**分配总额度，这样总题量能贴近 TARGET，
+        且每个族都不超过自己的 capacity。
+        """
+        mod = self.gen_module()
+        if mod is None or self._gen_index:
+            return
+        from pylearn.bank.genbase import allocate
+
+        fams = list(mod.FAMILIES)
+        target = getattr(mod, "TARGET", 20000)
+        # 每章至少 300 道：容量分布不均（有的章只有几个族、容量又小）会让
+        # 某些章只剩几十道，刷到那里连续几十题同一类，体验很差。
+        counts = allocate(fams, target, floor_per_stage=300)
+        for f in fams:
+            n = counts.get(f.slug, 0)
+            if n > 0:
+                self._gen_counts[f.slug] = n
+                self._gen_index.append((f.slug, n))
+
+    def _family(self, slug: str):
+        mod = self.gen_module()
+        if mod is None:
+            return None
+        for f in mod.FAMILIES:
+            if f.slug == slug:
+                return f
+        return None
+
+    def _gen_item(self, slug: str, idx: int) -> dict:
+        """按生成族取一道题，组装成与其他题一致的形状。"""
+        fam = self._family(slug)
+        if fam is None:
+            raise BankError(f"{self.subject} 没有生成族 {slug}")
+        if idx < 0 or idx >= fam.capacity:
+            raise BankError(f"题号越界：{slug}.{idx}（容量 {fam.capacity}）")
+        raw = build_item(fam, idx)
+        kind = raw.get("type", "choice")
+        item = {
+            "id": f"{fam.stage}.g_{slug}.{idx}",
+            "stage": fam.stage,
+            "topic": fam.topic,
+            "level": fam.level,
+            "prompt": raw["prompt"],
+            "type": "choice" if kind == "choice" else "fill_blank",
+            "answer": str(raw["answer"]),
+            "explain": raw.get("explain", ""),
+            "hints": list(raw.get("hints") or []),
+            "goal": fam.goal,
+            "points": list(fam.points),
+            "generated": True,
+        }
+        if kind == "choice":
+            # 选项顺序也要确定性（用题号做种子），否则同一题号每次抽到的选项
+            # 顺序不同，看答案时会对不上。
+            opts = [str(raw["answer"])] + [str(d) for d in (raw.get("distractors") or [])]
+            seeded_opts = seeded(self.subject, f"{slug}.opts", idx)
+            seeded_opts.shuffle(opts)
+            item["options"] = opts
+            item["answer"] = str(opts.index(str(raw["answer"])))
+            item["correctText"] = str(raw["answer"])
+        else:
+            item["accept"] = [str(a) for a in
+                              (raw.get("accept") or [raw["answer"]])]
+        return item
 
     # ------------------------------------------------------------------ 数据
     @property
@@ -92,28 +187,48 @@ class ConceptBank:
         return sorted(self.stage_titles)
 
     def stage_size(self, stage: int) -> int:
-        return sum(1 for e in self.entries() if int(e["stage"]) == stage)
+        self._ensure_gen_counts()
+        static = sum(1 for e in self.entries() if int(e["stage"]) == stage)
+        gen = sum(n for slug, n in self._gen_index
+                  if self._family(slug) and self._family(slug).stage == stage)
+        return static + gen
 
     def total(self) -> int:
-        return len(self.entries())
+        self._ensure_gen_counts()
+        return len(self.entries()) + sum(n for _s, n in self._gen_index)
 
     def stage_title(self, stage: int) -> str:
         return self.stage_titles.get(stage, f"第 {stage} 章")
 
     def topics(self, stage: int) -> list[dict]:
-        """该章的主题清单。概念题按 `topic` 字段聚合。"""
-        groups: dict[str, list[dict]] = {}
+        """该章的主题清单。JSON 条目按 `topic` 聚合，生成族按 `topic` 聚合。"""
+        self._ensure_gen_counts()
+        groups: dict[str, dict] = {}
+
         for e in self.entries():
             if int(e["stage"]) != stage:
                 continue
-            groups.setdefault(e.get("topic", "综合"), []).append(e)
+            t = e.get("topic", "综合")
+            g = groups.setdefault(t, {"count": 0, "goal": e.get("goal", ""),
+                                      "points": e.get("points") or []})
+            g["count"] += 1
+
+        for slug, n in self._gen_index:
+            fam = self._family(slug)
+            if fam is None or fam.stage != stage:
+                continue
+            g = groups.setdefault(fam.topic, {"count": 0, "goal": fam.goal,
+                                              "points": fam.points})
+            g["count"] += n
+
         out = []
-        for topic, items in groups.items():
-            goal, points = self._topic_meta(items[0], topic)
+        for topic, g in groups.items():
+            goal, points = self._topic_meta(
+                {"goal": g["goal"], "points": g["points"]}, topic)
             out.append({
                 "slug": _slug(topic),
                 "topic": topic,
-                "count": len(items),
+                "count": g["count"],
                 "goal": goal,
                 "points": points,
             })
@@ -139,9 +254,16 @@ class ConceptBank:
                 return e
         raise BankError(f"{self.subject} 没有条目 {eid}")
 
-    @lru_cache(maxsize=4096)
+    @lru_cache(maxsize=8192)
     def _get_cached(self, qid: str) -> dict:
         stage, eid, var = self.parse_id(qid)
+        # 生成题：id 形如 `g_<slug>`
+        if eid.startswith("g_"):
+            slug = eid[2:]
+            item = self._gen_item(slug, var)
+            if int(item["stage"]) != stage:
+                raise BankError(f"题号 {qid} 的章节与题目不符")
+            return item
         entry = self._entry_by_id(eid)
         if int(entry["stage"]) != stage:
             raise BankError(f"题号 {qid} 的章节与条目不符")
@@ -205,26 +327,44 @@ class ConceptBank:
         return dict(self.layout(stage))
 
     def _ids(self, stage: int) -> list[str]:
+        """该章的全部题号（JSON 条目 + 生成题）。"""
+        self._ensure_gen_counts()
         out = []
         for e in self.entries():
             if int(e["stage"]) == stage:
                 for v in range(len(e.get("variants") or [""])):
                     out.append(f"{stage}.{e['id']}.{v}")
+        for slug, n in self._gen_index:
+            fam = self._family(slug)
+            if fam is None or fam.stage != stage:
+                continue
+            out.extend(f"{stage}.g_{slug}.{i}" for i in range(n))
+        return out
+
+    def _ids_by_topic(self, stage: int, topic: str) -> list[str]:
+        """按主题取题号池。"""
+        self._ensure_gen_counts()
+        out = []
+        for e in self.entries():
+            if int(e["stage"]) == stage and _slug(e.get("topic", "综合")) == topic:
+                for v in range(len(e.get("variants") or [""])):
+                    out.append(f"{stage}.{e['id']}.{v}")
+        for slug, n in self._gen_index:
+            fam = self._family(slug)
+            if fam is None or fam.stage != stage:
+                continue
+            if _slug(fam.topic) != topic:
+                continue
+            out.extend(f"{stage}.g_{slug}.{i}" for i in range(n))
         return out
 
     def sample(self, stage: int, n: int, topic: str | None = None,
                seed: int | str | None = None) -> list[dict]:
         rng = random.Random(seed if seed is not None else f"draw|{self.subject}|{stage}|{topic}")
-        if topic:
-            pool = [f"{stage}.{e['id']}.{v}"
-                    for e in self.entries()
-                    if int(e["stage"]) == stage and _slug(e.get("topic", "综合")) == topic
-                    for v in range(len(e.get("variants") or [""]))]
-        else:
-            pool = self._ids(stage)
+        pool = (self._ids_by_topic(stage, topic) if topic else self._ids(stage))
         if not pool:
             raise BankError(f"{self.subject} 第 {stage} 章没有题目")
-        # 尽量不重复：池子够大时不放回
+        # 池子够大时不放回抽样（避免同一页出现重复题）
         k = min(n, len(pool))
         return [self.get(q) for q in rng.sample(pool, k)]
 

@@ -15,7 +15,8 @@ STAGE_TITLES = {
     5: "磁盘管理", 6: "服务管理", 7: "网络", 8: "压缩与打包", 9: "Shell 脚本",
 }
 
-bank = ConceptBank("linux", STAGE_TITLES)
+bank = ConceptBank("linux", STAGE_TITLES,
+                   gen_module="pylearn.bank.gen_linux_dyn")
 
 
 # 引擎接口转发：subjects.py 只认这几个名字

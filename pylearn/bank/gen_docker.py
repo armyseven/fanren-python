@@ -15,7 +15,8 @@ STAGE_TITLES = {
     5: "运维", 6: "Compose", 7: "Swarm",
 }
 
-bank = ConceptBank("docker", STAGE_TITLES)
+bank = ConceptBank("docker", STAGE_TITLES,
+                   gen_module="pylearn.bank.gen_docker_dyn")
 
 
 # 引擎接口转发：subjects.py 只认这几个名字

@@ -147,12 +147,24 @@ def test_bank_draw_and_submit_docker(srv):
         assert r["ok"] is True, f"{it['id']} 正确答案被拒：{r}"
 
 
+def _wrong_answer(it: dict) -> str:
+    """构造一个确定错误的答案。
+
+    题型不固定：选择题要避开正确选项下标，填空题要给出一个不同的字符串。
+    早期版本写死 `int(it["answer"]) + 1) % len(it["options"])`，
+    遇到填空题就 KeyError —— 多科目后各章题型比例差别很大
+    （K8s 第 1 章几乎全是填空），测试不能假定全是选择题。
+    """
+    if it["type"] == "choice" and it.get("options"):
+        return str((int(it["answer"]) + 1) % len(it["options"]))
+    return "___wrong___"
+
+
 def test_bank_submit_wrong_answer_rejected(srv):
     _, _, data = _req(srv, "GET", "/api/bank/draw?subject=k8s&stage=1&n=1")
     it = data["data"][0]
-    wrong = str((int(it["answer"]) + 1) % len(it["options"]))
     _, _, r = _req(srv, "POST", "/api/bank/submit",
-                   {"id": f"k8s:{it['id']}", "answer": wrong})
+                   {"id": f"k8s:{it['id']}", "answer": _wrong_answer(it)})
     assert r["ok"] is False
 
 
