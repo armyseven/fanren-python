@@ -184,6 +184,19 @@ $ python3 scripts/openidea_mcp.py check
 OpenIDEA 诊断问题数: 0
 ```
 
+basedpyright 全绿（`pylsp` 未装，仅 basedpyright 单 server 检查）。
+
+### 5.9 App 图标（真机桌面）
+
+```
+$ md5 dist/...apk 内 res/mipmap-xxxhdpi-v4/ic_launcher.png
+359d7dbd744375225e327f3ee73db176
+$ md5 -q assets/icons/icon-xxxhdpi.png
+359d7dbd744375225e327f3ee73db176
+```
+
+桌面实测：图标为深色终端窗口 + 红黄绿圆点 + 蓝色进度条，与 Dock 内其他图标并列显示正常。
+
 ---
 
 ## 6. 视觉走查 11 条（浏览器实测）
@@ -238,6 +251,8 @@ XSS 回归：`print('<img src=x onerror=window.__xss=1>')` → `window.__xss` �
 | 11 | macOS `preexec_fn` 直接失败 | `RLIMIT_AS` 无法低于当前占用 | 每条 rlimit 单独 `try` |
 | 12 | 二次构建卡在 `overwrite [y/N]?` | Briefcase 交互确认 | `printf 'y\n'` 预填 + 日志校验 |
 | 13 | APK 路径找不到 | 产物在 `dist/`（formal_name 命名） | 优先 `dist/*.apk`，兜底 `find build` |
+| 14 | App 图标手改后被冲掉 | `briefcase create` 会用默认图标覆盖 `res/mipmap-*` | 在 `build_apk.sh` 里 create 之后、package 之前注入 |
+| 15 | 装完图标是"白底 + 深色小窗" | adaptive 前景图铺了深色底，被系统按 66% 安全区裁切 | 前景图改透明底，背景交给 `@color/colorSplashScreenBackground` |
 
 ---
 
@@ -255,4 +270,4 @@ XSS 回归：`print('<img src=x onerror=window.__xss=1>')` → `window.__xss` �
 - **L9 实战只有 2 个项目**（猜数字、CSV 清洗），需求列了 6 个。
 - **题库 bank-XX.json 未生成**（loader 已支持追加）。
 - **`scripts/tidy_bank.py` 未实现**（架构地图列了）。
-- **App 图标未打进 APK**：`assets/icons/` 已生成 21 个 PNG，但 Briefcase 的 `create` 会覆盖 `android/`，手改会被冲掉；需在 create 之后、package 之前注入。当前 APK 用默认图标。
+- **App 图标已打进 APK**：`assets/icons/` 生成 21 个 PNG，`build_apk.sh` 在 `create` 之后、`package` 之前注入到 `res/mipmap-*`（顺序错了会被 create 覆盖）。adaptive 前景图必须是透明底，否则系统会裁成"白底 + 深色小窗"。实测 APK 内 `res/mipmap-xxxhdpi-v4/ic_launcher.png` 与 `assets/icons/icon-xxxhdpi.png` 的 md5 一致。
