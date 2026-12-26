@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import struct
 from dataclasses import dataclass, field
+from pathlib import Path
 
 __all__ = ["SubsetFont", "load_font", "find_cjk_font"]
 
@@ -548,7 +549,13 @@ def _pack_sfnt(tables: dict[str, bytes]) -> bytes | None:
 #: 候选字体路径。按平台列，第一个能用的就赢。
 #: 优先 TTF（本模块只支持 glyf）；CFF 的会返回 None 然后试下一个。
 FONT_CANDIDATES = (
-    # Android
+    # ① App 自带的子集字体（首选）
+    #    为什么必须自带：Android 14+ 的 /system/fonts/NotoSansCJK-Regular.ttc 是
+    #    **CFF2 轮廓**，本模块只处理 glyf，于是设备上没有可用字体 ——
+    #    PDF 导出会静默退化成 Helvetica，打开全是空白（真机实测踩过）。
+    #    这是从文泉驿正黑取的 3755 个常用汉字 + 标点，约 1MB。
+    str(Path(__file__).resolve().parent.parent / "assets" / "cjk-subset.ttf"),
+    # ② 系统字体（Android 老版本 / 桌面）
     "/system/fonts/DroidSansFallback.ttf",
     "/system/fonts/NotoSansCJK-Regular.ttc",
     "/system/fonts/NotoSansSC-Regular.otf",
