@@ -1,0 +1,19 @@
+{# 内联 SVG 图标（sprite 在 icons.svg）。界面内禁止位图，禁止 emoji。 #}
+{% macro icon(name) -%}
+<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+     stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  {%- if name == 'play' -%}<polygon points="8 5 19 12 8 19 8 5"></polygon>
+  {%- elif name == 'prev' -%}<polyline points="15 18 9 12 15 6"></polyline>
+  {%- elif name == 'next' -%}<polyline points="9 18 15 12 9 6"></polyline>
+  {%- elif name == 'search' -%}<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+  {%- elif name == 'copy' -%}<rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+  {%- elif name == 'clear' -%}<path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path>
+  {%- elif name == 'chevron' -%}<polyline points="6 9 12 15 18 9"></polyline>
+  {%- elif name == 'check' -%}<polyline points="20 6 9 17 4 12"></polyline>
+  {%- elif name == 'cross' -%}<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+  {%- elif name == 'menu' -%}<line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line>
+  {%- elif name == 'close' -%}<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+  {%- elif name == 'refresh' -%}<polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+  {%- endif -%}
+</svg>
+{%- endmacro %}

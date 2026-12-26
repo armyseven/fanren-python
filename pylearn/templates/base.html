@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{{ app_name }}{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css?v={{ static_v }}">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true"><use href="/static/icons.svg#sprite"></use></svg>
+
+<header class="topbar">
+  <button class="icon-btn only-narrow" id="nav-toggle" aria-label="课程树">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </button>
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-text">{{ app_name }}</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost" id="theme-toggle" data-action="theme">主题</button>
+    <a class="btn btn-ghost" href="/report">报告</a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    {% block sidebar %}{% endblock %}
+  </aside>
+
+  <main class="content" id="content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <aside class="panel" id="panel">
+    {% block panel %}{% endblock %}
+  </aside>
+</div>
+
+<nav class="tabbar">
+  <a class="tab {% if active == 'courses' %}is-active{% endif %}" href="/">课程</a>
+  <a class="tab {% if active == 'practice' %}is-active{% endif %}" href="/practice">练习</a>
+  <a class="tab {% if active == 'console' %}is-active{% endif %}" href="/console">控制台</a>
+  <a class="tab {% if active == 'me' %}is-active{% endif %}" href="/me">我的</a>
+</nav>
+
+<footer class="statusbar">
+  <span class="status-item" id="status-interpreter">{{ interpreter }}</span>
+  <span class="status-item" id="status-lesson">{% block status_lesson %}—{% endblock %}</span>
+  <span class="status-item status-right" id="status-saved">未保存</span>
+</footer>
+
+<script type="module" src="/static/app.js?v={{ static_v }}"></script>
+</body>
+</html>

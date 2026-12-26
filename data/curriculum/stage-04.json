@@ -1,0 +1,63 @@
+{
+  "stage": 4,
+  "title": "复用：函数",
+  "chapters": [
+    {
+      "title": "定义与调用",
+      "lessons": [
+        {
+          "id": "L4-01",
+          "title": "def 与 return",
+          "concept": "函数把一段逻辑包起来，起个名字，以后可以反复调用。def 定义，return 把结果交回调用处。没有 return 的函数返回 None。",
+          "why": "复制粘贴的代码改一处要改十处。函数让你「写一次，用多次」，改也只改一个地方。",
+          "demo": {
+            "code": "def add(a, b):\n    return a + b\n\nprint(add(3, 4))\nprint(add(\"3\", \"4\"))\n",
+            "expected": "7\n34\n"
+          },
+          "advanced": "return 之后代码不再执行。一个函数可以有多个 return，常用于提前退出：if not valid: return False。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "写一个函数 double，返回参数的 2 倍，并输出 double(5)",
+              "skeleton": "def double(x):\n    return ___\n\nprint(double(5))",
+              "answer": "x * 2",
+              "expectedStdout": "10\n",
+              "hints": [
+                "返回两倍的 x",
+                "乘法用 *",
+                "答案：return x * 2"
+              ],
+              "score": 10
+            }
+          ]
+        },
+        {
+          "id": "L4-02",
+          "title": "参数的三种给法",
+          "concept": "位置参数按顺序传，关键字参数用名字传，默认参数在定义时给定值。带默认值的参数必须放在不带默认值的后面。",
+          "why": "参数一多，调用处全是数字根本看不出哪个是哪个。关键字参数让调用自解释，默认参数让常见用法变短。",
+          "demo": {
+            "code": "def greet(name, greeting=\"你好\"):\n    return f\"{greeting}，{name}\"\n\nprint(greet(\"小明\"))\nprint(greet(\"小明\", \"早上好\"))\nprint(greet(greeting=\"晚安\", name=\"小明\"))\n",
+            "expected": "你好，小明\n早上好，小明\n晚安，小明\n"
+          },
+          "advanced": "*args 收任意个位置参数（元组），**kwargs 收任意个关键字参数（字典）。这是写装饰器和通用包装函数的基础。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "给函数加一个默认参数 suffix，默认值是 \"!\"，输出 hello!",
+              "skeleton": "def hello(suffix=___):\n    return \"hello\" + suffix\n\nprint(hello())",
+              "answer": "\"!\"",
+              "expectedStdout": "hello!\n",
+              "hints": [
+                "默认值写在等号右边",
+                "是个字符串",
+                "答案：suffix=\"!\""
+              ],
+              "score": 10
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

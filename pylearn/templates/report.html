@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}学习报告 · {{ app_name }}{% endblock %}
+{% block status_lesson %}报告{% endblock %}
+
+{% block sidebar %}{% endblock %}
+
+{% block content %}
+<h1 class="lesson-title">学习报告</h1>
+<p class="muted">生成时间：{{ data.generated }}　·　平台：{{ platform }}</p>
+
+<section class="block">
+  <h2 class="section-title">进度明细</h2>
+  <table class="table">
+    <thead><tr><th>阶段</th><th>课时</th><th>状态</th><th>得分</th></tr></thead>
+    <tbody>
+    {% for row in data.rows %}
+      <tr>
+        <td>L{{ row.stage }}</td>
+        <td><a href="/learn/{{ row.id }}">{{ row.title }}</a></td>
+        <td>{{ {"done": "已完成", "doing": "学习中", "todo": "未开始"}.get(row.status, row.status) }}</td>
+        <td>{{ row.score }} / {{ row.max_score }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="block">
+  <h2 class="section-title">错题</h2>
+  {% if data.wrong %}
+  <ul class="wrong-list">
+    {% for item in data.wrong %}
+    <li class="wrong-item">
+      <div class="wrong-main">
+        <span class="wrong-prompt">{{ item.prompt }}</span>
+        <p class="wrong-answer muted">你的答案：{{ item.your_answer }}</p>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">暂无错题。</p>
+  {% endif %}
+</section>
+
+<div class="row-actions">
+  <a class="btn btn-ghost" href="/report/export.md">导出 Markdown</a>
+  <a class="btn btn-ghost" href="/report/export.html">导出 HTML</a>
+</div>
+{% endblock %}
+
+{% block panel %}{% endblock %}

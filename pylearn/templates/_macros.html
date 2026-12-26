@@ -1,0 +1,19 @@
+{# 代码块：行号列 + 代码 + 复制按钮。行号不参与复制。 #}
+{% macro code_block(code, lineno=true) -%}
+<div class="codeblock">
+  <div class="codeblock-head">
+    <span class="codeblock-lang">Python</span>
+    <button class="codeblock-copy" type="button" data-copy>复制</button>
+  </div>
+  <div class="codeblock-body">
+    {% if lineno %}<pre class="gutter" aria-hidden="true">{% for n in range(1, code.split('\n')|length + 1) %}{{ n }}
+{% endfor %}</pre>{% endif %}
+    <pre class="code"><code>{{ code|code }}</code></pre>
+  </div>
+</div>
+{%- endmacro %}
+
+{# 五步闭环区块标题 #}
+{% macro section(title) -%}
+<h2 class="section-title">{{ title }}</h2>
+{%- endmacro %}

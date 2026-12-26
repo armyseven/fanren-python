@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}我的 · {{ app_name }}{% endblock %}
+{% block status_lesson %}我的{% endblock %}
+
+{% block sidebar %}{% endblock %}
+
+{% block content %}
+<h1 class="lesson-title">我的</h1>
+
+<section class="block">
+  <h2 class="section-title">学习概览</h2>
+  <div class="stat-row">
+    <div class="stat"><span class="stat-num">{{ done }}</span><span class="stat-label">已完成</span></div>
+    <div class="stat"><span class="stat-num">{{ total }}</span><span class="stat-label">总课时</span></div>
+    <div class="stat"><span class="stat-num">{{ records|length }}</span><span class="stat-label">已开始</span></div>
+  </div>
+  <div class="row-actions">
+    <a class="btn btn-ghost" href="/report">查看报告</a>
+    <a class="btn btn-ghost" href="/report/export.md">导出 Markdown</a>
+    <a class="btn btn-ghost" href="/report/export.html">导出 HTML</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="section-title">设置</h2>
+  <div class="setting-row">
+    <span>主题</span>
+    <div class="seg" role="group" aria-label="主题">
+      <button class="seg-item {% if settings.theme == 'dark' %}is-active{% endif %}" data-theme-value="dark">深色</button>
+      <button class="seg-item {% if settings.theme == 'light' %}is-active{% endif %}" data-theme-value="light">浅色</button>
+    </div>
+  </div>
+  <div class="setting-row">
+    <span>字号</span>
+    <div class="seg" role="group" aria-label="字号">
+      {% for size in [13, 14, 16] %}
+      <button class="seg-item {% if settings.font_size == size %}is-active{% endif %}" data-font-size="{{ size }}">{{ size }}</button>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="section-title">关于</h2>
+  <dl class="meta-list">
+    <dt>版本</dt><dd>{{ build_id }}</dd>
+    <dt>解释器</dt><dd>{{ python_version }}</dd>
+    <dt>平台</dt><dd>{{ platform }}</dd>
+    <dt>数据位置</dt><dd>{{ interpreter }}</dd>
+  </dl>
+  <p class="prose dim">这是教学沙箱，不是安全沙箱。手机上你的代码和 App 跑在同一个进程里，
+    恶意代码理论上可以读取 App 的私有数据 —— 所以请不要运行来历不明的代码。</p>
+</section>
+{% endblock %}
+
+{% block panel %}{% endblock %}

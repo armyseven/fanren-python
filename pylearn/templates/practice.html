@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}练习 · {{ app_name }}{% endblock %}
+{% block status_lesson %}练习{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-head"><span class="muted">错题本会自动收集做错的题</span></div>
+{% endblock %}
+
+{% block content %}
+<h1 class="lesson-title">练习</h1>
+
+<section class="block">
+  <h2 class="section-title">错题本</h2>
+  {% if wrong %}
+  <ul class="wrong-list">
+    {% for item in wrong %}
+    <li class="wrong-item {% if item.solved %}is-solved{% endif %}">
+      <div class="wrong-main">
+        <a class="wrong-prompt" href="/learn/{{ item.lesson_id }}">{{ item.prompt }}</a>
+        <p class="wrong-answer muted">你的答案：{{ item.your_answer }}</p>
+      </div>
+      <span class="tag {% if item.solved %}tag-ok{% else %}tag-err{% endif %}">
+        {{ "已攻克" if item.solved else "待重做" }}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty">
+    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+      <rect x="10" y="12" width="44" height="40" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+      <line x1="20" y1="24" x2="44" y2="24" stroke="currentColor" stroke-width="1.5"></line>
+      <line x1="20" y1="32" x2="38" y2="32" stroke="currentColor" stroke-width="1.5"></line>
+      <line x1="20" y1="40" x2="34" y2="40" stroke="currentColor" stroke-width="1.5"></line>
+    </svg>
+    <p>还没有错题，去做几道练习试试。</p>
+    <a class="btn btn-primary" href="/learn/L1-01">去第一课</a>
+  </div>
+  {% endif %}
+</section>
+
+<section class="block">
+  <h2 class="section-title">按阶段刷题</h2>
+  <div class="chip-row">
+    {% for stage in stages %}
+    <a class="chip" href="/learn/{{ stage.lessons[0].id if stage.lessons else 'L1-01' }}">L{{ stage.stage }} {{ stage.title }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+{% block panel %}
+<div class="panel-head"><span>说明</span></div>
+<p class="prose dim">做错的题会进错题本，重做正确后标记「已攻克」。</p>
+{% endblock %}

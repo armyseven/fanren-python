@@ -1,0 +1,63 @@
+{
+  "stage": 5,
+  "title": "进阶数据：效率与文件",
+  "chapters": [
+    {
+      "title": "推导式",
+      "lessons": [
+        {
+          "id": "L5-01",
+          "title": "列表推导式",
+          "concept": "推导式用一行生成一个列表：[表达式 for 变量 in 可迭代对象 if 条件]。它比先建空列表再 append 更快，也更短。",
+          "why": "「把每个元素平方」「挑出所有偶数」这类操作太常见了，值得有专门的语法。读熟了之后，一行推导式顶得五行循环。",
+          "demo": {
+            "code": "squares = [x * x for x in range(5)]\nprint(squares)\n\nevens = [x for x in range(10) if x % 2 == 0]\nprint(evens)\n\nprint({x: x * x for x in range(3)})\n",
+            "expected": "[0, 1, 4, 9, 16]\n[0, 2, 4, 6, 8]\n{0: 0, 1: 1, 2: 4}\n"
+          },
+          "advanced": "字典推导式用 {k: v for ...}，集合推导式用 {x for ...}。嵌套推导式能替代双层循环，但超过两层就该拆成普通循环了。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "用推导式生成 1 到 5 的平方列表并输出",
+              "skeleton": "print([___ for x in range(1, 6)])",
+              "answer": "x * x",
+              "expectedStdout": "[1, 4, 9, 16, 25]\n",
+              "hints": [
+                "推导式方括号里先写表达式",
+                "再写 for x in range(1, 6)",
+                "答案：print([x * x for x in range(1, 6)])"
+              ],
+              "score": 10
+            }
+          ]
+        },
+        {
+          "id": "L5-02",
+          "title": "文件读写与 with",
+          "concept": "open() 打开文件，返回文件对象。with 语句保证文件在使用完自动关闭——即使中间抛了异常。读用 read()/readlines()，写用 write()。",
+          "why": "忘记关闭文件会耗尽句柄，而且写入的内容可能还没落盘。with 把「关闭」这件事变成自动的，是 Python 里最值得养成的习惯之一。",
+          "demo": {
+            "code": "from pathlib import Path\nimport tempfile\n\np = Path(tempfile.gettempdir()) / \"pylearn_demo.txt\"\nwith open(p, \"w\", encoding=\"utf-8\") as f:\n    f.write(\"第一行\\n第二行\\n\")\n\nwith open(p, encoding=\"utf-8\") as f:\n    print(f.read())\n\np.unlink()\n",
+            "expected": "第一行\n第二行\n\n"
+          },
+          "advanced": "写文件用 \"w\" 会覆盖，\"a\" 是追加。读大文件不要一次 read()，用 for line in f 逐行处理，内存占用恒定。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "把变量 text 的内容按行数出来（打印行数）",
+              "skeleton": "text = \"a\\nb\\nc\\n\"\nlines = text.___(\"\\n\")\nprint(len([x for x in lines if x]))",
+              "answer": "split",
+              "expectedStdout": "3\n",
+              "hints": [
+                "按换行符切分用 split",
+                "空字符串要过滤掉",
+                "答案：text.split(\"\\n\")"
+              ],
+              "score": 10
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

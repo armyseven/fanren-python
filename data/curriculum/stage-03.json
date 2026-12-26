@@ -1,0 +1,165 @@
+{
+  "stage": 3,
+  "title": "流程：让程序会判断",
+  "chapters": [
+    {
+      "title": "条件与循环",
+      "lessons": [
+        {
+          "id": "L3-01",
+          "title": "if / elif / else",
+          "concept": "if 让程序在条件成立时做一件事。条件成立走 if，不成立看 elif，都不成立走 else。关键规则：条件末尾必须有冒号，下面的代码必须缩进。",
+          "why": "没有判断，程序只会从头到尾执行一遍，遇到任何意外都会崩。有了 if，你才能写「如果文件不存在就先创建」「如果用户输入空就提示重新输入」这类真实逻辑。",
+          "demo": {
+            "code": "score = 85\nif score >= 90:\n    print(\"优秀\")\nelif score >= 60:\n    print(\"及格\")\nelse:\n    print(\"不及格\")",
+            "expected": "及格\n",
+            "explain": "三个分支只会走一个：85 不满足第一个条件，满足第二个，命中「及格」。"
+          },
+          "advanced": "条件里可以直接写 and / or / not。真值判断有个便利：if name: 等价于「如果 name 非空」。但 0 和空列表也是假，写数值判断时要注意这个坑。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "补全代码，让分数大于等于 60 时输出「及格」，否则输出「不及格」",
+              "skeleton": "score = 72\nif score >= 60:\n    print(___)\nelse:\n    print(\"不及格\")",
+              "answer": "\"及格\"",
+              "expectedStdout": "及格\n",
+              "hints": ["条件成立输出及格", "字符串要加引号", "答案：print(\"及格\")"],
+              "score": 10
+            },
+            {
+              "type": "choice",
+              "prompt": "if 语句末尾必须有什么？",
+              "options": ["冒号", "分号", "花括号", "什么都不用"],
+              "answer": "0",
+              "explain": "冒号表示「下面是要执行的代码块」。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "多个 elif 分支里，会有几个被执行？",
+              "options": ["最多一个", "全部", "至少两个", "看情况可能全部"],
+              "answerIndex": 0,
+              "explain": "命中第一个成立的分支后就跳出整个 if 结构。"
+            }
+          ]
+        },
+        {
+          "id": "L3-02",
+          "title": "for 与 range",
+          "concept": "for 用来「把一件事对每个元素都做一遍」。range(n) 生成 0 到 n-1 的整数序列，range(a, b) 生成 a 到 b-1，range(a, b, step) 还能指定步长。",
+          "why": "循环是把「一条命令」放大成「一千条命令」的工具。你以后写的每个数据处理脚本，核心都是一个 for 套一个 for。",
+          "demo": {
+            "code": "for i in range(3):\n    print(i)\n\nfor i in range(1, 5, 2):\n    print(i, end=\" \")\nprint()\n\nfor ch in \"abc\":\n    print(ch)",
+            "expected": "0\n1\n2\n1 3 \na\nb\nc\n",
+            "explain": "range(1, 5, 2) 从 1 开始每次加 2，取到 3 为止。"
+          },
+          "advanced": "需要下标和值一起用，用 enumerate：for i, v in enumerate(items)。需要同时遍历两个列表，用 zip(a, b)。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "输出 1 到 5 的每个数字（各占一行）",
+              "skeleton": "for i in ___(1, 6):\n    print(i)",
+              "answer": "range",
+              "expectedStdout": "1\n2\n3\n4\n5\n",
+              "hints": ["生成整数序列用 range()", "range(1, 6) 包含 1 不包含 6", "答案：for i in range(1, 6)"],
+              "score": 10
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "range(5) 生成的最后一个数字是？（填数字）",
+              "answer": "4",
+              "explain": "range(n) 从 0 到 n-1，共 n 个数。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "for i in range(3) 会循环几次？",
+              "options": ["3", "2", "4", "无限"],
+              "answerIndex": 0,
+              "explain": "0、1、2，共三次。"
+            }
+          ]
+        },
+        {
+          "id": "L3-03",
+          "title": "while 与 break/continue",
+          "concept": "while 在条件成立时一直循环。break 立刻退出整个循环，continue 跳过本次、进入下一次。while True 加 break 是很常见的「不确定循环几次」的写法。",
+          "why": "for 是「知道要循环几次」时用，while 是「不知道要循环几次，只知道什么时候停」时用。比如「一直问用户输入，直到他输入 exit」。",
+          "demo": {
+            "code": "n = 0\nwhile n < 5:\n    n += 1\n    if n == 3:\n        continue\n    if n == 5:\n        break\n    print(n)",
+            "expected": "1\n2\n4\n",
+            "explain": "n=3 被 continue 跳过，n=5 被 break 提前结束，所以只打印 1、2、4。"
+          },
+          "advanced": "while True 必须有出口，否则就是死循环。手机上跑死循环会被超时机制杀掉，但线程可能泄漏——写的时候就要想清楚退出条件。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "用 while 累加 1 到 10，输出总和",
+              "skeleton": "total = 0\nn = 1\nwhile n <= 10:\n    total += n\n    n += 1\nprint(___)",
+              "answer": "total",
+              "expectedStdout": "55\n",
+              "hints": ["循环结束后 total 就是总和", "输出 total 这个变量", "答案：print(total)"],
+              "score": 10
+            },
+            {
+              "type": "choice",
+              "prompt": "break 和 continue 的区别是？",
+              "options": ["break 退出整个循环，continue 跳过本次", "一样", "continue 退出整个循环", "break 只能用在 if 里"],
+              "answer": "0",
+              "explain": "break 直接结束循环，continue 只是跳过当前这一轮。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "下面哪个是安全的循环写法？",
+              "options": ["while n < 10: ... n += 1", "while True: pass", "while 1: ...", "while x: ..."],
+              "answerIndex": 0,
+              "explain": "必须有能让条件变成假的语句，否则死循环。"
+            }
+          ]
+        },
+        {
+          "id": "L3-04",
+          "title": "嵌套循环与 pass",
+          "concept": "循环里可以再放循环，这叫嵌套。外层每走一次，内层走完整整一遍。pass 是空语句——语法上需要一句话但逻辑上什么都不做时用它占位。",
+          "why": "嵌套循环是理解「二维数据」的钥匙：一个循环管行，一个循环管列。你以后处理表格、矩阵、批量工单，全是这个结构。",
+          "demo": {
+            "code": "for i in range(1, 4):\n    for j in range(1, 4):\n        print(f\"{i}*{j}={i*j}\", end=\"  \")\n    print()\n\nif True:\n    pass  # 占位，什么都不做",
+            "expected": "1*1=1  1*2=2  1*3=3  \n2*1=2  2*2=4  2*3=6  \n3*1=3  3*2=6  3*3=9  \n",
+            "explain": "外层走一次，内层把 1~3 全打一遍，然后 print() 换行。"
+          },
+          "advanced": "嵌套循环的时间复杂度是相乘的：两层各 1000 次就是 100 万次。数据量大时要警惕，先想清楚能不能用 dict 或 set 把内层循环省掉。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "用嵌套循环打印 2 行 3 列的星号，每行输出 ***",
+              "skeleton": "for i in range(2):\n    for j in range(3):\n        print(___, end=\"\")\n    print()",
+              "answer": "\"*\"",
+              "expectedStdout": "***\n***\n",
+              "hints": ["每次打印一个星号", "end=\"\" 表示不换行", "答案：print(\"*\", end=\"\")"],
+              "score": 10
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "语法上需要一句话但什么都不想做，用哪个关键字？",
+              "answer": "pass",
+              "explain": "pass 是空语句，常用来占位。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "两层循环各 100 次，总共执行多少次内层？",
+              "options": ["10000", "100", "200", "10000 万"],
+              "answerIndex": 0,
+              "explain": "外层 100 次 × 内层 100 次 = 10000 次。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

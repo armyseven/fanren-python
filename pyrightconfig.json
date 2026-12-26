@@ -1,0 +1,9 @@
+{
+  "include": ["pylearn"],
+  "exclude": ["**/__pycache__", "build", "dist", ".venv"],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "basic",
+  "reportMissingImports": "error"
+}

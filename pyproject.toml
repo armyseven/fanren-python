@@ -1,0 +1,81 @@
+[project]
+name = "pylearn"
+version = "0.1.0"
+description = "交互式 Python 自学系统（Android APK 版）"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.briefcase]
+project_name = "PyLearn"
+bundle = "com.pylearn"
+version = "0.1.0"
+license = "MIT"
+license_files = ["LICENSE"]
+authors = [{ name = "armyseven", email = "armyseven@local" }]
+url = "https://example.com/pylearn"
+
+[tool.briefcase.app.pylearn]
+formal_name = "PyLearn 从零学 Python"
+description = "交互式 Python 自学系统"
+long_description = """PyLearn 是一套离线可用的交互式 Python 自学系统。
+从第一个 print 学到能独立写 200 行小项目，覆盖 L1 起步 到 L10 版本特性。"""
+# ① pylearn 必须与 app_name 同名 —— Briefcase 启动时 import pylearn
+# ② data 必须显式列出 —— 否则课程 JSON 不会进 APK
+sources = ["pylearn", "data"]
+test_sources = ["tests"]
+requires = ["toga", "jinja2", "markupsafe==3.0.3"]
+
+[tool.briefcase.app.pylearn.macOS]
+requires = ["toga-cocoa~=0.6.0", "std-nslog~=2.0.0; python_version < '3.14'"]
+
+[tool.briefcase.app.pylearn.linux]
+requires = ["toga-gtk~=0.6.0"]
+
+# ⚠️ 必须是模板默认的 Material3.DayNight。模板的 styles.xml 里引用了
+# colorOnPrimary，这个属性只有 Material3 主题有，换成 AppCompat 会报
+# "style attribute 'attr/colorOnPrimary' not found"。
+[tool.briefcase.app.pylearn.android]
+# ⚠️ 必须有 toga-android：只写 "toga" 时 Chaquopy 里只有 toga-core，没有平台后端，
+# 运行时会报 "No Toga backend could be found"（toga.platform.get_backend）。
+requires = ["toga-android~=0.6.0", "jinja2", "markupsafe==3.0.3"]
+android_abis = ["arm64-v8a"]
+min_os_version = "24"
+# 必须 35：targetSdk 36+ 会让模板的 windowOptOutEdgeToEdgeEnforcement 失效
+target_os_version = "35"
+# 用 Material3.Dark 而不是 DayNight：系统处于浅色模式时 DayNight 会让原生
+# ActionBar 变白，和 Web 内容的深色界面打架。DayNight 在这里没有价值 ——
+# 界面主题由 app.css 的 :root / [data-theme] 控制，原生层只需要一个深色底板。
+base_theme = "Theme.Material3.Dark"
+# ⚠️ 键名是 build_gradle_dependencies（不是 gradle_dependencies）。
+# 不写这一条，生成的 build.gradle 只有 appcompat，而模板 styles.xml 的
+# parent 是 Theme.Material3.*，会报
+# "resource style/Theme.Material3.Dark not found"。
+build_gradle_dependencies = [
+    "com.google.android.material:material:1.13.0",
+]
+primary_color = { day = "#6C8CFF", night = "#6C8CFF" }
+primary_color_dark = "#0F1115"
+accent_color = "#6C8CFF"
+primary_text_color = "#FFFFFF"
+splash_background_color = "#0F1115"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]

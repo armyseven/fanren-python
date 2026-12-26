@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}控制台 · {{ app_name }}{% endblock %}
+{% block status_lesson %}控制台{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-head"><span class="muted">随便写点 Python 试试</span></div>
+{% endblock %}
+
+{% block content %}
+<h1 class="lesson-title">控制台</h1>
+<p class="prose dim">这里可以直接运行代码。手机上执行比电脑慢，这是正常的（出于安全，代码在受控环境里逐行跟踪）。</p>
+
+<div class="console-editor">
+  <textarea class="input code-input" id="console-code" rows="10"
+            spellcheck="false">print("hello, world")
+for i in range(3):
+    print(i, i * i)</textarea>
+  <div class="row-actions">
+    <button class="btn btn-primary" data-action="run-console">运行</button>
+    <button class="btn btn-ghost" data-action="clear-console">清空输出</button>
+  </div>
+</div>
+
+<pre class="console console-wide" id="console" aria-live="polite"></pre>
+{% endblock %}
+
+{% block panel %}
+<div class="panel-head"><span>提示</span></div>
+<ul class="hint-list">
+  <li>代码跑在受控环境里，不能联网、不能开子进程。</li>
+  <li><code>input()</code> 需要题目预置输入，这里默认是空的。</li>
+  <li>输出超过 200 KB 会被截断。</li>
+</ul>
+{% endblock %}

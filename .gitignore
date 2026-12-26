@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+reports/
+*.db
+*.db-wal
+*.db-shm
+android/
+build/
+dist/
+.briefcase/
+logs/
+build_id.txt
+.DS_Store

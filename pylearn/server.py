@@ -1,0 +1,156 @@
+"""路由分发：手写路由表，不引入任何 Web 框架。
+
+FastAPI 在 Android 上装不上（pydantic-core 是 Rust 扩展，无 Android wheel），
+uvicorn 会拉 uvloop/httptools（C 扩展，同样没有）。标准库是唯一可行路径。
+"""
+
+from __future__ import annotations
+
+import json
+import mimetypes
+import re
+import threading
+from datetime import datetime
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from collections.abc import Callable
+from urllib.parse import parse_qs, unquote, urlparse
+
+from pylearn import config
+from pylearn.engine import progress
+from pylearn.platform import paths
+from pylearn.routes import api, pages
+
+ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
+    ("GET", re.compile(r"^/$"), pages.index),
+    ("GET", re.compile(r"^/learn/(?P<lesson_id>[\w\-]+)$"), pages.lesson),
+    ("GET", re.compile(r"^/practice$"), pages.practice),
+    ("GET", re.compile(r"^/console$"), pages.console),
+    ("GET", re.compile(r"^/me$"), pages.me),
+    ("GET", re.compile(r"^/report$"), pages.report),
+    ("GET", re.compile(r"^/report/export\.(?P<fmt>md|html)$"), pages.report_export),
+    ("GET", re.compile(r"^/static/(?P<path>[\w./\-]+)$"), pages.static_file),
+    ("GET", re.compile(r"^/favicon\.ico$"), pages.favicon),
+    ("POST", re.compile(r"^/api/run$"), api.run),
+    ("POST", re.compile(r"^/api/submit$"), api.submit),
+    ("GET", re.compile(r"^/api/health$"), api.health),
+    ("GET", re.compile(r"^/api/progress$"), api.progress_get),
+    ("POST", re.compile(r"^/api/progress$"), api.progress_post),
+    ("GET", re.compile(r"^/api/settings$"), api.settings_get),
+    ("PUT", re.compile(r"^/api/settings$"), api.settings_put),
+    ("GET", re.compile(r"^/api/search$"), api.search),
+    ("GET", re.compile(r"^/api/curriculum$"), api.curriculum),
+]
+
+
+class Server(ThreadingHTTPServer):
+    """每请求一线程。队列要开大：Android WebView 一次会并发拉 4–6 个静态资源。"""
+
+    daemon_threads = True
+    request_queue_size = 128
+    allow_reuse_address = True
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "PyLearn/0.1"
+    protocol_version = "HTTP/1.1"
+
+    # ---- 基础响应 -------------------------------------------------
+    def _send(self, status: int, body: bytes, content_type: str,
+              extra: dict | None = None) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")   # Android WebView 对 keep-alive 处理不稳
+        for key, value in (extra or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+        self.close_connection = True
+
+    def send_json(self, payload: dict, status: int = 200) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self._send(status, body, "application/json; charset=utf-8")
+
+    def send_html(self, html: str, status: int = 200) -> None:
+        self._send(status, html.encode("utf-8"), "text/html; charset=utf-8")
+
+    def read_json(self) -> dict:
+        length = int(self.headers.get("Content-Length") or 0)
+        if not length:
+            return {}
+        raw = self.rfile.read(length)
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def log_message(self, format: str, *args) -> None:  # noqa: A002 —— 必须与基类同名
+        """静音：日志交给 App 自己的控制台，不走 stderr。"""
+        return
+
+    # ---- 分发 -----------------------------------------------------
+    def _dispatch(self) -> None:
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+        self.query = parse_qs(parsed.query)
+        self.path_only = path
+
+        if path.startswith("/static/"):
+            pages.static_file(self, path[len("/static/"):])
+            return
+
+        for method, pattern, handler in ROUTES:
+            if method != self.command:
+                continue
+            match = pattern.match(path)
+            if match:
+                try:
+                    handler(self, **match.groupdict())
+                except Exception as exc:  # 兜底：不把栈丢给用户，也不静默
+                    self.send_json({"ok": False, "error": f"服务器错误：{exc}"}, 500)
+                return
+
+        self.send_json({"ok": False, "error": "页面不存在"}, 404)
+
+    def do_GET(self) -> None:  # noqa: N802
+        self._dispatch()
+
+    def do_POST(self) -> None:  # noqa: N802
+        self._dispatch()
+
+    def do_PUT(self) -> None:  # noqa: N802
+        self._dispatch()
+
+    def do_HEAD(self) -> None:  # noqa: N802
+        self._dispatch()
+
+
+def make_server(host: str = config.HOST, port: int = config.PORT) -> ThreadingHTTPServer:
+    """创建服务器（不启动），方便测试里直接拿到 socket。"""
+    paths.data_dir()
+    progress.init()
+    return Server((host, port), Handler)
+
+
+def serve(host: str = config.HOST, port: int = config.PORT) -> None:
+    """起服务。Android 上在后台线程跑，前台交给 Toga WebView。"""
+    from pylearn.platform import shell
+
+    httpd = make_server(host, port)
+    url = f"http://{host}:{port}/"
+    print(f"PyLearn 已启动：{url}")
+
+    if config.detect_platform() == "android":
+        shell.start_background(httpd.serve_forever)
+        shell.serve_webview(url)
+    else:
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            httpd.server_close()

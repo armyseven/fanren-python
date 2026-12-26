@@ -1,0 +1,63 @@
+{
+  "stage": 8,
+  "title": "进阶：写出漂亮的 Python",
+  "chapters": [
+    {
+      "title": "函数式工具",
+      "lessons": [
+        {
+          "id": "L8-01",
+          "title": "装饰器",
+          "concept": "装饰器是「接收函数、返回新函数」的函数。@装饰器名 写在 def 上面，等价于 func = 装饰器(func)。它让你在不改原函数的情况下加功能。",
+          "why": "日志、计时、权限检查、缓存——这些「跟业务无关但要到处加」的逻辑，正是装饰器的主场。会用装饰器是 Python 进阶的分水岭。",
+          "demo": {
+            "code": "import functools\nimport time\n\n\ndef timed(fn):\n    @functools.wraps(fn)\n    def wrapper(*args, **kwargs):\n        start = time.monotonic()\n        result = fn(*args, **kwargs)\n        print(f\"{fn.__name__} 用时 {time.monotonic() - start:.4f}s\")\n        return result\n    return wrapper\n\n\n@timed\ndef work():\n    return sum(range(1000))\n\nprint(work())\n",
+            "expected": "work 用时 0.0000s\n499500\n"
+          },
+          "advanced": "functools.wraps 会保留原函数的 __name__ 和文档字符串，不写的话装饰后的函数名字会变成 wrapper，调试时很难受。带参数的装饰器要再套一层函数。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "用 functools.wraps 保留原函数名，输出 __name__",
+              "skeleton": "import functools\n\ndef deco(fn):\n    @functools.___(fn)\n    def wrapper():\n        return fn()\n    return wrapper\n\n@deco\ndef hello():\n    return 1\n\nprint(hello.__name__)",
+              "answer": "wraps",
+              "expectedStdout": "hello\n",
+              "hints": [
+                "保留原函数信息的工具在 functools 里",
+                "函数名是 wraps",
+                "答案：@functools.wraps(fn)"
+              ],
+              "score": 10
+            }
+          ]
+        },
+        {
+          "id": "L8-02",
+          "title": "生成器",
+          "concept": "函数里有 yield，就变成生成器：每次调用 next() 执行到下一个 yield 处暂停，下次从那里继续。它的价值是「不一次算完所有结果」。",
+          "why": "读一个 10GB 的文件，不需要把它整个读进内存。生成器让你一次只处理一行，内存占用恒定——这是处理大数据的基本功。",
+          "demo": {
+            "code": "def countdown(n):\n    while n > 0:\n        yield n\n        n -= 1\n\nfor i in countdown(4):\n    print(i)\n\nprint(sum(x for x in range(101)))\n",
+            "expected": "4\n3\n2\n1\n5050\n"
+          },
+          "advanced": "生成器表达式 (x for x in ...) 是惰性求值的推导式。管道式处理：一行读、一行过滤、一行转换，全程不落地中间列表。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "补全生成器，让它依次产出 1 2 3",
+              "skeleton": "def gen():\n    for i in range(1, 4):\n        ___ i\n\nprint(list(gen()))",
+              "answer": "yield",
+              "expectedStdout": "[1, 2, 3]\n",
+              "hints": [
+                "生成器用 yield 产出值",
+                "不是 return",
+                "答案：yield i"
+              ],
+              "score": 10
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

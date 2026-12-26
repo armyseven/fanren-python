@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# APK 构建。必须在 macOS arm64 或 Linux x86_64 上跑（Linux aarch64 缺 build-tools）。
+set -euo pipefail
+cd "$(dirname "$0")"
+
+# ---- 闸门 1：架构 ----
+case "$(uname -s)-$(uname -m)" in
+  Darwin-arm64|Linux-x86_64) ;;
+  *)
+    echo "❌ $(uname -s)-$(uname -m) 不能构建 APK"
+    echo "   Google 只发布 linux-x86_64 的 build-tools，ARM 主机无法运行。"
+    echo "   请在 macOS arm64 上构建，或把代码同步到 Mac（scripts/sync_to_mac.sh）。"
+    exit 2
+    ;;
+esac
+
+# ---- 闸门 2：JDK 17 ----
+if ! command -v java >/dev/null 2>&1; then
+  echo "❌ 找不到 java。先装 JDK 17：mise use -g java@17"
+  exit 2
+fi
+JAVA_VER=$(java -version 2>&1 | head -1 | sed -E 's/.*"([0-9]+)\..*/\1/')
+if [ "$JAVA_VER" != "17" ]; then
+  echo "❌ 需要 JDK 17，当前是 $(java -version 2>&1 | head -1)"
+  exit 2
+fi
+
+# ---- 闸门 3：briefcase ----
+BRIEF=(uv tool run --from briefcase==0.4.8 --python 3.12 briefcase)
+"${BRIEF[@]}" --version >/dev/null 2>&1 || {
+  echo "安装 briefcase 0.4.8…"
+  uv tool install "briefcase==0.4.8" --python 3.12
+}
+
+# ---- 闸门 4：build_id 必须在 create 之前写 ----
+# Briefcase 的 create 阶段会把 sources 里的目录**整份拷贝**到
+# build/<app>/android/gradle/app/src/main/python/ 和 build/python/sources/，
+# 之后再写 pylearn/build_info.py 不会重新拷贝（package 只做资源打包）。
+# 顺序错了 /api/health 的 build_id 就永远是 "dev"。
+VER=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+BUILD_STAMP="${VER}-$(date +%Y%m%d%H%M%S)"
+cat > pylearn/build_info.py <<EOF
+"""构建标识（由 build_apk.sh 在打包前自动写入，不要手改）。"""
+
+BUILD_ID = "${BUILD_STAMP}"
+EOF
+echo "   build_id：${BUILD_STAMP}"
+
+# ---- 闸门 4：SDK 许可（CI/无人值守时必须提前接受）----
+SDK_DIR="${ANDROID_HOME:-$HOME/Library/Caches/org.beeware.briefcase/tools/android_sdk}"
+SDKMANAGER="$SDK_DIR/cmdline-tools/21.0/bin/sdkmanager"
+if [ -x "$SDKMANAGER" ]; then
+  yes 2>/dev/null | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+fi
+
+echo "==> briefcase create android"
+# 已有 build 目录时 Briefcase 会问 overwrite。yes 会在 create 成功后继续输出，
+# 把后续 briefcase 的 stdout 管道冲坏，所以这里用 `|| true` 兜住退出码。
+printf 'y\n' | "${BRIEF[@]}" create android >/tmp/pylearn-create.log 2>&1 || true
+if ! grep -q "Created build/pylearn/android/gradle" /tmp/pylearn-create.log; then
+  echo "❌ briefcase create 失败，日志尾部："
+  tail -20 /tmp/pylearn-create.log
+  exit 1
+fi
+echo "   create 完成"
+
+# ⚠️ build_id 已在闸门 4 写入 pylearn/build_info.py（必须在 create 之前）
+
+echo "==> briefcase package android -p debug-apk"
+"${BRIEF[@]}" package android -p debug-apk
+
+# Briefcase 0.4.8 直接把产物放进项目根的 dist/，文件名是 formal_name
+# （"PyLearn 从零学 Python-0.1.0.debug.apk"）。这里再兜一层：也接受 gradle 产物目录。
+APK=$(ls -t dist/*.apk 2>/dev/null | head -1)
+[ -n "$APK" ] || APK=$(find build -path '*outputs/apk/debug/*.apk' 2>/dev/null | head -1)
+[ -n "$APK" ] || { echo "❌ 未找到 APK"; exit 1; }
+echo "   产物：$APK"
+
+VER=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+mkdir -p dist
+# 统一成不含空格/中文的文件名，方便脚本和 adb 处理（App 内显示名仍是中文）
+cp -f "$APK" "dist/PyLearn-${VER}-arm64-v8a-debug.apk"
+# 清掉 Briefcase 用 formal_name 命名的那份，避免 dist/ 里出现两个包
+find dist -name '*.apk' ! -name "PyLearn-${VER}-arm64-v8a-debug.apk" -delete 2>/dev/null || true
+
+echo
+echo "✅ 产物："
+ls -lh dist/*.apk
+echo
+echo "安装：adb install -r dist/PyLearn-${VER}-arm64-v8a-debug.apk"
+echo "启动：adb shell monkey -p com.pylearn.pylearn -c android.intent.category.LAUNCHER 1"
+echo "日志：adb logcat -s python.stdout python.stderr"

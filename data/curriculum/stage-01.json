@@ -1,0 +1,318 @@
+{
+  "stage": 1,
+  "title": "起步：认识 Python",
+  "chapters": [
+    {
+      "title": "第一个程序",
+      "lessons": [
+        {
+          "id": "L1-01",
+          "title": "hello, world",
+          "concept": "Python 是一门解释型语言：你写下的每一行，都由解释器逐行读进去执行。让解释器「说话」最简单的办法，就是 print() 函数——它把括号里的内容原样输出到屏幕上。",
+          "why": "所有编程语言的第一课都是「让程序说句话」，因为它同时验证了三件事：解释器装好了、代码能跑、输出看得见。这也是你以后排查问题的第一步——先让程序打印点什么，确认它真的在按你以为的方式运行。",
+          "demo": {
+            "code": "print(\"hello, world\")",
+            "expected": "hello, world\n",
+            "explain": "print 是函数名，括号里是要输出的内容，双引号包起来的是字符串。"
+          },
+          "advanced": "print 可以接受多个参数，用逗号分隔，默认用空格连接：print(\"a\", 1, True) 会输出 a 1 True。想自己控制分隔符用 sep，想不换行用 end。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "补全代码，让它输出：你好，Python",
+              "skeleton": "print(___)",
+              "answer": "\"你好，Python\"",
+              "expectedStdout": "你好，Python\n",
+              "hints": [
+                "print 后面要跟一对英文括号",
+                "文字要用引号包起来，单引号双引号都行",
+                "答案：print(\"你好，Python\")"
+              ],
+              "score": 10
+            },
+            {
+              "type": "choice",
+              "prompt": "下面哪一行能正确输出数字 42？",
+              "options": [
+                "print(42)",
+                "print '42'",
+                "echo 42",
+                "print(\"42)\""
+              ],
+              "answer": "0",
+              "explain": "Python 3 的 print 是函数，必须加括号；print 直接输出数字也可以，不需要引号。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "print() 的作用是什么？",
+              "options": [
+                "把内容输出到屏幕",
+                "从键盘读取输入",
+                "保存文件",
+                "退出程序"
+              ],
+              "answerIndex": 0,
+              "explain": "print 负责输出，input 才负责读取输入。"
+            }
+          ]
+        },
+        {
+          "id": "L1-02",
+          "title": "注释与输入",
+          "concept": "以 # 开头的部分是注释，解释器会完全忽略它。注释是写给人看的：解释这段代码为什么这么写。input() 则反过来——它暂停程序，等用户敲一行字按回车，然后把这一行作为字符串返回。",
+          "why": "代码写出来不只是给机器跑的，还要给三个月后的自己看。注释就是留给那个自己的信。而 input() 让你写的程序从「一次性脚本」变成「能和人对话的程序」。",
+          "demo": {
+            "code": "# 这是一行注释，不会被执行\nname = input(\"你叫什么？\")\nprint(\"你好，\" + name)",
+            "stdin": "小明\n",
+            "expected": "你叫什么？你好，小明\n",
+            "explain": "input 的提示语会打印出来但不换行，所以「你好」紧跟在后面。"
+          },
+          "advanced": "input() 的返回值永远是字符串。想要数字必须自己转：int(input()) 或 float(input())，否则 input 收到的 \"3\" 加 1 会报 TypeError。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "补全代码，让它先把用户输入转成整数，再乘 2 输出",
+              "skeleton": "n = ___(input(\"数字：\"))\nprint(n * 2)",
+              "answer": "int",
+              "stdin": "21\n",
+              "expectedStdout": "数字：42\n",
+              "hints": [
+                "input 拿到的是字符串",
+                "字符串转整数用 int()",
+                "答案：n = int(input(\"数字：\"))"
+              ],
+              "score": 10
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Python 里注释以什么符号开头？（填一个字符）",
+              "answer": "#",
+              "explain": "井号 # 之后到行尾都是注释。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "input() 拿到的内容是什么类型？",
+              "options": [
+                "字符串",
+                "整数",
+                "列表",
+                "可能是任意类型"
+              ],
+              "answerIndex": 0,
+              "explain": "永远是字符串，需要数字要自己转。"
+            }
+          ]
+        },
+        {
+          "id": "L1-03",
+          "title": "变量与赋值",
+          "concept": "变量就是一个名字，指向一个值。`name = \"小明\"` 的意思是：把字符串「小明」这个值，交给名字叫 name 的标签。等号 = 不是数学里的「等于」，而是「赋值」——把右边的东西放进左边的盒子里。",
+          "why": "没有变量，程序只能算一次就忘。有了变量，你可以把中间结果存下来，反复使用、逐步加工。这也是「程序」和「计算器」的区别：计算器算完就没了，程序能记住。",
+          "demo": {
+            "code": "price = 39\ncount = 3\ntotal = price * count\nprint(total)",
+            "expected": "117\n",
+            "explain": "先算 price * count 得到 117，再把它交给 total，最后打印 total。"
+          },
+          "advanced": "变量名要有意义：total 比 a 好。Python 习惯用 snake_case（全小写加下划线）。变量名不能以数字开头，也不能和关键字重名。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "定义变量 age 等于 20，再输出它",
+              "skeleton": "age = ___\nprint(age)",
+              "answer": "20",
+              "expectedStdout": "20\n",
+              "hints": [
+                "赋值用等号",
+                "右边是数字，不用引号",
+                "答案：age = 20"
+              ],
+              "score": 10
+            },
+            {
+              "type": "choice",
+              "prompt": "下面哪个是合法的变量名？",
+              "options": [
+                "user_name",
+                "2user",
+                "user name",
+                "class"
+              ],
+              "answer": "0",
+              "explain": "变量名不能以数字开头、不能有空格，也不能用关键字 class。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "`a = 1` 里的 `=` 表示什么？",
+              "options": [
+                "把右边的值放进左边的变量",
+                "判断两边是否相等",
+                "把左边赋给右边",
+                "数学等号"
+              ],
+              "answerIndex": 0,
+              "explain": "判断相等要用 ==，单个 = 是赋值。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "数字与类型",
+      "lessons": [
+        {
+          "id": "L1-04",
+          "title": "int、float 与运算",
+          "concept": "int 是整数，float 是小数（浮点数）。四则运算用 + - * /，整除用 //，取余用 %，乘方用 **。除法 / 的结果永远是 float，即使能整除。",
+          "why": "分不清 int 和 float，就会写出「3 个人分 10 个苹果，每人 3 个」这种bug——因为 10 / 3 得到 3.333，而你要的是 3。知道每个运算符返回什么类型，才能预测程序的行为。",
+          "demo": {
+            "code": "print(10 / 3)\nprint(10 // 3)\nprint(10 % 3)\nprint(2 ** 10)",
+            "expected": "3.3333333333333335\n3\n1\n1024\n",
+            "explain": "/ 是真除法（有小数），// 是整除，% 取余，** 是乘方。"
+          },
+          "advanced": "浮点数有精度问题：0.1 + 0.2 不等于 0.3，而等于 0.30000000000000004。涉及钱的计算要用 decimal 模块，不要直接用 float。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "计算 17 除以 5 的余数并输出",
+              "skeleton": "print(___)",
+              "answer": "17 % 5",
+              "expectedStdout": "2\n",
+              "hints": [
+                "取余用 %",
+                "17 除以 5 商 3 余 2",
+                "答案：print(17 % 5)"
+              ],
+              "score": 10
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "10 // 3 的结果是？（填数字）",
+              "answer": "3",
+              "explain": "// 是整除，丢掉小数部分。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "10 / 2 的结果类型是？",
+              "options": [
+                "int",
+                "float",
+                "str",
+                "bool"
+              ],
+              "answerIndex": 1,
+              "explain": "Python 的 / 永远返回 float，结果是 5.0。"
+            }
+          ]
+        },
+        {
+          "id": "L1-05",
+          "title": "str、bool 与 None",
+          "concept": "str 是字符串，bool 只有两个值 True 和 False，None 表示「什么都没有」。这三个类型覆盖了日常编程里一半的判断场景：有没有值、成立不成立。",
+          "why": "程序要做选择，就必须能表达「是/否」。bool 就是干这个的。而 None 让你能区分「这里是空的」和「这里存了 0」——这两个在业务上常常是完全不同的意思。",
+          "demo": {
+            "code": "name = \"小明\"\nhas_ticket = True\nresult = None\nprint(name, has_ticket, result)\nprint(bool(\"\"), bool(\"a\"), bool(0), bool(1))",
+            "expected": "小明 True None\nFalse True False True\n",
+            "explain": "空字符串、0、None 转成 bool 都是 False，其余为 True。"
+          },
+          "advanced": "None 是 NoneType 的唯一实例，判断它要用 `is` 而不是 `==`：if x is None。虽然 == 通常也对，但 is 表达的是「就是那个东西」，语义更准。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "把字符串 \"100\" 转成整数并输出",
+              "skeleton": "print(___(\"100\"))",
+              "answer": "int",
+              "expectedStdout": "100\n",
+              "hints": [
+                "字符串转整数用 int()",
+                "转完是数字，可以参与运算",
+                "答案：print(int(\"100\"))"
+              ],
+              "score": 10
+            },
+            {
+              "type": "choice",
+              "prompt": "bool(\"\") 的结果是？",
+              "options": [
+                "False",
+                "True",
+                "None",
+                "报错"
+              ],
+              "answer": "0",
+              "explain": "空字符串、0、空列表、None 转 bool 都是 False。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "判断一个变量是否为 None，推荐用？",
+              "options": [
+                "x is None",
+                "x == None",
+                "x = None",
+                "!x"
+              ],
+              "answerIndex": 0,
+              "explain": "is 判断身份，None 是单例，用 is 最准确。"
+            }
+          ]
+        },
+        {
+          "id": "L1-06",
+          "title": "type() 与类型转换",
+          "concept": "type(x) 告诉你 x 是什么类型。int()、float()、str()、bool() 可以把一个值转成对应类型，这叫类型转换。转换不是万能的：int(\"abc\") 会报 ValueError。",
+          "why": "程序里最常见的错误之一，就是把字符串当数字用。\"3\" + 1 会报错，因为 Python 不知道你想拼字符串还是想算加法。知道类型、会查类型，是调试的第一技能。",
+          "demo": {
+            "code": "x = \"42\"\nprint(type(x))\nprint(type(int(x)))\nprint(str(42) + \" 分\")",
+            "expected": "<class 'str'>\n<class 'int'>\n42 分\n",
+            "explain": "同一个值 42，用引号包起来是字符串，不加引号是整数。"
+          },
+          "advanced": "input() 的返回值永远是 str。想让它当数字用，必须显式转换。写个小工具函数包一层 try/except，就能优雅地处理用户乱输入的情况。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "输出变量 n 的类型",
+              "skeleton": "n = 3.14\nprint(___(n))",
+              "answer": "type",
+              "expectedStdout": "<class 'float'>\n",
+              "hints": [
+                "查类型用 type()",
+                "3.14 有小数点",
+                "答案：print(type(n))"
+              ],
+              "score": 10
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "把字符串 \"3.5\" 转成小数用什么函数？（只写函数名）",
+              "answer": "float",
+              "explain": "float() 转小数，int() 只能转整数形式的字符串。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "int(\"abc\") 会发生什么？",
+              "options": [
+                "返回 0",
+                "抛出 ValueError",
+                "返回 None",
+                "返回 'abc'"
+              ],
+              "answerIndex": 1,
+              "explain": "转不了就抛 ValueError，这是正常行为，不是 bug。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

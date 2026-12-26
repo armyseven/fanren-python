@@ -1,0 +1,63 @@
+{
+  "stage": 7,
+  "title": "工程化：像工程师一样写",
+  "chapters": [
+    {
+      "title": "模块化",
+      "lessons": [
+        {
+          "id": "L7-01",
+          "title": "import 与 __name__",
+          "concept": "import 把别的文件里的功能拿过来用。每个模块被直接运行时 __name__ 等于 \"__main__\"，被导入时等于模块名——用它来区分「测试代码」和「对外接口」。",
+          "why": "一个文件写几百行、什么都往里塞，改起来会疯。拆成模块后，每个文件职责单一，也方便别人复用你的代码。",
+          "demo": {
+            "code": "import math\n\nprint(round(math.sqrt(16)))\n\nfrom datetime import date\nprint(date(2026, 12, 26).isoformat())\n\nprint(__name__)\n",
+            "expected": "4\n2026-12-26\n__main__\n"
+          },
+          "advanced": "import 有副作用：模块顶层的代码会在导入时执行一次。所以顶层只放定义，执行逻辑放进 if __name__ == \"__main__\": 里。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "导入 math 并输出 sqrt(81) 的结果（整数形式）",
+              "skeleton": "___ math\nprint(int(math.sqrt(81)))",
+              "answer": "import",
+              "expectedStdout": "9\n",
+              "hints": [
+                "导入模块用 import",
+                "后面通过 math. 访问",
+                "答案：import math"
+              ],
+              "score": 10
+            }
+          ]
+        },
+        {
+          "id": "L7-02",
+          "title": "异常处理",
+          "concept": "try/except 让你接住错误继续跑。except 可以指定异常类型，finally 无论是否出错都会执行。不要写裸 except: 把所有错误都吞掉。",
+          "why": "真实程序一定会遇到错误：文件不存在、网络断了、用户输入了字母。让程序崩掉是最差的体验，接住它、给出人话提示才是成熟的写法。",
+          "demo": {
+            "code": "for text in [\"10\", \"abc\"]:\n    try:\n        print(int(text) * 2)\n    except ValueError:\n        print(f\"{text} 不是数字\")\n    finally:\n        print(\"本次处理结束\")\n",
+            "expected": "20\n本次处理结束\nabc 不是数字\n本次处理结束\n"
+          },
+          "advanced": "自定义异常继承 Exception 就能用：class ConfigError(Exception): pass。异常链用 raise NewError(...) from e，保留原始原因。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "补全代码，转换失败时输出「输入无效」",
+              "skeleton": "try:\n    int(\"x\")\n___ ValueError:\n    print(\"输入无效\")",
+              "answer": "except",
+              "expectedStdout": "输入无效\n",
+              "hints": [
+                "捕获异常用 except",
+                "后面跟异常类型",
+                "答案：except ValueError:"
+              ],
+              "score": 10
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

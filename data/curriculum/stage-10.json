@@ -1,0 +1,63 @@
+{
+  "stage": 10,
+  "title": "版本特性：跟上时代的 Python",
+  "chapters": [
+    {
+      "title": "新语法",
+      "lessons": [
+        {
+          "id": "L10-01",
+          "title": "3.8–3.10 的关键变化",
+          "concept": "3.8 引入海象运算符 := 和仅位置参数 /；3.9 支持字典 | 合并和 list[int] 类型标注；3.10 有了 match/case 和更友好的错误提示。",
+          "why": "老代码里满是这些写法，看不懂就谈不上读懂别人的项目。而且新版本语法往往更短更准，知道有它，就不会一直写笨拙的循环。",
+          "demo": {
+            "code": "data = {\"a\": 1, \"b\": 2}\nextra = {\"c\": 3}\nprint(data | extra)\n\nfor chunk in iter(lambda: \"\", \"\"):\n    pass\n\nn = 42\nmatch n:\n    case 42:\n        print(\"答案\")\n    case _:\n        print(\"其他\")\n\nif (m := n * 2) > 80:\n    print(m)\n",
+            "expected": "{'a': 1, 'b': 2, 'c': 3}\n答案\n84\n"
+          },
+          "advanced": "match/case 支持结构匹配，不只是值比较：case {\"name\": str(n)}: 能直接拆字典。它比一长串 if/elif 清楚得多。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "用海象运算符：把 n * 2 的结果赋给 m 并判断，输出 True",
+              "skeleton": "n = 21\nif (m ___ n * 2) > 40:\n    print(True)",
+              "answer": ":=",
+              "expectedStdout": "True\n",
+              "hints": [
+                "海象运算符是两个字符",
+                "左边是变量，右边是表达式",
+                "答案：if (m := n * 2) > 40"
+              ],
+              "score": 10
+            }
+          ]
+        },
+        {
+          "id": "L10-02",
+          "title": "3.11–3.13 的关键变化",
+          "concept": "3.11 带来 tomllib（读 TOML 配置）和 ExceptionGroup；3.12 允许 f-string 里复用引号、引入 type 语句；3.13 支持类型参数默认值。",
+          "why": "Python 每年一个版本，语法在变。知道新特性存在，写新代码时可以少绕弯；读老代码时也不会被陌生写法卡住。",
+          "demo": {
+            "code": "import tomllib\n\ntext = b'name = \"pylearn\"\\nversion = \"0.1.0\"\\n'\nprint(tomllib.loads(text.decode())[\"name\"])\n\nname = '小明'\nprint(f\"{name.upper()} 你好\")\n\ntype Vector = list[float]\nprint(Vector)\n",
+            "expected": "pylearn\n小明 你好\nVector\n"
+          },
+          "advanced": "type 语句（3.12+）声明的是类型别名，不是变量赋值。它让类型检查器认识这个别名，但运行时它是一个 TypeAliasType 对象。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "用 tomllib 解析并输出 name 的值",
+              "skeleton": "import tomllib\nraw = b'name=\"pylearn\"'\nprint(tomllib.___(raw.decode())[\"name\"])",
+              "answer": "loads",
+              "expectedStdout": "pylearn\n",
+              "hints": [
+                "从字符串解析用 loads",
+                "从文件解析用 load",
+                "答案：tomllib.loads(raw.decode())[\"name\"]"
+              ],
+              "score": 10
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

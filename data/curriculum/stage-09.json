@@ -1,0 +1,63 @@
+{
+  "stage": 9,
+  "title": "实战：做完整的东西",
+  "chapters": [
+    {
+      "title": "小项目",
+      "lessons": [
+        {
+          "id": "L9-01",
+          "title": "项目一：猜数字",
+          "concept": "把学过的东西串起来：随机数、循环、条件、输入转换、函数。这是最经典的新手项目，因为它涵盖了所有基础语法。",
+          "why": "单看每个语法点都懂，合起来写就卡住——这是新手最典型的状态。做完整项目的意义就是把知识点连成网。",
+          "demo": {
+            "code": "import random\n\n\ndef guess_game(answer, guesses):\n    for attempt, value in enumerate(guesses, 1):\n        if value == answer:\n            return f\"第 {attempt} 次猜中\"\n        hint = \"大了\" if value > answer else \"小了\"\n        print(hint)\n    return \"没猜中\"\n\nprint(guess_game(7, [10, 3, 7]))\n",
+            "expected": "大了\n小了\n第 3 次猜中\n"
+          },
+          "advanced": "把它改成支持 input() 交互版时，注意 input 返回字符串，必须 int() 转换，而且要处理用户输入非数字的情况（用 try/except 兜住）。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "补全函数，猜中返回「命中」，否则返回「再试」",
+              "skeleton": "def check(guess, answer):\n    if guess == answer:\n        return ___\n    return \"再试\"\n\nprint(check(5, 5))",
+              "answer": "\"命中\"",
+              "expectedStdout": "命中\n",
+              "hints": [
+                "返回字符串要加引号",
+                "答案是两个字",
+                "答案：return \"命中\""
+              ],
+              "score": 10
+            }
+          ]
+        },
+        {
+          "id": "L9-02",
+          "title": "项目二：CSV 清洗",
+          "concept": "真实数据长这样：多余空格、空行、类型混乱、缺列。清洗就是把这些脏数据变成规整的表格。csv 模块负责读，你负责判断每一行合不合法。",
+          "why": "运维和网优的日常有一半在处理表格数据。会写一个清洗脚本，比手动在 Excel 里点一百次快得多，而且可重复。",
+          "demo": {
+            "code": "import csv\nimport io\n\nraw = \"name,score\\n 小明 , 90 \\n小红,abc\\n\\n\"\nrows = list(csv.DictReader(io.StringIO(raw)))\n\nfor row in rows:\n    name = row[\"name\"].strip()\n    score = row[\"score\"].strip()\n    if not score.isdigit():\n        print(f\"{name}: 分数无效\")\n        continue\n    print(f\"{name}: {int(score)}\")\n",
+            "expected": "小明: 90\n小红: 分数无效\n"
+          },
+          "advanced": "处理大文件时用 csv.reader 逐行流式处理，不要 list(...)。需要按列名取就用 DictReader，代价是每行多建一个字典。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "用 csv 模块解析一行数据并输出第二个字段",
+              "skeleton": "import csv\nrow = next(csv.___([\"a,b,c\"]))\nprint(row[1])",
+              "answer": "reader",
+              "expectedStdout": "b\n",
+              "hints": [
+                "csv 读数据用 reader",
+                "reader 接受一个可迭代的行",
+                "答案：next(csv.reader([\"a,b,c\"]))"
+              ],
+              "score": 10
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

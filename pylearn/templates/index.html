@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }}{% endblock %}
+{% block status_lesson %}首页{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-head">
+  <div class="ring" aria-label="总进度">
+    <svg viewBox="0 0 56 56" width="56" height="56">
+      <circle cx="28" cy="28" r="24" class="ring-bg"></circle>
+      <circle cx="28" cy="28" r="24" class="ring-fg"
+              style="--pct: {{ (done / total * 100) if total else 0 }}"></circle>
+    </svg>
+    <span class="ring-text">{{ done }}/{{ total }}</span>
+  </div>
+</div>
+
+<nav class="tree">
+  {% for stage in stages %}
+  <details class="tree-stage" {% if loop.first %}open{% endif %}>
+    <summary class="tree-summary">
+      <span class="tree-badge">L{{ stage.stage }}</span>
+      <span class="tree-title">{{ stage.title }}</span>
+    </summary>
+    <ul class="tree-list">
+      {% for chapter in stage.chapters %}
+        {% for item in chapter.lessons %}
+        <li>
+          <a class="tree-lesson {% if records.get(item.id, {}).get('status') == 'done' %}is-done{% endif %}"
+             href="/learn/{{ item.id }}">
+            <span class="tree-dot" aria-hidden="true"></span>
+            <span class="tree-lesson-title">{{ item.title }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      {% endfor %}
+    </ul>
+  </details>
+  {% endfor %}
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <h1 class="hero-title">从零学 Python</h1>
+  <p class="hero-sub">十个阶段，从第一个 print 到能独立写 200 行小项目。</p>
+  <div class="progress-line">
+    <div class="progress"><span style="width: {{ (done / total * 100) if total else 0 }}%"></span></div>
+    <span class="muted">{{ done }} / {{ total }} 课</span>
+  </div>
+  {% if last_lesson %}
+  <a class="btn btn-primary" href="/learn/{{ last_lesson.id }}">继续：{{ last_lesson.title }}</a>
+  {% else %}
+  <a class="btn btn-primary" href="/learn/L1-01">开始第一课</a>
+  {% endif %}
+</div>
+
+<section class="stage-grid">
+  {% for stage in stages %}
+  <article class="card stage-card">
+    <header class="stage-head">
+      <span class="stage-badge">L{{ stage.stage }}</span>
+      <h2 class="stage-title">{{ stage.title }}</h2>
+    </header>
+    <ul class="stage-lessons">
+      {% for lesson in stage.lessons %}
+      <li>
+        <a class="stage-lesson {% if records.get(lesson.id, {}).get('status') == 'done' %}is-done{% endif %}"
+           href="/learn/{{ lesson.id }}">
+          <span class="stage-lesson-title">{{ lesson.title }}</span>
+          <span class="stage-lesson-id">{{ lesson.id }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}
+
+{% block panel %}
+<div class="panel-head"><span>环境</span></div>
+<dl class="meta-list">
+  <dt>解释器</dt><dd>{{ python_version }}</dd>
+  <dt>平台</dt><dd>{{ platform }}</dd>
+  <dt>构建</dt><dd>{{ build_id }}</dd>
+</dl>
+<div class="panel-head"><span>学习提示</span></div>
+<p class="prose dim">每课固定五步：是什么 → 为什么 → 看它跑起来 → 你来写 → 检查一下。</p>
+{% endblock %}

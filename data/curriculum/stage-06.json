@@ -1,0 +1,63 @@
+{
+  "stage": 6,
+  "title": "面向对象：用类组织世界",
+  "chapters": [
+    {
+      "title": "类的基础",
+      "lessons": [
+        {
+          "id": "L6-01",
+          "title": "class 与 self",
+          "concept": "类是「图纸」，实例是「照图纸造出来的东西」。__init__ 是构造函数，创建实例时自动调用。self 指实例自己，方法第一个参数永远是它。",
+          "why": "当数据和方法纠缠在一起时（比如一个用户有名字、有余额、能转账），用类把它们绑在一起，比散落的全局变量和函数清楚得多。",
+          "demo": {
+            "code": "class Dog:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        return f\"{self.name} 说 汪汪\"\n\nd = Dog(\"小黑\")\nprint(d.speak())\n",
+            "expected": "小黑 说 汪汪\n"
+          },
+          "advanced": "忘记写 self 是最常见的错误之一：方法里用 self.name 却把参数写成别的名字，或者调用时手动传 self。记住：调用时不用传，Python 自动传。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "补全类，让它能返回名字",
+              "skeleton": "class Cat:\n    def __init__(self, name):\n        self.___ = name\n\n    def get_name(self):\n        return self.name\n\nprint(Cat(\"小花\").get_name())",
+              "answer": "name",
+              "expectedStdout": "小花\n",
+              "hints": [
+                "属性存在 self 后面",
+                "后面方法里用的是 self.name",
+                "答案：self.name = name"
+              ],
+              "score": 10
+            }
+          ]
+        },
+        {
+          "id": "L6-02",
+          "title": "继承与 super()",
+          "concept": "子类继承父类的属性和方法，还能重写。super().__init__(...) 用来调用父类的构造函数，避免重复写一遍。",
+          "why": "继承表达的是「是一种」关系：猫是一种动物。写一次通用逻辑，子类只补充差异部分，这是复用层次最高的形式。",
+          "demo": {
+            "code": "class Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        return \"...\"\n\nclass Cat(Animal):\n    def speak(self):\n        return f\"{self.name} 说 喵\"\n\nprint(Cat(\"小花\").speak())\nprint(isinstance(Cat(\"小花\"), Animal))\n",
+            "expected": "小花 说 喵\nTrue\n"
+          },
+          "advanced": "组合往往比继承更好：需要「有」的关系（汽车有发动机）用属性组合，需要「是」的关系才用继承。滥用继承会让类层次变成一团乱麻。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "让 Dog 继承 Animal，并调用父类构造函数设置 name",
+              "skeleton": "class Animal:\n    def __init__(self, name):\n        self.name = name\n\nclass Dog(Animal):\n    def __init__(self, name):\n        ___.__init__(name)\n\nprint(Dog(\"小黑\").name)",
+              "answer": "super()",
+              "expectedStdout": "小黑\n",
+              "hints": [
+                "调用父类构造函数",
+                "用 super()",
+                "答案：super().__init__(name)"
+              ],
+              "score": 10
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

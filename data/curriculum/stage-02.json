@@ -1,0 +1,209 @@
+{
+  "stage": 2,
+  "title": "数据：字符串与容器",
+  "chapters": [
+    {
+      "title": "字符串",
+      "lessons": [
+        {
+          "id": "L2-01",
+          "title": "切片与索引",
+          "concept": "字符串是一串字符，每个字符都有自己的编号（索引），从 0 开始。`s[0]` 取第一个，`s[-1]` 取最后一个。切片 `s[a:b]` 取从 a 到 b-1 的那一段——包头不包尾。",
+          "why": "「包头不包尾」看着别扭，但它有个巨大好处：任意一段的长度正好等于 b - a，不需要额外 +1。所有语言、所有库（包括你以后要读的数据表）都遵循这个约定，早习惯早省心。",
+          "demo": {
+            "code": "s = \"Python\"\nprint(s[0])\nprint(s[-1])\nprint(s[0:2])\nprint(s[2:])\nprint(s[::-1])",
+            "expected": "P\nn\nPy\nthon\nnohtyP\n",
+            "explain": "最后一个 s[::-1] 是步长为 -1，等于把字符串倒过来。"
+          },
+          "advanced": "字符串是不可变的：s[0] = 'J' 会报错。所有「修改」方法（replace、upper、strip）都返回新字符串，原字符串不变。写 s = s.strip() 才是真的改了。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "取出字符串 s 的后三个字符并输出",
+              "skeleton": "s = \"Python\"\nprint(s[___])",
+              "answer": "-3:",
+              "expectedStdout": "hon\n",
+              "hints": ["负数索引从末尾数", "-3 表示倒数第三个", "答案：print(s[-3:])"],
+              "score": 10
+            },
+            {
+              "type": "choice",
+              "prompt": "\"Python\"[1:4] 的结果是？",
+              "options": ["yth", "ytho", "Pyt", "tho"],
+              "answer": "0",
+              "explain": "索引 1 是 y，取到索引 3（不含 4），所以是 yth。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "字符串的索引从几开始？",
+              "options": ["0", "1", "-1", "任意"],
+              "answerIndex": 0,
+              "explain": "从 0 开始，这是几乎所有编程语言的约定。"
+            }
+          ]
+        },
+        {
+          "id": "L2-02",
+          "title": "常用字符串方法",
+          "concept": "字符串自带一堆方法：strip() 去首尾空白，split() 按分隔符切开，join() 把列表拼成字符串，replace() 替换，upper()/lower() 改大小写。方法用「对象.方法名()」的形式调用。",
+          "why": "真实数据里全是脏字符串：前后空格、多余换行、全角符号、大小写不一致。这些方法就是你清洗数据的手段，写一次能省掉后面一大片 if。",
+          "demo": {
+            "code": "s = \"  Hello, Python  \"\nprint(s.strip())\nprint(s.strip().lower())\nprint(\"a,b,c\".split(\",\"))\nprint(\"-\".join([\"2026\", \"12\", \"26\"]))",
+            "expected": "Hello, Python\nhello, python\n['a', 'b', 'c']\n2026-12-26\n",
+            "explain": "方法可以连着调用，前一个的结果交给后一个。"
+          },
+          "advanced": "f-string 是拼字符串的首选：f\"{name} 今年 {age} 岁\"。它比 + 拼接快、比 % 格式化直观，还支持表达式：f\"{price * 1.13:.2f}\"。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "用 f-string 把 name 和 age 拼成一行：小明 20",
+              "skeleton": "name = \"小明\"\nage = 20\nprint(___)",
+              "answer": "f\"{name} {age}\"",
+              "expectedStdout": "小明 20\n",
+              "hints": ["f-string 前面加 f", "大括号里直接写变量名", "答案：print(f\"{name} {age}\")"],
+              "score": 10
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "\"  abc  \".strip() 的结果长度是？（填数字）",
+              "answer": "3",
+              "explain": "strip 去掉首尾空白，只剩 abc。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "字符串方法会修改原字符串吗？",
+              "options": ["不会，返回新字符串", "会，原地修改", "有时会", "只有 strip 会"],
+              "answerIndex": 0,
+              "explain": "字符串不可变，所有方法都返回新对象。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "容器",
+      "lessons": [
+        {
+          "id": "L2-03",
+          "title": "list 列表",
+          "concept": "列表是一串有序的元素，用方括号表示：[1, 2, 3]。元素可以是任意类型，可以增删改，可以按下标访问。len() 取长度，append() 末尾追加，pop() 弹出。",
+          "why": "单个变量只能装一个值。列表让你一次装很多个，再用循环统一处理——这是从「写一条命令」到「处理一批数据」的关键一步。",
+          "demo": {
+            "code": "nums = [3, 1, 4]\nnums.append(1)\nprint(nums)\nprint(len(nums))\nprint(sorted(nums))\nprint(sum(nums) / len(nums))",
+            "expected": "[3, 1, 4, 1]\n4\n[1, 1, 3, 4]\n2.25\n",
+            "explain": "sorted 返回新列表，不改动原列表；sum 求和。"
+          },
+          "advanced": "列表是可变的，这点要小心：a = [1]; b = a; b.append(2) 之后 a 也变了，因为它们指向同一个列表。想复制要用 list(a) 或 a.copy()。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "给列表 nums 末尾追加 5，再输出整个列表",
+              "skeleton": "nums = [1, 2, 3]\nnums.___\nprint(nums)",
+              "answer": "append(5)",
+              "expectedStdout": "[1, 2, 3, 5]\n",
+              "hints": ["追加元素用 append()", "append 的参数是要加的值", "答案：nums.append(5)"],
+              "score": 10
+            },
+            {
+              "type": "choice",
+              "prompt": "len([1, 2, 3]) 的结果是？",
+              "options": ["3", "2", "4", "1"],
+              "answer": "0",
+              "explain": "len 返回元素个数。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "列表的最后一个元素怎么取（列表长度未知）？",
+              "options": ["lst[-1]", "lst[len]", "lst[last]", "lst.end()"],
+              "answerIndex": 0,
+              "explain": "负数索引从末尾数，-1 就是最后一个。"
+            }
+          ]
+        },
+        {
+          "id": "L2-04",
+          "title": "tuple 与 dict",
+          "concept": "tuple 是「不能改的列表」，用圆括号或逗号表示，适合装一组固定搭配的数据。dict 是键值对映射：{键: 值}，通过键取值，查找极快。",
+          "why": "dict 是 Python 最实用的数据结构。你以后处理的所有 JSON、配置、数据库行，本质都是 dict。而 tuple 的「不可变」特性让它能当 dict 的键——列表不行。",
+          "demo": {
+            "code": "point = (3, 4)\nprint(point[0], point[1])\nuser = {\"name\": \"小明\", \"age\": 20}\nprint(user[\"name\"])\nuser[\"age\"] = 21\nprint(user.get(\"email\", \"没有\"))",
+            "expected": "3 4\n小明\n没有\n",
+            "explain": "dict.get 在键不存在时返回你指定的默认值，不会报错。"
+          },
+          "advanced": "dict 从 Python 3.7 起保持插入顺序。合并两个字典用 a | b（3.9+）。遍历用 for k, v in d.items()。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "取出字典 user 里 name 的值并输出",
+              "skeleton": "user = {\"name\": \"小明\"}\nprint(user[___])",
+              "answer": "\"name\"",
+              "expectedStdout": "小明\n",
+              "hints": ["用方括号加键", "键是字符串要加引号", "答案：print(user[\"name\"])"],
+              "score": 10
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "tuple 和 list 最大的区别是什么？（两个字）",
+              "answer": "不可变",
+              "explain": "tuple 创建后不能增删改。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "字典的键必须满足什么条件？",
+              "options": ["不可变（可哈希）", "必须是字符串", "必须是数字", "没有要求"],
+              "answerIndex": 0,
+              "explain": "列表、字典不能当键，tuple 可以。"
+            }
+          ]
+        },
+        {
+          "id": "L2-05",
+          "title": "set 与容器嵌套",
+          "concept": "set 是无序、不重复的集合。它最擅长的两件事：去重、求交集。容器可以互相嵌套：列表里放字典、字典里放列表，这是描述真实数据的通用方式。",
+          "why": "去重是数据处理里出现频率最高的操作之一。用 set 一行搞定，用手写循环要十几行还容易错。嵌套结构则是「看懂别人代码」的必经之路。",
+          "demo": {
+            "code": "a = {1, 2, 3}\nb = {3, 4}\nprint(a | b)\nprint(a & b)\nprint(list({1, 1, 2, 3, 3}))\n\nusers = [{\"name\": \"小明\", \"tags\": [\"vip\"]},\n         {\"name\": \"小红\", \"tags\": []}]\nfor u in users:\n    print(u[\"name\"], len(u[\"tags\"]))",
+            "expected": "{1, 2, 3, 4}\n{3}\n[1, 2, 3]\n小明 1\n小红 0\n",
+            "explain": "| 是并集，& 是交集。set 转 list 可以去重。"
+          },
+          "advanced": "set 无序，所以不能按下标访问。需要顺序又要 uniqueness 时，用 dict.fromkeys(items)（3.7+ 保持顺序）。",
+          "exercises": [
+            {
+              "type": "code_fill",
+              "prompt": "用 set 给列表去重并输出（结果转成 list 再排序）",
+              "skeleton": "items = [3, 1, 3, 2]\nprint(sorted(___(items)))",
+              "answer": "set",
+              "expectedStdout": "[1, 2, 3]\n",
+              "hints": ["去重用 set()", "set 无序，要 sorted", "答案：print(sorted(set(items)))"],
+              "score": 10
+            },
+            {
+              "type": "choice",
+              "prompt": "下面哪个结构可以嵌套在字典里当值？",
+              "options": ["列表", "只能是字符串", "只能是数字", "不能嵌套"],
+              "answer": "0",
+              "explain": "字典的值可以是任意类型，包括列表和其他字典。",
+              "score": 5
+            }
+          ],
+          "quiz": [
+            {
+              "q": "set 的特点不包括？",
+              "options": ["元素有序", "元素不重复", "可以求交集", "用花括号创建"],
+              "answerIndex": 0,
+              "explain": "set 是无序的，所以不能按下标取值。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

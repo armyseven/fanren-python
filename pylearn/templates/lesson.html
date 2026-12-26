@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% from "_macros.html" import code_block, section %}
+{% block title %}{{ lesson.title }} · {{ app_name }}{% endblock %}
+{% block status_lesson %}{{ lesson.id }}{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-head">
+  <div class="ring" aria-label="总进度">
+    <svg viewBox="0 0 56 56" width="56" height="56">
+      <circle cx="28" cy="28" r="24" class="ring-bg"></circle>
+      <circle cx="28" cy="28" r="24" class="ring-fg" id="ring-fg"
+              style="--pct: {{ (done / total * 100) if total else 0 }}"></circle>
+    </svg>
+    <span class="ring-text" id="ring-text">{{ done }}/{{ total }}</span>
+  </div>
+</div>
+
+<nav class="tree">
+  {% for stage in stages %}
+  <details class="tree-stage" {% if stage.stage == lesson.stage %}open{% endif %}>
+    <summary class="tree-summary">
+      <span class="tree-badge">L{{ stage.stage }}</span>
+      <span class="tree-title">{{ stage.title }}</span>
+    </summary>
+    <ul class="tree-list">
+      {% for chapter in stage.chapters %}
+        {% for item in chapter.lessons %}
+        <li>
+          <a class="tree-lesson {% if item.id == lesson.id %}is-current{% endif %}
+                    {% if records.get(item.id, {}).get('status') == 'done' %}is-done{% endif %}"
+             href="/learn/{{ item.id }}">
+            <span class="tree-dot" aria-hidden="true"></span>
+            <span class="tree-lesson-title">{{ item.title }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      {% endfor %}
+    </ul>
+  </details>
+  {% endfor %}
+</nav>
+{% endblock %}
+
+{% block content %}
+<article class="lesson" data-lesson-id="{{ lesson.id }}">
+  <h1 class="lesson-title">{{ lesson.title }}</h1>
+  <p class="lesson-meta">L{{ lesson.stage }} · {{ lesson.chapter }}</p>
+
+  <section class="block">
+    {{ section("是什么") }}
+    <p class="prose">{{ lesson.concept }}</p>
+  </section>
+
+  <section class="block">
+    {{ section("为什么") }}
+    <p class="prose">{{ lesson.why }}</p>
+  </section>
+
+  {% if lesson.demo_code %}
+  <section class="block">
+    {{ section("看它跑起来") }}
+    {{ code_block(lesson.demo_code) }}
+    <div class="row-actions">
+      <button class="btn btn-primary" data-action="run-demo" data-code-id="demo" data-stdin="{{ lesson.demo_stdin }}">运行示例</button>
+      <span class="muted" id="demo-time"></span>
+    </div>
+    {# 输出落点：紧跟按钮。桌面端 .run-output 是 display:none（输出走右栏），
+       手机端就地显示在这里。 #}
+    <div class="run-output"></div>
+    {% if lesson.demo_explain %}<p class="prose dim">{{ lesson.demo_explain }}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if lesson.advanced %}
+  <section class="block">
+    <details class="advanced">
+      <summary>进阶写法</summary>
+      <p class="prose">{{ lesson.advanced }}</p>
+    </details>
+  </section>
+  {% endif %}
+
+  {% if lesson.exercises %}
+  <section class="block">
+    {{ section("你来写") }}
+    {% for ex in lesson.exercises %}
+    <div class="exercise" data-exercise-id="{{ lesson.id }}:{{ loop.index0 }}"
+         data-type="{{ ex.type }}">
+      <p class="exercise-prompt">{{ ex.prompt }}</p>
+
+      {% if ex.type == 'choice' %}
+      <div class="choices">
+        {% for opt in ex.options %}
+        <label class="choice"><input type="radio" name="q-{{ lesson.id }}-{{ loop.index0 }}" value="{{ loop.index0 }}">{{ opt }}</label>
+        {% endfor %}
+      </div>
+
+      {% elif ex.type == 'fill_blank' %}
+      <input class="input" type="text" data-answer placeholder="在这里填写">
+
+      {% elif ex.type == 'code_fill' %}
+      {{ code_block(ex.skeleton) }}
+      <textarea class="input code-input" data-answer rows="3"
+                placeholder="把 ___ 换成你的代码"></textarea>
+
+      {% elif ex.type == 'debug' %}
+      {{ code_block(ex.skeleton) }}
+      <textarea class="input code-input" data-answer rows="6"
+                placeholder="把上面的代码改成能跑通的版本"></textarea>
+      {% endif %}
+
+      <div class="row-actions">
+        <button class="btn btn-primary" data-action="submit">提交</button>
+        <button class="btn btn-ghost" data-action="hint">提示</button>
+        <button class="btn btn-ghost" data-action="run-mine">运行我的答案</button>
+      </div>
+      <div class="run-output"></div>
+      <div class="hint" data-hint hidden></div>
+      <div class="verdict" data-verdict hidden></div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if lesson.quiz %}
+  <section class="block">
+    {{ section("检查一下") }}
+    {% for q in lesson.quiz %}
+    <div class="exercise" data-quiz-id="{{ lesson.id }}:q{{ loop.index0 }}" data-type="choice">
+      <p class="exercise-prompt">{{ q.q }}</p>
+      <div class="choices">
+        {% for opt in q.options %}
+        <label class="choice">
+          <input type="radio" name="quiz-{{ lesson.id }}-{{ loop.index0 }}" value="{{ loop.index0 }}">{{ opt }}
+        </label>
+        {% endfor %}
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-primary" data-action="submit-quiz" data-answer-index="{{ q.answer_index }}">提交</button>
+      </div>
+      <div class="verdict" data-verdict hidden></div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <div class="lesson-nav">
+    {% if prev_lesson %}<a class="btn btn-ghost" href="/learn/{{ prev_lesson.id }}">上一课</a>{% else %}<span></span>{% endif %}
+    {% if next_lesson %}<a class="btn btn-primary" href="/learn/{{ next_lesson.id }}">下一课</a>{% endif %}
+  </div>
+</article>
+{% endblock %}
+
+{% block panel %}
+<div class="panel-head">
+  <span>输出</span>
+  <div class="panel-actions">
+    <button class="icon-btn" data-action="clear-console" aria-label="清空">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path>
+      </svg>
+    </button>
+  </div>
+</div>
+<pre class="console" id="console" aria-live="polite"></pre>
+<div class="panel-empty" id="panel-empty">
+  <svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">
+    <rect x="8" y="12" width="48" height="40" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+    <polyline points="16,26 24,32 16,38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+    <line x1="28" y1="38" x2="44" y2="38" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></line>
+  </svg>
+  <p>运行示例或提交答案后，输出会显示在这里。</p>
+</div>
+{% endblock %}
