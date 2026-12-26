@@ -66,6 +66,21 @@ echo "   create 完成"
 
 # ⚠️ build_id 已在闸门 4 写入 pylearn/build_info.py（必须在 create 之前）
 
+# ---- 注入 App 图标 ----
+# Briefcase 的 create 会用自己的默认图标覆盖 res/mipmap-*，所以必须在 create
+# **之后**、package **之前**替换。顺序错了就会被冲掉（这正是"手改 android/ 无效"的原因）。
+RES="build/pylearn/android/gradle/app/src/main/res"
+if [ -d "$RES" ] && [ -d assets/icons ]; then
+  for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+    cp -f "assets/icons/icon-${d}.png"            "$RES/mipmap-${d}/ic_launcher.png"
+    cp -f "assets/icons/icon-${d}-round.png"      "$RES/mipmap-${d}/ic_launcher_round.png"
+    cp -f "assets/icons/icon-${d}-foreground.png" "$RES/mipmap-${d}/ic_launcher_foreground.png"
+  done
+  echo "   App 图标已注入 $RES"
+else
+  echo "⚠️  跳过图标注入（找不到 $RES 或 assets/icons）"
+fi
+
 echo "==> briefcase package android -p debug-apk"
 "${BRIEF[@]}" package android -p debug-apk
 
