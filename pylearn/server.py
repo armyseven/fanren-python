@@ -63,6 +63,9 @@ ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("DELETE", re.compile(r"^/api/notes$"), notes_api.delete_note),
     ("POST", re.compile(r"^/api/notes/attachment$"), notes_api.upload_attachment),
     ("GET", re.compile(r"^/api/notes/export$"), notes_api.export_note),
+    # 导出落盘：前端把 base64 POST 过来，Python 直接写文件。
+    # 绕开 Android WebView 的 blob 下载管线（那条路拿不到内容）。
+    ("POST", re.compile(r"^/api/notes/save$"), notes_api.save_export),
     ("POST", re.compile(r"^/api/notes/import$"), notes_api.import_note),
     ("GET", re.compile(r"^/notes-assets/(?P<path>[\w./\-]+)$"), notes_api.attachment_file),
 ]
@@ -78,7 +81,7 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "FanRenXiuxianzhuan/0.1.5"
+    server_version = "FanRenXiuxianzhuan/0.1.6"
     protocol_version = "HTTP/1.1"
 
     # ---- 基础响应 -------------------------------------------------

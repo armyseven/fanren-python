@@ -21,26 +21,65 @@
          value="{{ note.tags }}" placeholder="标签，逗号分隔">
 </div>
 
+{# 编辑状态条：字数 + 保存状态。原来这里什么都没有，
+   用户写完不知道存没存上 —— 这是「点了保存没反应」类反馈的常见来源。 #}
+<div class="editor-status">
+  <span class="editor-meta">
+    <span id="note-words">0 字</span>
+    <span class="muted">·</span>
+    <span id="note-saved" class="editor-saved" data-state="saved">已保存</span>
+  </span>
+  {# 快捷键提示只在桌面显示 —— 手机上没有键盘，写着反而困惑。
+     .editor-hint 在移动端 media query 里 display:none。 #}
+  <span class="muted editor-hint">Ctrl/⌘ + S 保存</span>
+</div>
+
+{# Markdown 快捷工具栏：降低「得先会语法」的门槛。
+   每个按钮把对应语法插到光标处，有选中文字就包起来。
+   data-md 的索引对应 app.js 里 MD_ACTIONS 数组。 #}
+<div class="md-toolbar" role="toolbar" aria-label="Markdown 格式">
+  <button type="button" class="md-btn" data-md="0" title="一级标题" aria-label="一级标题">H1</button>
+  <button type="button" class="md-btn" data-md="1" title="二级标题" aria-label="二级标题">H2</button>
+  <button type="button" class="md-btn" data-md="2" title="粗体 (Ctrl+B)" aria-label="粗体"><strong>粗体</strong></button>
+  <button type="button" class="md-btn" data-md="3" title="斜体 (Ctrl+I)" aria-label="斜体"><em>斜体</em></button>
+  <button type="button" class="md-btn" data-md="4" title="行内代码" aria-label="行内代码"><code>码</code></button>
+  <button type="button" class="md-btn" data-md="5" title="无序列表" aria-label="无序列表">• 列表</button>
+  <button type="button" class="md-btn" data-md="6" title="引用" aria-label="引用">❝ 引用</button>
+  <button type="button" class="md-btn" data-md="7" title="插入链接" aria-label="插入链接">链接</button>
+</div>
+
 <div class="note-editor">
-  <textarea class="input note-body" id="note-body" rows="18"
-            placeholder="在这里写 Markdown…">{{ note.body }}</textarea>
-  <div class="note-preview" id="note-preview">{{ preview }}</div>
+  <div class="note-pane">
+    <div class="note-pane-head"><span>Markdown</span></div>
+    <textarea class="input note-body" id="note-body" rows="18"
+              placeholder="在这里写 Markdown…">{{ note.body }}</textarea>
+  </div>
+  <div class="note-pane">
+    <div class="note-pane-head">
+      <span>预览</span>
+      <button type="button" class="md-btn" data-action="note-preview-toggle"
+              aria-label="切换预览">收起</button>
+    </div>
+    <div class="note-preview" id="note-preview">{{ preview }}</div>
+  </div>
 </div>
 
 <div class="row-actions">
   <button class="btn btn-primary" data-action="note-save" data-id="{{ note.id }}">保存</button>
   <button class="btn btn-ghost" data-action="note-attach">插入图片/文件</button>
-  <button class="btn btn-ghost" data-action="note-preview-toggle">预览</button>
   <button class="btn btn-danger" data-action="note-delete" data-id="{{ note.id }}">删除</button>
 </div>
 
 <section class="block">
   <h2 class="section-title">导出</h2>
+  <p class="prose dim">导出为文件保存到设备。手机上在「文件 → Android → data → com.pylearn.pylearn → files → Downloads」里。</p>
   <div class="row-actions">
-    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=md">Markdown</a>
-    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=html">HTML</a>
-    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=pdf">PDF</a>
-    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=zip">ZIP（含附件）</a>
+    {# 每个链接都带 download=1：WebView 里靠它确认「这是下载不是导航」，
+       服务端见到这个参数会强制 Content-Disposition: attachment。 #}
+    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=md&download=1">Markdown</a>
+    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=html&download=1">HTML</a>
+    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=pdf&download=1">PDF</a>
+    <a class="btn btn-ghost" href="/api/notes/export?id={{ note.id }}&format=zip&download=1">ZIP（含附件）</a>
   </div>
 </section>
 
@@ -58,11 +97,17 @@
     {% endfor %}
   </ul>
   {% else %}
-  <p class="prose dim">还没有附件。点上面「插入图片/文件」上传。</p>
+  <p class="prose dim attach-empty">还没有附件。点上面「插入图片/文件」上传。</p>
   {% endif %}
 </section>
 
-<input type="file" id="attach-file" hidden>
+{# ⚠️ **不能加 `hidden`**（display:none）。
+   Android WebView 实测：`display:none` 的 `<input type="file">` 在
+   `onReceiveValue()` 回传 Uri 后**不会触发 change 事件** —— 原生层日志一切正常
+   （`onReceiveValue 已调用`），但页面上的 JS 毫无反应，表现为「选了文件没反应」。
+   改成 off-screen 定位 + 1×1 + opacity 0：视觉上看不见，但 WebView 认为它可见。 #}
+<input type="file" id="attach-file" class="file-input-offscreen"
+       aria-hidden="true" tabindex="-1">
 <div class="save-toast" id="save-toast" hidden>已保存</div>
 {% endblock %}
 

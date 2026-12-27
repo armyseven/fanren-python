@@ -3,6 +3,10 @@
    设计语言：静谧深色 + 单点暖强调。所有颜色/字号/间距只能来自下面的 :root。
    ========================================================================== */
 
+/* 基准 16px。改这个值等于整体缩放全站（rem 全部跟随），
+   「设置 → 字号」也是改它。不要用媒体查询改基准 —— 那会覆盖用户的设置。 */
+html { font-size: 16px; }
+
 :root {
   /* ---- 深色主题（默认） ---- */
   --bg: #0F1115;
@@ -32,18 +36,28 @@
   --tok-op: #56B6C2;
   --tok-text: #ABB2BF;
 
-  /* ---- 字号（只有 11/12/13/14/15/16/20 七档，代码 13.5/14） ---- */
-  --fs-11: 11px;
-  --fs-12: 12px;
-  --fs-13: 13px;
-  --fs-14: 14px;
-  --fs-15: 15px;
-  --fs-16: 16px;
-  --fs-20: 20px;
-  --fs-ui: 14px;
-  --fs-ui-mobile: 16px;
-  --fs-code: 13.5px;
-  --fs-code-mobile: 14px;
+  /* ---- 字号 ----
+     用 rem 而不是 px：`html` 的 font-size 由「设置 → 字号」写入
+     （app.js 的 initSettings 设 documentElement.style.fontSize），
+     只有用 rem，那个设置才会真的放大全站文字。
+     写死 px 的话「字号」按钮点了等于没点 —— 这正是用户反馈「字体太小不方便看」
+     的根因之一（另一个是基准太小）。
+
+     基准 16px，各档按 1.125 的比例递进。比原版整体上调一档：
+     正文 15px（原 13）、次要信息 13.5px（原 12）、辅助 12.5px（原 11）。
+     手机上再整体放大一档，见 media query。
+     */
+  --fs-11: 0.75rem;      /* 12px —— 只用于热力图星期标签等纯装饰 */
+  --fs-12: 0.8125rem;    /* 13px —— 辅助说明 */
+  --fs-13: 0.875rem;     /* 14px —— 次要信息 */
+  --fs-14: 0.9375rem;    /* 15px —— 正文 */
+  --fs-15: 1rem;         /* 16px —— 强调正文 */
+  --fs-16: 1.0625rem;    /* 17px —— 小标题 */
+  --fs-20: 1.25rem;      /* 20px —— 区块标题 */
+  --fs-ui: var(--fs-14);
+  --fs-ui-mobile: 1rem;
+  --fs-code: 0.9375rem;
+  --fs-code-mobile: 1rem;
 
   /* ---- 间距（只用 8 的倍数：4/8/12/16/24/32） ---- */
   --sp-1: 4px;
@@ -362,7 +376,9 @@ html[data-theme="light"] body::before { opacity: .5; }
 /* ---- 按钮 ---- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
-  min-height: 36px;
+  /* 44px：Android 推荐 48dp、iOS 44pt，取 44 是「手指点得到」和「一屏放得下」
+     的平衡。原 36px 在手机上偏小（skill 的 UX 规则：触控目标 CRITICAL）。 */
+  min-height: 44px;
   padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r-btn);
   border: var(--line);
@@ -422,15 +438,23 @@ html[data-theme="light"] body::before { opacity: .5; }
   transform: none;
   box-shadow: none;
 }
+/* 键盘焦点：所有可交互元素统一，不能只在部分控件上有。
+   用 outline 而不是 box-shadow，因为它不会被 overflow:hidden 裁掉，
+   也不会和已有的 inset 阴影打架。 */
 .btn:focus-visible, .icon-btn:focus-visible, .seg-item:focus-visible,
-.tree-lesson:focus-visible, .tab:focus-visible {
+.tree-lesson:focus-visible, .tab:focus-visible, .chip:focus-visible,
+.year-tab:focus-visible, .subject-card:focus-visible, .tree-summary:focus-visible,
+.codeblock-copy:focus-visible, .heat-cell:focus-visible, .tab-item:focus-visible,
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible,
+select:focus-visible, summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+  border-radius: var(--r-tag);
 }
 .btn.is-loading { opacity: .7; pointer-events: none; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px;
+  width: 44px; height: 44px;
   border: none; background: none; color: var(--text-dim);
   border-radius: var(--r-btn); cursor: pointer;
 }
@@ -769,6 +793,46 @@ html[data-theme="light"] body::before { opacity: .5; }
 }
 .stat-label { font-size: var(--fs-12); color: var(--text-faint); white-space: nowrap; }
 
+/* ---- 工具入口卡片（我的页） ----
+   两列网格，每张卡片左侧图标 + 右侧两行文字。
+   整张卡片可点，触控面积远大于一个链接文字。 */
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.tool-card {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  min-height: 64px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-card);
+  text-decoration: none;
+  color: var(--text);
+  transition: background var(--dur) ease, border-color var(--dur) ease,
+              transform var(--dur) ease, box-shadow var(--dur) ease;
+}
+.tool-card:hover {
+  background: var(--glass-bg-hover);
+  border-color: var(--accent);
+  box-shadow: var(--glass-shadow-hover);
+}
+.tool-card:active { transform: scale(.985); }
+.tool-icon {
+  width: 26px; height: 26px;
+  flex: none;
+  color: var(--accent);
+}
+.tool-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tool-name { font-size: var(--fs-15); font-weight: 600; }
+.tool-desc {
+  font-size: var(--fs-12);
+  color: var(--text-dim);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
 .setting-row {
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--sp-3);
@@ -817,10 +881,86 @@ html[data-theme="light"] body::before { opacity: .5; }
 }
 .note-title-input { font-size: var(--fs-20); font-weight: 600; }
 .note-tags-input { flex: 1; min-width: 200px; }
+/* ---- 编辑状态条：字数 + 保存状态 ---- */
+.editor-status {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-3);
+  margin: var(--sp-2) 0 var(--sp-3);
+  font-size: var(--fs-12);
+  color: var(--text-dim);
+  flex-wrap: wrap;
+}
+.editor-meta { display: inline-flex; align-items: center; gap: var(--sp-2); }
+/* 保存状态用颜色 + 文字双重表达，不只靠颜色（色盲用户也看得懂） */
+.editor-saved[data-state="saved"] { color: var(--ok); }
+.editor-saved[data-state="dirty"] { color: var(--warn); }
+.editor-saved[data-state="saving"] { color: var(--text-dim); }
+.editor-saved[data-state="error"] { color: var(--err); }
+
+/* ---- Markdown 快捷工具栏 ---- */
+.md-toolbar {
+  display: flex; flex-wrap: wrap; gap: 2px;
+  padding: var(--sp-1);
+  background: var(--card);
+  border: var(--line);
+  border-bottom: none;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+}
+.md-btn {
+  min-width: 36px; min-height: 36px;
+  padding: 0 var(--sp-2);
+  border: none; border-radius: var(--r-tag);
+  background: transparent;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+.md-btn:hover { background: var(--bg); color: var(--text); }
+.md-btn:active { background: var(--accent-soft); color: var(--accent); }
+
+/* ---- 编辑区：两个带标题栏的面板 ---- */
 .note-editor {
   display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3);
   margin: var(--sp-3) 0;
+  min-width: 0;
 }
+.note-pane {
+  display: flex; flex-direction: column;
+  min-width: 0;
+  background: var(--card);
+  border: var(--line);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+/* 标题栏：让「哪边是编辑、哪边是预览」不用靠内容猜 */
+.note-pane-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: var(--line);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--text-faint);
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+}
+.note-pane .note-body {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  min-height: 320px;
+}
+.note-pane .note-preview {
+  border: none;
+  border-radius: 0;
+  max-height: none;
+  min-height: 320px;
+}
+.note-editor.is-preview-hidden .note-pane:last-child { display: none; }
+.note-editor.is-preview-hidden { grid-template-columns: 1fr; }
+
 .note-body {
   font-family: var(--font-mono); font-size: var(--fs-13);
   line-height: 1.7; resize: vertical; min-height: 320px;
@@ -1077,22 +1217,50 @@ html[data-theme="light"] body::before { opacity: .5; }
     box-shadow: 0 -2px 12px rgba(0, 0, 0, .20);
     z-index: 25;
   }
-  /* 6 个 tab 在小屏上很挤：字号降到 11px、去掉左右内边距，
-     保证每个都能完整显示（「打卡」两个字不能折行） */
+  /* 5 个 tab，每项竖排「图标 + 文字」。
+     竖排比纯文字更好扫：眼睛先看到图标形状，不用逐字读就能定位。
+     触控高度 56px（tabbar 高度），比原来的 44 更宽松。 */
   .tab {
     flex: 1;
-    display: flex; align-items: center; justify-content: center;
-    min-height: 44px;
-    padding: 0 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: var(--tabbar-h);
+    padding: 4px 2px;
     color: var(--text-dim);
     text-decoration: none;
     font-size: var(--fs-11);
+    line-height: 1.15;
     white-space: nowrap;
+    position: relative;
+    transition: color var(--dur) ease;
+  }
+  .tab-icon {
+    width: 22px; height: 22px;
+    display: block;
+    transition: transform var(--dur) ease;
   }
   .tab.is-active {
     color: var(--accent);
-    box-shadow: inset 0 2px 0 var(--accent);
+    font-weight: 600;
   }
+  /* 选中项：图标上方一条短横 + 图标轻微上浮。
+     不用整块背景 —— 在深色玻璃底上加底色会让边界发糊。 */
+  .tab.is-active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 24px;
+    height: 3px;
+    margin-left: -12px;
+    border-radius: 0 0 3px 3px;
+    background: var(--accent);
+  }
+  .tab.is-active .tab-icon { transform: translateY(-1px); }
+  .tab:active .tab-icon { transform: scale(.9); }
 
   .statusbar { display: none; }
 
@@ -1536,4 +1704,107 @@ html[data-theme="light"] {
   .stat-label { white-space: normal; }
   .act-title { font-size: var(--fs-13); }
   .act-total { margin-left: 0; }
+}
+
+/* ==========================================================================
+   可访问性与移动端收尾
+   ========================================================================== */
+
+/* ---- 减弱动效 ----
+   规范做法：不是「关掉动画」，而是换成更温和的方案（skill 的 motion 规则）。
+   这里保留 1ms 的过渡（否则 :active 的按压反馈会完全消失），
+   但去掉位移/缩放这类会引起前庭不适的效果。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* 脉冲点是装饰，直接停掉 */
+  .pulse { animation: none !important; box-shadow: none; }
+  /* 按压缩放改成换色，避免缩放引起的不适 */
+  .btn:active, .chip:active { transform: none !important; }
+}
+
+/* ---- 触屏设备：hover 态不该粘住 ----
+   触屏上 :hover 会「粘」在最后一个点过的元素上，看起来像选中态。
+   只在真的支持 hover 的设备上应用 hover 样式。 */
+@media (hover: none) {
+  .btn:hover, .chip:hover, .icon-btn:hover, .tab:hover,
+  .tree-lesson:hover, .tree-summary:hover, .subject-card:hover,
+  .year-tab:hover, .codeblock-copy:hover, .seg-item:hover {
+    background: inherit;
+    color: inherit;
+  }
+  .heat-grid .heat-cell:hover { transform: none; outline: none; }
+}
+
+/* ---- 手机上整体放大 ----
+   rem 基准不变（那是用户设置），这里只把「读起来费劲」的几处再抬一档。
+   用 --fs-* 覆盖而不是写死 px，才不会破坏字号设置。 */
+@media (max-width: 639px) {
+  :root {
+    --fs-11: 0.8125rem;   /* 13px */
+    --fs-12: 0.875rem;    /* 14px */
+    --fs-13: 0.9375rem;   /* 15px */
+    --fs-14: 1rem;        /* 16px —— 正文，手机上看 15px 偏小 */
+    --fs-15: 1.0625rem;   /* 17px */
+    --fs-16: 1.125rem;    /* 18px */
+    --fs-20: 1.375rem;    /* 22px */
+    --fs-code: 1rem;
+  }
+
+  /* 触控目标在手机上再放大：44 → 48（Android 推荐 48dp） */
+  .btn { min-height: 48px; padding: var(--sp-2) var(--sp-4); }
+  .icon-btn { width: 48px; height: 48px; }
+  .input { min-height: 48px; }
+
+  /* 正文行高放宽：手机上字号大、行距也要跟着松 */
+  .prose, .act-content, .lesson-body, .bank-explain { line-height: 1.75; }
+
+  /* 手机上没有键盘，快捷键提示没意义；同时省一行高度 */
+  .editor-hint { display: none; }
+
+  /* Markdown 工具栏：8 个按钮在 390px 上会换行，最后一行只剩一个孤零零的按钮。
+     两个办法：① 缩小间距挤进一行；② 允许横向滚动。
+     选①——横向滚动要用户去「找」剩下的按钮，换行虽然多占 40px 但全可见。
+     缩小 padding 和字号让它一行放下。 */
+  .md-toolbar { gap: 0; padding: 2px; flex-wrap: nowrap; overflow-x: auto; }
+  .md-btn {
+    min-width: 34px; min-height: 40px;
+    padding: 0 6px;
+    font-size: var(--fs-12);
+    white-space: nowrap;
+    flex: none;
+  }
+
+  /* 未选中 Tab 提亮一点：原来 --text-dim 在深色底上偏暗 */
+  .tab { color: var(--text-dim); }
+  .tab:not(.is-active) { color: color-mix(in srgb, var(--text-dim) 70%, var(--text) 30%); }
+}
+
+/* ---- 大屏：内容区最大宽度 ----
+   超宽屏上正文拉满会到 1500px+，行长过宽（规范 65-75ch），阅读疲劳。
+   给 .content 加个上限，多出来的空间交给左右留白。 */
+@media (min-width: 1600px) {
+  .content { max-width: 1120px; margin-inline: auto; }
+}
+
+/* ---- 离屏文件输入框 ----
+   为什么不用 display:none：Android WebView 里 display:none 的
+   <input type="file"> 在 onReceiveValue() 回传 Uri 后**不触发 change 事件**。
+   原生层日志完全正常（onReceiveValue 已调用），但 JS 收不到 ——
+   表现就是「文件选完了，页面毫无反应」。
+   用 off-screen + 1×1 + opacity:0：视觉不可见，WebView 认为可见。
+*/
+.file-input-offscreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
 }

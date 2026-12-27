@@ -1,6 +1,6 @@
 [project]
 name = "pylearn"
-version = "0.1.5"
+version = "0.1.6"
 description = "交互式 Python 自学系统（Android APK 版）"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -23,7 +23,7 @@ filterwarnings = ["ignore::DeprecationWarning"]
 [tool.briefcase]
 project_name = "PyLearn"
 bundle = "com.pylearn"
-version = "0.1.5"
+version = "0.1.6"
 license = "MIT"
 license_files = ["LICENSE"]
 authors = [{ name = "armyseven", email = "army.seven@outlook.com" }]
@@ -73,6 +73,27 @@ base_theme = "Theme.Material3.Dark"
 build_gradle_dependencies = [
     "com.google.android.material:material:1.13.0",
 ]
+# Chaquopy 的 staticProxy 注册：把 Python 类编译进 APK 的 Java 层。
+#
+# 为什么需要：`android.webkit.WebChromeClient` 和 `DownloadListener` 都是
+# **抽象类**，Chaquopy 的 `dynamic_proxy` 只能子类化接口（会报
+# "is not a Java interface"）。要在 Python 里继承抽象类，必须在构建期用
+# staticProxy 让 Chaquopy 生成 Java 壳。
+#
+# 这条不写，运行时会静默退回「没有 WebChromeClient」——
+# 表现就是手机上「插入图片/文件」点了没反应、导出没反应（0.1.6 要修的正是这个）。
+#
+# 三个类：
+#   1. WebChromeClient      —— 文件选择（onShowFileChooser）
+#   2. DownloadListener     —— 导出下载（onDownloadStart）
+#   3. ValueCallback        —— 文件选择结果的回传（接口，dynamic_proxy 也够用，
+#                              但静态注册更快且能避免泛型擦除的坑）
+build_gradle_extra_content = """
+android.defaultConfig.python {
+    staticProxy "pylearn.android_bridge.chrome"
+    staticProxy "pylearn.android_bridge.download"
+}
+"""
 primary_color = { day = "#6C8CFF", night = "#6C8CFF" }
 primary_color_dark = "#0F1115"
 accent_color = "#6C8CFF"

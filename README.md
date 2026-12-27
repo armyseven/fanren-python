@@ -276,13 +276,54 @@ sha512 哈希，跨进程跨版本稳定（不像 `hash()` 每次进程都不同
 - `base_theme` 必须是 Material3 系列，AppCompat 会报 `attr/colorOnPrimary not found`
 - 构建前确认 JDK 17。版本不对会在 gradle 深处报一个看起来毫不相关的错误
 
+### WebView 的原生能力
+
+Toga 的 Android WebView **只设了 `WebViewClient`**，缺三样东西，表现是三个
+「点了没反应」的功能。都在 `pylearn/android_bridge/` 里补齐：
+
+| 缺什么 | 症状 | 补法 |
+|---|---|---|
+| `WebChromeClient` | `<input type="file">` 点了不弹选择器 | `chrome.py` 的 `FileChooserClient` |
+| `DownloadListener` | 导出 PDF 点了毫无反应 | `download.py` 的 `SavingDownloadListener` |
+| `OnBackPressedCallback`（enabled） | 返回键直接退出 App | `native.py` 的 `_install_back` |
+
+两条硬约束：
+
+1. **`WebChromeClient` 是抽象类，`dynamic_proxy` 继承不了**
+   （报 `is not a Java interface`）。必须用 `static_proxy`，且要在
+   `pyproject.toml` 的 `build_gradle_extra_content` 里声明：
+
+   ```toml
+   build_gradle_extra_content = """
+   android.defaultConfig.python {
+       staticProxy "pylearn.android_bridge.chrome"
+       staticProxy "pylearn.android_bridge.download"
+   }
+   """
+   ```
+
+   漏了这一条，运行时不会崩，而是静默退回「没有 WebChromeClient」——
+   又变成点了没反应，极难排查。
+
+2. **不要改 `MainActivity.java`**。Briefcase 的 `create` 阶段会整份覆盖
+   `src/main/java/org/beeware/android/`，手改的代码活不过下一次构建
+   （图标注入也是同一个道理）。所有原生能力都用 `dynamic_proxy` /
+   `static_proxy` 在 Python 侧挂。
+
+### 字号系统
+
+字号一律用 `rem`，基准是 `html { font-size: 16px }`，由「我的 → 设置 → 字号」
+改写。**不要写死 px** —— 那样设置按钮点了没有任何元素跟随（0.1.5 就是这个 bug）。
+
+`--fs-11` 到 `--fs-20` 是唯一的字号来源，手机端在 media query 里整体抬一档。
+
 ---
 
 ## 已知限制
 
-- **PDF 中文依赖系统字体**。Android 上优先 `DroidSansFallback.ttf`；如果设备
-  没有可用 TrueType 中文字体，会退回英文模式（中文变空白）。Markdown / HTML /
-  ZIP 导出不受影响
+- **PDF 中文字体**：App 自带一份 1.1MB 的中文子集字体（`pylearn/assets/cjk-subset.ttf`），
+  优先于系统字体。Android 14+ 的 `NotoSansCJK-Regular.ttc` 是 CFF2 轮廓，
+  `ttf_subset` 只处理 glyf，所以必须自带
 - **笔记附件单文件上限 8MB**
 - **代码执行是教学沙箱，不是安全沙箱**。手机上你的代码和 App 跑在同一个进程里，
   恶意代码理论上能读 App 的私有数据——不要运行来历不明的代码

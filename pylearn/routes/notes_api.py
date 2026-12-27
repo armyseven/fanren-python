@@ -108,6 +108,75 @@ def upload_attachment(handler) -> None:
                        "attachments": notes.list_attachments(nid)})
 
 
+def save_export(handler) -> None:
+    """把导出的文件直接写进设备存储（body: {filename, data_base64}）。
+
+    为什么需要这个接口，而不是让 WebView 走下载流程：
+
+    Android WebView 收到 `Content-Disposition: attachment` 或 `data:` URL 时，
+    都会**先把内容读进渲染进程内存，再给原生层一个 `blob:` URL**。
+    那个 blob URL 只是内存句柄，原生层用 urllib 抓不到 ——
+    实测日志：`下载 blob:http://127.0.0.1:8770/<uuid> → <uuid>.pdf`，
+    文件是 0 字节。用户看到的就是「下载了但打不开」或者「点了没反应」。
+
+    绕开的办法：前端 `fetch` 拿到内容 → base64 → POST 到这个接口，
+    由 Python 直接写文件。完全不经 WebView 的下载管线。
+    """
+    body = handler.read_json()
+    name = str(body.get("filename", "")).strip()
+    b64 = str(body.get("data_base64", ""))
+    if not name or not b64:
+        handler.send_json({"ok": False, "error": "缺少 filename 或 data_base64"}, 400)
+        return
+
+    # 去掉可能的 data:...;base64, 前缀
+    if "," in b64 and b64.lstrip().startswith("data:"):
+        b64 = b64.split(",", 1)[1]
+
+    # 文件名只保留基名，去掉路径分隔符（防目录穿越）
+    import os
+
+    safe = os.path.basename(name).replace("\\", "_").replace("/", "_")
+    if not safe or safe in (".", ".."):
+        handler.send_json({"ok": False, "error": "文件名无效"}, 400)
+        return
+
+    try:
+        raw = base64.b64decode(b64, validate=False)
+    except (binascii.Error, ValueError) as exc:
+        handler.send_json({"ok": False, "error": f"base64 解析失败：{exc}"}, 400)
+        return
+
+    # 落盘位置由平台决定：Android 上是 App 私有外部目录（不需要权限），
+    # 桌面端是系统下载目录。统一走 android_bridge.downloads_dir()。
+    try:
+        from pylearn.android_bridge import downloads_dir
+
+        target_dir = downloads_dir()
+        target_dir.mkdir(parents=True, exist_ok=True)
+
+        # 同名加序号，不覆盖用户已导出的文件
+        target = target_dir / safe
+        stem, suffix = target.stem, target.suffix
+        n = 1
+        while target.exists():
+            target = target_dir / f"{stem}-{n}{suffix}"
+            n += 1
+
+        target.write_bytes(raw)
+    except Exception as exc:  # noqa: BLE001
+        handler.send_json({"ok": False, "error": f"写入失败：{exc}"}, 500)
+        return
+
+    handler.send_json({
+        "ok": True,
+        "path": str(target),
+        "name": target.name,
+        "size": len(raw),
+        "dir": str(target.parent),
+    })
+
+
 def export_note(handler) -> None:
     """导出。GET /api/notes/export?id=x&format=md|html|pdf|zip"""
     nid = (handler.query.get("id") or [""])[0]

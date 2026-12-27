@@ -227,9 +227,16 @@ def note_detail(handler, note_id: str) -> None:
         handler.send_json({"ok": False, "error": "笔记不存在"}, 404)
         return
     note["attachments"] = notes_mod.list_attachments(note_id)
+
+    # preview 必须是 Markup —— md_to_html 返回的是**已经转义好的 HTML**，
+    # 但 Jinja 的 autoescape 不知道这一点，会再转义一次，
+    # 结果预览区显示的是 `<h1>标题</h1>` 源码而不是渲染后的标题。
+    # 这个 bug 从 0.1.3 就有（0.1.6 加双栏标题栏时才被发现）。
+    from markupsafe import Markup
+
     handler.send_html(render("note_edit.html", **_base(
         active="notes", note=note, tags=notes_mod.all_tags(),
-        preview=notes_mod.md_to_html(note["body"]))))
+        preview=Markup(notes_mod.md_to_html(note["body"])))))
 
 
 

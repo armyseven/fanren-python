@@ -296,8 +296,14 @@ def test_page_renders(client):
 
 
 def test_page_has_tab(client):
+    """底部导航里有打卡入口。
+
+    0.1.6 把 tab 改成了「图标 + 文字」的竖排结构，断言不能再匹配
+    `href="...">文字</a>` 这种连写形式，改成分别检查 href 和 aria-label。
+    """
     _, body = _get(client, "/checkin")
-    assert 'href="/checkin">打卡</a>' in body
+    assert 'href="/checkin"' in body
+    assert 'aria-label="打卡"' in body
 
 
 def test_api_start_end_roundtrip(client):

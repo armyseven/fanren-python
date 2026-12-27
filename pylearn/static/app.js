@@ -295,18 +295,42 @@ function initClearConsole() {
   });
 }
 
+/* 字号设置：改 html 的 font-size，全站 rem 跟着缩放。
+
+   两个存储位置都要写：
+   - localStorage —— 页面渲染后立刻生效，不闪一下
+   - 服务端 settings —— 换设备/清缓存后还在，且服务端渲染时能直接给出正确基准
+
+   为什么不只靠服务端：SSR 出来的 HTML 里没有这个内联样式，等 CSS 生效时
+   会先用 16px 渲染一遍再跳变大 —— 手机上这个跳变很明显。
+   所以在 <head> 里由 base.html 内联写入一次（见 applyStoredFontSize）。
+*/
+function applyFontSize(px) {
+  const size = Math.min(24, Math.max(13, Number(px) || 16));
+  document.documentElement.style.fontSize = `${size}px`;
+  return size;
+}
+
 function initFontSize() {
-  $$('[data-font-size]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.documentElement.style.fontSize = `${btn.dataset.fontSize}px`;
-      try { localStorage.setItem('pylearn.fontSize', btn.dataset.fontSize); } catch (_) {}
-      $$('[data-font-size]').forEach(b => b.classList.toggle('is-active', b === btn));
-    });
-  });
+  // 先应用本地保存的（无论页面上有没有字号按钮 —— 每页都要生效）
   try {
     const saved = localStorage.getItem('pylearn.fontSize');
-    if (saved) document.documentElement.style.fontSize = `${saved}px`;
+    if (saved) applyFontSize(saved);
   } catch (_) {}
+
+  $$('[data-font-size]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const size = applyFontSize(btn.dataset.fontSize);
+      try { localStorage.setItem('pylearn.fontSize', String(size)); } catch (_) {}
+      $$('[data-font-size]').forEach(b => b.classList.toggle('is-active', b === btn));
+      // 同步到服务端，换设备也认
+      fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ font_size: size }),
+      }).catch(() => {});
+    });
+  });
 }
 
 /* ---------- 题库刷题 ---------- */
@@ -474,25 +498,116 @@ function initNotes() {
   if (bodyEl) {
     const preview = $('#note-preview');
     const nid = $('[data-action="note-save"]')?.dataset.id;
+    const wordsEl = $('#note-words');
+    const savedEl = $('#note-saved');
+    const editorEl = $('.note-editor');
     let timer = null;
-    bodyEl.addEventListener('input', () => {
+    let dirty = false;
+
+    /* 保存状态：saved（绿）/ dirty（黄）/ saving（灰）/ error（红）。
+       四态都要有文字，不能只靠颜色 —— 色盲用户分不出绿黄。 */
+    const setSaved = (state, text) => {
+      if (!savedEl) return;
+      savedEl.dataset.state = state;
+      savedEl.textContent = text;
+    };
+    const countWords = () => {
+      if (!wordsEl) return;
+      // 中文按字算、英文按词算，混合文本这样最接近直觉
+      const t = bodyEl.value;
+      const cjk = (t.match(/[\u4e00-\u9fff]/g) || []).length;
+      const words = (t.replace(/[\u4e00-\u9fff]/g, ' ').match(/\S+/g) || []).length;
+      wordsEl.textContent = `${cjk + words} 字`;
+    };
+
+    const onEdit = () => {
+      dirty = true;
+      setSaved('dirty', '有未保存的修改');
+      countWords();
       clearTimeout(timer);
       timer = setTimeout(() => { if (preview) preview.innerHTML = renderMd(bodyEl.value); }, 120);
+    };
+    bodyEl.addEventListener('input', onEdit);
+    countWords();
+
+    /* Markdown 工具栏：在光标处插入/包裹语法。
+       有选中文本就包住，没有就插占位符并把光标放进去。 */
+    const MD_ACTIONS = [
+      { wrap: ['# ', ''],        block: true },             // H1
+      { wrap: ['## ', ''],       block: true },             // H2
+      { wrap: ['**', '**'],      placeholder: '粗体' },
+      { wrap: ['*', '*'],        placeholder: '斜体' },
+      { wrap: ['`', '`'],        placeholder: '代码' },
+      { wrap: ['- ', ''],        block: true },             // 列表
+      { wrap: ['> ', ''],        block: true },             // 引用
+      { wrap: ['[', '](https://)'], placeholder: '链接文字' },
+    ];
+
+    const insertMd = (idx) => {
+      const action = MD_ACTIONS[idx];
+      if (!action) return;
+      const start = bodyEl.selectionStart;
+      const end = bodyEl.selectionEnd;
+      const selected = bodyEl.value.slice(start, end);
+      const text = selected || action.placeholder || '';
+
+      let before = action.wrap[0];
+      // 块级语法（标题/列表/引用）要插在行首，不是在光标处
+      if (action.block) {
+        const lineStart = bodyEl.value.lastIndexOf('\n', start - 1) + 1;
+        before = bodyEl.value.slice(lineStart, start).trim()
+          ? '\n' + action.wrap[0] : action.wrap[0];
+      }
+
+      bodyEl.value = bodyEl.value.slice(0, start) + before + text + action.wrap[1]
+                   + bodyEl.value.slice(end);
+      // 选中文字被包裹后，把光标放到包裹内容的末尾
+      const caret = start + before.length + text.length + action.wrap[1].length;
+      bodyEl.focus();
+      bodyEl.setSelectionRange(caret, caret);
+      onEdit();
+    };
+
+    $$('.md-btn[data-md]').forEach(btn => {
+      btn.addEventListener('click', () => insertMd(Number(btn.dataset.md)));
     });
 
-    $('[data-action="note-save"]').addEventListener('click', async () => {
-      const data = await fetch('/api/notes', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: nid,
-          title: $('#note-title').value,
-          body: bodyEl.value,
-          tags: $('#note-tags').value,
-        }),
-      }).then(r => r.json());
-      showToast(data.ok ? '已保存' : (data.error || '保存失败'));
+    /* Ctrl/⌘ + S 保存 */
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        doSave();
+      }
     });
+
+    const doSave = async () => {
+      setSaved('saving', '保存中…');
+      try {
+        const data = await fetch('/api/notes', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: nid,
+            title: $('#note-title').value,
+            body: bodyEl.value,
+            tags: $('#note-tags').value,
+          }),
+        }).then(r => r.json());
+        if (data.ok) {
+          dirty = false;
+          setSaved('saved', '已保存');
+          showToast('已保存');
+        } else {
+          setSaved('error', data.error || '保存失败');
+          showToast(data.error || '保存失败');
+        }
+      } catch (err) {
+        setSaved('error', '保存失败');
+        showToast(`保存失败：${err.message}`);
+      }
+    };
+
+    $('[data-action="note-save"]').addEventListener('click', doSave);
 
     $('[data-action="note-delete"]').addEventListener('click', async () => {
       if (!confirm('删除这条笔记？附件会一起删掉，不可恢复。')) return;
@@ -505,18 +620,102 @@ function initNotes() {
       else alert(data.error || '删除失败');
     });
 
-    $('[data-action="note-preview-toggle"]').addEventListener('click', () => {
-      if (preview) preview.classList.toggle('is-shown');
+    /* 预览开关：切整个右面板（不是给 preview 加 class），
+       收起时编辑器占满宽度 —— 手机上单栏时这个尤其有用。 */
+    const previewToggle = $('[data-action="note-preview-toggle"]');
+    if (previewToggle && editorEl) {
+      previewToggle.addEventListener('click', () => {
+        const hidden = editorEl.classList.toggle('is-preview-hidden');
+        previewToggle.textContent = hidden ? '展开预览' : '收起';
+      });
+    }
+
+    /* ---- 导出 ----
+       ⚠️ Android WebView 的下载管线**完全走不通**，三条路都试过（0.1.6 真机）：
+
+       ❌ 直接导航到导出 URL
+          → WebView 把响应读进内存，给原生层一个 `blob:` URL。
+            原生层抓不到渲染进程的内存，urllib 只得到 0 字节文件。
+            日志：`下载 blob:http://127.0.0.1:8770/<uuid> → <uuid>.pdf`
+
+       ❌ fetch + URL.createObjectURL + <a download>
+          → blob URL 走 WebView 内部数据通道，根本不触发 DownloadListener。
+
+       ❌ fetch + FileReader 转 data URL + <a download>
+          → WebView 又把 data URL 转成 blob URL，回到第一种情况。
+
+       ✅ **fetch + base64 + POST /api/notes/save**：让 Python 直接写文件。
+          完全绕开 WebView 的下载管线 —— 这条路是唯一通的。
+       */
+    $$('a[href*="notes/export"]').forEach(link => {
+      link.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const url = link.getAttribute('href');
+        const label = link.textContent.trim();
+        showToast(`正在生成 ${label}…`);
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const blob = await resp.blob();
+          const disp = resp.headers.get('Content-Disposition') || '';
+          const name = exportFilename(disp, label);
+
+          // Blob → base64（用 FileReader 转 data URL 再切掉前缀，最省事）
+          const b64 = await new Promise((resolve, reject) => {
+            const fr = new FileReader();
+            fr.onload = () => {
+              const s = String(fr.result || '');
+              resolve(s.includes(',') ? s.slice(s.indexOf(',') + 1) : s);
+            };
+            fr.onerror = () => reject(fr.error || new Error('读取失败'));
+            fr.readAsDataURL(blob);
+          });
+
+          const saved = await postJSON('/api/notes/save',
+            { filename: name, data_base64: b64 });
+          if (!saved.ok) throw new Error(saved.error || '写入失败');
+          showToast(`${label} 已保存：${saved.name}`);
+        } catch (err) {
+          showToast(`${label} 导出失败：${err.message}`);
+        }
+      });
     });
 
     /* 上传附件 */
     const fileInput = $('#attach-file');
-    $('[data-action="note-attach"]').addEventListener('click', () => fileInput.click());
+    const attachBtn = $('[data-action="note-attach"]');
+    if (attachBtn) {
+      attachBtn.addEventListener('click', () => {
+        // 移动端 WebView 里 .click() 有时不弹选择器：先确保 input 在 DOM 里且可见，
+        // 再点。直接点击隐藏的 input 在部分 Android 版本上会被吞掉。
+        if (!fileInput) { showToast('当前环境不支持选择文件'); return; }
+        fileInput.value = '';        // 清掉上次的值，否则选同一个文件不触发 change
+        fileInput.click();
+      });
+    }
+    // 兜底：input 本身就可见可点（若按钮被遮挡，用户还能直接点它）
+    if (fileInput) {
+      fileInput.addEventListener('cancel', () => showToast('已取消选择'));
+    }
     fileInput.addEventListener('change', async () => {
       const file = fileInput.files[0];
       if (!file) return;
-      const buf = await file.arrayBuffer();
-      const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+      showToast(`正在上传 ${file.name}…`);
+      // ⚠️ **不能**用 `btoa(String.fromCharCode(...new Uint8Array(buf)))`。
+      //    展开运算符把整个数组当参数传，1MB 图片 = 100 万个参数，
+      //    直接抛 `RangeError: Maximum call stack size exceeded`。
+      //    表现极具迷惑性：原生层日志一切正常（onReceiveValue 已调用），
+      //    页面毫无反应，控制台只有一条不相关的报错。
+      //    正确做法：用 FileReader 转 data URL，再切掉前缀。
+      const b64 = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => {
+          const s = String(fr.result || '');
+          resolve(s.includes(',') ? s.slice(s.indexOf(',') + 1) : s);
+        };
+        fr.onerror = () => reject(fr.error || new Error('读取文件失败'));
+        fr.readAsDataURL(file);
+      });
       const data = await postJSON('/api/notes/attachment',
         { id: nid, name: file.name, data_base64: b64 });
       if (!data.ok) { alert(data.error || '上传失败'); return; }
@@ -527,7 +726,11 @@ function initNotes() {
       bodyEl.value = bodyEl.value.slice(0, start) + snippet + bodyEl.value.slice(bodyEl.selectionEnd);
       bodyEl.dispatchEvent(new Event('input'));
       showToast('已插入');
-      location.reload();
+
+      // 原来这里 location.reload() —— 会把刚插进 textarea 的内容冲掉，用户
+      // 看到的是「插入了又没了」。改成只重渲染附件列表，正文保持不动。
+      renderAttachmentList(data.attachments || []);
+      fileInput.value = '';
     });
 
     /* 已上传附件：点击插入到光标处 */
@@ -729,6 +932,81 @@ function initCheckin() {
         : `${Number(m)} 月 ${Number(d)} 日 周${weekday} · 无记录`;
     });
   }
+}
+
+/* 重渲染附件列表（上传后调用，避免整页刷新丢掉正文） */
+function renderAttachmentList(items) {
+  const list = $('.attach-list') || $('.attach-empty');
+  const box = list ? list.parentElement : null;
+  if (!box) return;
+
+  box.querySelectorAll('.attach-list, .attach-empty').forEach(n => n.remove());
+  if (!items.length) {
+    const p = document.createElement('p');
+    p.className = 'prose dim attach-empty';
+    p.textContent = '还没有附件。点上面「插入图片/文件」上传。';
+    box.appendChild(p);
+    return;
+  }
+
+  const ul = document.createElement('ul');
+  ul.className = 'attach-list';
+  const IMG = /\.(png|jpe?g|gif|webp|svg)$/i;
+  items.forEach(a => {
+    const li = document.createElement('li');
+    li.className = 'attach-item';
+
+    const name = document.createElement('span');
+    name.className = 'attach-name';
+    name.textContent = a.name;
+
+    const size = document.createElement('span');
+    size.className = 'muted attach-size';
+    size.textContent = `${(a.size / 1024).toFixed(1)} KB`;
+
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-ghost';
+    btn.textContent = IMG.test(a.name) ? '插入图片' : '插入链接';
+    btn.addEventListener('click', () => {
+      const bodyEl = $('#note-body');
+      if (!bodyEl) return;
+      const snippet = IMG.test(a.path) ? `![${a.name}](/${a.path})` : `[${a.name}](/${a.path})`;
+      const start = bodyEl.selectionStart;
+      bodyEl.value = bodyEl.value.slice(0, start) + snippet + bodyEl.value.slice(bodyEl.selectionEnd);
+      bodyEl.dispatchEvent(new Event('input'));
+    });
+
+    li.append(name, size, btn);
+    ul.appendChild(li);
+  });
+  box.appendChild(ul);
+}
+
+/* 从 Content-Disposition 里取文件名（优先 RFC 5987 的 filename*=UTF-8''） */
+function exportFilename(disposition, fallbackLabel) {
+  const m = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition);
+  if (m) { try { return decodeURIComponent(m[1].replace(/"/g, '')); } catch (_) {} }
+  const m2 = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition);
+  if (m2) return m2[1].trim();
+  const ext = { Markdown: 'md', HTML: 'html', PDF: 'pdf', ZIP: 'zip' };
+  const key = Object.keys(ext).find(k => fallbackLabel.includes(k));
+  return `笔记.${key ? ext[key] : 'txt'}`;
+}
+
+/* 触发下载。`href` 是 **data URL**（不是 Blob URL）。
+
+   为什么不用 URL.createObjectURL：Android WebView 里 blob URL 走内部数据通道，
+   不经过下载管理器，DownloadListener 收不到回调 —— 表现就是「点了没反应」。
+   data URL 是纯字符串，WebView 会正常交给 DownloadListener，原生层再 base64 解码。
+*/
+function downloadBlob(href, filename) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = filename;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => a.remove(), 5000);
 }
 
 function showCheckinError(el, text) {

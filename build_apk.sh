@@ -66,6 +66,27 @@ echo "   create 完成"
 
 # ⚠️ build_id 已在闸门 4 写入 pylearn/build_info.py（必须在 create 之前）
 
+# ---- 同步 pylearn/ 到构建目录 ----
+# ⚠️ 这一步是**整个构建流程最容易骗人的地方**。
+#
+# `briefcase create` 会把 `sources`（pylearn/ 和 data/）整份拷到
+# `build/.../python/sources/debug/`。之后我们改源文件，`briefcase package`
+# **不会**重新拷贝 —— 它只打包磁盘上现有的那份。
+#
+# 表现极具迷惑性：
+#   - 构建成功（BUILD SUCCESSFUL）
+#   - 产物时间戳更新了
+#   - 但 APK 里跑的还是旧代码
+# 本项目的实际踩坑：改了 app.js 的导出逻辑、改了 native.py 的线程处理，
+# 连着三次构建"成功"但真机上行为完全没变。
+#
+# 所以这里强制同步整个 pylearn/，并清掉所有 .pyc（否则可能读到缓存字节码）。
+SYNC_DST="build/pylearn/android/gradle/app/build/python/sources/debug/pylearn"
+if [ -d "$SYNC_DST" ]; then
+  rsync -a --delete --exclude '__pycache__' --exclude '*.pyc' pylearn/ "$SYNC_DST/"
+  echo "   pylearn/ 已同步到构建目录（rsync）"
+fi
+
 # ---- 注入 App 图标 ----
 # Briefcase 的 create 会用自己的默认图标覆盖 res/mipmap-*，所以必须在 create
 # **之后**、package **之前**替换。顺序错了就会被冲掉（这正是"手改 android/ 无效"的原因）。

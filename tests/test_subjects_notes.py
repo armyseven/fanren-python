@@ -295,6 +295,26 @@ def test_note_pages_require_auth_none(srv):
     assert status == 404
 
 
+def test_note_detail_preview_is_rendered_not_escaped(srv):
+    """编辑页的预览必须是渲染后的 HTML，不是转义后的源码。
+
+    真实 bug：`md_to_html()` 返回的是已转义好的 HTML，但 Jinja 的 autoescape
+    不知道，又转义了一次 —— 预览区显示 `<h1>标题</h1>` 而不是渲染后的标题。
+    修法是在 pages.py 里用 Markup 包一层。
+    """
+    # 建一条笔记。_req 默认把响应解析成 dict，直接取 id
+    status, _, data = _req(srv, "POST", "/api/notes",
+                           payload={"title": "预览测试", "body": "# 一级标题\n\n正文"})
+    assert status == 200, data
+    nid = data["id"]
+
+    status, _, page = _req(srv, "GET", f"/notes/{nid}", raw=True)
+    assert status == 200
+    text = page.decode("utf-8")
+    assert "<h1>一级标题</h1>" in text, "预览区没有渲染 Markdown"
+    assert "&lt;h1&gt;" not in text, "预览被转义成了源码"
+
+
 # ---------------------------------------------------------------- UI
 def test_index_shows_all_subjects(srv):
     status, _, body = _req(srv, "GET", "/", raw=True)
