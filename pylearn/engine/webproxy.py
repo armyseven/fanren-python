@@ -55,6 +55,13 @@ ALLOWED_HOSTS: dict[str, dict] = {
         "charset": "utf-8",
         # 正文容器：优先 article-body，其次 #content
         "content_selectors": ["div.article-body", "div#content"],
+        # ⚠️ 左侧章节目录（`div#leftcolumn`）。这是**内容补全**的关键：
+        # 一个教程有 30-80 篇子页，正文页只显示当前这一篇。
+        # 不把目录抓下来，用户看完一篇就不知道还有哪些。
+        # runoob 的目录链接是相对路径（`python3-intro.html`），
+        # 必须用当前页所在目录做基准解析 —— 见 `extract_toc`。
+        "toc_selector": "div#leftcolumn",
+        "toc_title_selector": "div.left-column div.tab span",
         "drop_selectors": [
             "div.respond", "div#ad-336280", "div.responsive_ad1",
             "div.archive-list", "ins.adsbygoogle", "script",
@@ -94,6 +101,14 @@ ALLOWED_HOSTS: dict[str, dict] = {
         "section_selector": "div.col-lg-9",
         # vbird 的章节是 0230sshd.php、0210dns.php 这类，不是 -tutorial.html
         "path_pattern": r"[\w\-]+\.php$",
+        # ⚠️ vbird 的目录是**表格**，每行两列：
+        #   第一列 `<td>` —— 章节名（这才是要的）
+        #   第二列 `<td>` —— 章节描述，里面也有指向同一章的链接，
+        #                   但文字是 `.....` 这种占位符
+        # 不去重的话，目录里会出现「安裝CentOS 7.x」和「.....」两条
+        # 指向同一个地址的条目。
+        "toc_row_selector": "td:first-child",
+        "toc_label_min_len": 3,
     },
 }
 
@@ -339,6 +354,58 @@ def _slice_by_selector(html: str, selector: str) -> str:
     return ""
 
 
+def _all_by_selector(html: str, selector: str) -> list[str]:
+    """返回**所有**匹配容器的内部 HTML（不止第一个）。
+
+    `_slice_by_selector` 只取第一个匹配 —— 提取正文时是对的（页面只有一个
+    article-body）。但 vbird 的目录是表格，要取**所有** `td:first-child`。
+    """
+    m = re.match(r"^(\w+)(?:([#.])([\w\-]+))?(?::first-child)?$", selector)
+    if not m:
+        return []
+    tag, kind, name = m.group(1), m.group(2), m.group(3)
+    # ⚠️ `:first-child` 不是普通属性，不能当标签名处理。
+    # 忽略它的后果很严重：`td:first-child` 会匹配**所有** td，
+    # vbird 目录的第二列（描述，里面有文字为 `.....` 的链接）也会进来，
+    # 结果目录里出现重复条目。所以这里要真的按「每行第一个 td」取。
+    first_child = ":first-child" in selector
+
+    if kind == "#":
+        attr = rf'\s+id\s*=\s*["\']{re.escape(name)}["\']'
+    elif kind == ".":
+        attr = rf'\s+class\s*=\s*["\'][^"\']*\b{re.escape(name)}\b[^"\']*["\']'
+    else:
+        attr = ""
+
+    open_re = re.compile(rf"<{tag}\b[^>]*{attr}[^>]*>", re.I)
+    token_re = re.compile(rf"<(/?){tag}\b[^>]*?(/?)>", re.I)
+
+    out: list[str] = []
+    for start in open_re.finditer(html):
+        # 找这个标签所属的父行（`<tr>`），确保只取行内第一个 td
+        if first_child and tag == "td":
+            row_start = html.rfind("<tr", 0, start.start())
+            if row_start >= 0:
+                between = html[row_start:start.start()]
+                # 这一行里已经出现过 <td> 了 → 不是第一个
+                if re.search(r"<td\b", between, re.I):
+                    continue
+
+        depth = 0
+        for tok in token_re.finditer(html, start.start()):
+            closing, selfclose = tok.group(1), tok.group(2)
+            if selfclose:
+                continue
+            if closing:
+                depth -= 1
+                if depth == 0:
+                    out.append(html[start.end():tok.start()])
+                    break
+            else:
+                depth += 1
+    return out
+
+
 def _drop(html: str, selectors: list[str]) -> str:
     """删掉指定选择器的整段（含标签）。"""
     for sel in selectors:
@@ -375,6 +442,77 @@ def _drop(html: str, selectors: list[str]) -> str:
                 end = start.end()
             html = html[:start.start()] + html[end:]
     return html
+
+
+def extract_toc(raw: str, cfg: dict, page_path: str) -> tuple[str, list[dict]]:
+    """抓左侧章节目录。返回 (教程名, [{label, path, current}])。
+
+    这是「内容补全」的核心 —— 菜鸟一个教程有 30~80 篇子页，
+    正文页只渲染当前一篇。不把目录抓下来，用户看完一篇就断线了。
+
+    目录里的链接是**相对路径**（`python3-intro.html`），必须用当前页所在
+    目录做基准。当前页是 `/python3/python3-tutorial.html`，
+    基准目录就是 `/python3/`。
+    """
+    sel = cfg.get("toc_selector")
+    if not sel:
+        return "", []
+
+    toc_html = _slice_by_selector(raw, sel)
+    if not toc_html:
+        return "", []
+
+    # 教程名（「Python 3 教程」）
+    title = ""
+    tsel = cfg.get("toc_title_selector", "")
+    if tsel:
+        m = re.search(r"<span[^>]*>(.*?)</span>", _slice_by_selector(raw, tsel) or "", re.S)
+        if m:
+            title = re.sub(r"\s+", " ", unescape(_TAG_RE.sub("", m.group(1)))).strip()
+    if not title:
+        m = re.search(r'<div class="tab"[^>]*>.*?<span[^>]*>(.*?)</span>', raw, re.S)
+        if m:
+            title = re.sub(r"\s+", " ", unescape(_TAG_RE.sub("", m.group(1)))).strip()
+
+    # 基准目录
+    base_dir = page_path.rsplit("/", 1)[0] + "/" if "/" in page_path else "/"
+
+    items: list[dict] = []
+    seen: set[str] = set()
+    for m in re.finditer(
+            r'<a\b[^>]*href\s*=\s*["\']([^"\']+)["\'][^>]*>(.*?)</a>',
+            toc_html, re.S | re.I):
+        href, text = m.group(1), m.group(2)
+        href = unescape(href).strip()
+        if not href or href.startswith(("javascript:", "mailto:", "#")):
+            continue
+
+        # 绝对 URL 转成站内路径
+        if href.startswith("http"):
+            p = urllib.parse.urlparse(href)
+            if p.netloc != urllib.parse.urlparse(cfg["base"]).netloc:
+                continue
+            path = p.path or "/"
+        elif href.startswith("/"):
+            path = href
+        else:
+            path = urllib.parse.urljoin(base_dir, href)
+
+        path = path.split("#")[0]
+        if not path or path in seen:
+            continue
+        # 跳过非 html 页面
+        if re.search(r"\.(css|js|png|jpe?g|gif|svg|ico|zip|pdf)$", path, re.I):
+            continue
+
+        label = re.sub(r"\s+", " ", unescape(_TAG_RE.sub("", text))).strip()
+        if not label:
+            continue
+
+        seen.add(path)
+        items.append({"label": label, "path": path})
+
+    return title, items
 
 
 def _rewrite_urls(html: str, host: str, page_path: str = "") -> str:
@@ -482,7 +620,15 @@ def fetch_page(host_key: str, path: str) -> dict:
     inner = _rewrite_urls(inner, host, path)
 
     title = _title_of(raw) or cfg["name"]
-    page = _wrap(inner, title, cfg["name"], host, path)
+
+    # 左侧章节目录：这是「内容补全」的关键 —— 一个教程几十篇子页，
+    # 正文页只显示当前一篇。没有目录，用户看完一篇就不知道还能去哪。
+    toc_title, toc_items = extract_toc(raw, cfg, path)
+    if toc_title and not title:
+        title = toc_title
+
+    page = _wrap(inner, title, cfg["name"], host, path,
+                 toc_items=toc_items, toc_title=toc_title)
 
     _mem_put(key, page)
     _write_cache(host, path, page)
@@ -535,7 +681,8 @@ def _title_of_page(page: str) -> str:
     return unescape(_TAG_RE.sub("", m.group(1))).strip() if m else ""
 
 
-def _wrap(inner: str, title: str, site: str, host: str, path: str) -> str:
+def _wrap(inner: str, title: str, site: str, host: str, path: str,
+          toc_items: list[dict] | None = None, toc_title: str = "") -> str:
     """把正文包成完整页面。
 
     ⚠️ 这个页面是**嵌在 App 的 WebView 里的独立文档**，不继承 app.css。
@@ -558,6 +705,38 @@ def _wrap(inner: str, title: str, site: str, host: str, path: str) -> str:
         h1_text = re.sub(r"\s+", " ", unescape(_TAG_RE.sub("", first_h1.group(1)))).strip()
         if h1_text and _norm(h1_text) == _norm(title):
             inner = inner[:first_h1.start()] + inner[first_h1.end():]
+
+    # ── 章节目录 ──────────────────────────────────────────────
+    # 折叠式：默认收起（手机上正文优先），点一下展开。
+    # 当前页高亮，点其他项跳转。
+    toc_html = ""
+    if toc_items:
+        host_key = ALLOWED_HOSTS[host]["key"]
+        cur = path.split("?")[0]
+        rows = []
+        for it in toc_items:
+            is_cur = it["path"] == cur
+            cls = "toc-item is-current" if is_cur else "toc-item"
+            safe_label = it["label"].replace("&", "&amp;").replace("<", "&lt;")
+            rows.append(
+                f'<a class="{cls}" href="/web/{host_key}/{it["path"].lstrip("/")}">'
+                f'<span>{safe_label}</span></a>'
+            )
+        safe_toc_title = (toc_title or title).replace("&", "&amp;").replace("<", "&lt;")
+        toc_html = f"""
+<details class="toc" ontoggle="this.classList.toggle('open', this.open)">
+  <summary class="toc-head">
+    <span class="toc-title">📑 {safe_toc_title}</span>
+    <span class="toc-count">{len(toc_items)} 篇</span>
+    <svg class="toc-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 9l6 6 6-6"/>
+    </svg>
+  </summary>
+  <nav class="toc-list">
+    {"".join(rows)}
+  </nav>
+</details>"""
 
     safe_title = title.replace("&", "&amp;").replace("<", "&lt;")
     return f"""<!doctype html>
@@ -615,6 +794,46 @@ pre {{
   font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
   font-size: 14px; line-height: 1.6;
   -webkit-overflow-scrolling: touch;
+  /* ⚠️ 代码块用 `pre`（不折行）+ 横向滚动，不用 `pre-wrap`。
+     试过 `pre-wrap`：`System.out.println("Hello World")` 会在字符串
+     中间折成 `"Hello` / `World")`，读者会以为字符串里有换行。
+     横向滚动虽然要滑一下，但代码语义不被破坏 —— 这是代码块的
+     正确取舍（参考 GitHub / MDN 的移动端做法）。
+     `overflow-x: auto` 在上面已经设了。 */
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  tab-size: 4;
+}}
+/* example_code 是 div 不是 pre，同样要保留空白 */
+div.example_code {{
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  tab-size: 4;
+  /* 代码块右侧留白，横向滚动时最后几个字符不被贴边裁掉 */
+  padding-right: 14px;
+  /* ⚠️ 手机上横向滚动**几乎不可发现** —— 用户看到 `String[] a` 就以为
+     代码到这儿结束了。加一个右侧渐变遮罩 + 提示文字，明确「右边还有」。
+     遮罩用 pointer-events:none，不挡滚动。 */
+  background-image: linear-gradient(to right,
+    transparent calc(100% - 28px), rgba(18,21,28,.92));
+  background-attachment: local, local;
+  background-repeat: no-repeat;
+}}
+/* 首次进入时给个提示，滚过就消失（用 :not(:focus) 近似判断不了，
+   所以做成常驻的静态提示，成本最低） */
+div.example_code::after {{
+  content: "← 可左右滑动查看完整代码 →";
+  display: block;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #2A3040;
+  color: #5A6270;
+  font-size: 12px;
+  font-family: -apple-system, "PingFang SC", sans-serif;
+  text-align: center;
+  white-space: normal;
 }}
 pre code {{ background: none; padding: 0; font-size: inherit; }}
 code {{
@@ -665,7 +884,34 @@ div.example_code {{
   overflow-x: auto; font-family: "JetBrains Mono", Consolas, monospace;
   font-size: 14px; line-height: 1.65;
 }}
+/* ⚠️ 菜鸟的代码高亮类是给**浅色主题**设计的：
+     .hl-reserved 用 Green，.hl-comment 用 #a50
+   这些颜色在 #12151C 深色底上几乎不可读（#a50 和 gray 直接糊）。
+   必须整套覆盖成深色主题可读的配色。类名来自
+   `wp-content/themes/runoob/style.css` 的 .hl-* 定义。 */
+/* ⚠️ 选择器权重陷阱：`div.example_code span`（0,0,1,2 = 类1+标签2）
+   比 `.hl-reserved`（0,0,1,0 = 类1）**更具体**，会把所有高亮类统一刷成
+   #ABB2BF —— 表现是「代码有 span、类名也对，但颜色全是灰白，高亮完全失效」。
+   所以每条高亮规则都必须带上父容器 `div.example_code`，权重才压得住。
+   这也是为什么第一版高亮「看起来没生效」—— 不是颜色写错，是权重不够。 */
 div.example_code span {{ color: #ABB2BF; }}
+div.example_code .hl-default    {{ color: #ABB2BF; }}
+div.example_code .hl-code       {{ color: #ABB2BF; }}
+div.example_code .hl-brackets   {{ color: #56B6C2; }}
+div.example_code .hl-comment    {{ color: #7F848E; font-style: italic; }}
+div.example_code .hl-quotes     {{ color: #98C379; }}
+div.example_code .hl-string     {{ color: #98C379; }}
+div.example_code .hl-identifier {{ color: #61AFEF; }}
+div.example_code .hl-builtin    {{ color: #56B6C2; font-weight: 600; }}
+div.example_code .hl-reserved   {{ color: #C678DD; font-weight: 700; }}
+div.example_code .hl-types      {{ color: #E5C07B; font-weight: 600; }}
+div.example_code .hl-inlinedoc  {{ color: #61AFEF; }}
+div.example_code .hl-var        {{ color: #E06C75; }}
+div.example_code .hl-url        {{ color: #61AFEF; text-decoration: underline; }}
+div.example_code .hl-special    {{ color: #D19A66; }}
+div.example_code .hl-number     {{ color: #D19A66; font-weight: 600; }}
+div.example_code .hl-inlinetags {{ color: #61AFEF; }}
+div.example_code .hl-gutter     {{ background-color: transparent; color: #4B5263; }}
 .showbtn {{
   display: inline-block; margin-top: 10px; padding: 8px 14px;
   background: rgba(108,140,255,.14); border: 1px solid rgba(108,140,255,.3);
@@ -682,6 +928,53 @@ div.links {{ background: var(--card); border: 1px solid var(--border);
              border-radius: 8px; padding: 12px 14px; margin: 16px 0; }}
 div.links ul {{ margin: 0; padding-left: 20px; font-size: 15px; }}
 
+/* ── 章节目录（折叠） ─────────────────────────────────────
+   手机上正文优先，所以默认收起。展开后是一个可滚动的列表。
+   不用 JS —— <details>/<summary> 原生支持折叠，ontoggle 只用来
+   给容器加 class 以便旋转箭头。 */
+.toc {{
+  margin: 18px 0; background: var(--card);
+  border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+}}
+.toc-head {{
+  display: flex; align-items: center; gap: 8px;
+  padding: 14px 16px; cursor: pointer;
+  list-style: none; -webkit-tap-highlight-color: transparent;
+}}
+.toc-head::-webkit-details-marker {{ display: none; }}
+.toc-title {{
+  flex: 1; font-size: 16px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}}
+.toc-count {{
+  flex: none; font-size: 12px; color: var(--dim);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 10px; padding: 2px 8px;
+}}
+.toc-caret {{
+  flex: none; width: 18px; height: 18px; color: var(--dim);
+  transition: transform .2s ease;
+}}
+.toc.open .toc-caret {{ transform: rotate(180deg); }}
+.toc-list {{
+  max-height: 52vh; overflow-y: auto;
+  border-top: 1px solid var(--border);
+  padding: 6px 0; -webkit-overflow-scrolling: touch;
+}}
+.toc-item {{
+  display: block; padding: 11px 16px;
+  font-size: 15px; color: var(--text); text-decoration: none;
+  border-left: 3px solid transparent;
+  -webkit-tap-highlight-color: transparent;
+}}
+.toc-item:active {{ background: #22272F; }}
+/* 当前页：左侧蓝色条 + 高亮 */
+.toc-item.is-current {{
+  border-left-color: var(--accent);
+  background: rgba(108,140,255,.1);
+  color: var(--accent); font-weight: 600;
+}}
+
 /* 广告位：即使漏删了也压成 0 高度，不留白块 */
 ins.adsbygoogle, div[class*="ad-"], div[id^="ad-"],
 iframe[src*="ads"], .responsive_ad1 {{ display: none !important; }}
@@ -697,6 +990,7 @@ iframe[src*="ads"], .responsive_ad1 {{ display: none !important; }}
 <body>
 <div class="web-head">来自 <b>{site}</b> · 内容版权归原作者所有</div>
 <h1 class="web-title">{safe_title}</h1>
+{toc_html}
 {inner}
 <div class="web-foot">
   <p>教程内容来自 {site}，仅供学习参考</p>
@@ -826,6 +1120,14 @@ def _index_from_sections(host: str, cfg: dict, sections: list) -> list[dict]:
         pat = re.compile(cfg["path_pattern"], re.I) if cfg.get("path_pattern") else None
         # ⚠️ 必须传 base_path：分类页里的链接是相对路径（`0130designlinux.php`），
         # 不补前缀会 404。
+        #
+        # ⚠️ 有 toc_row_selector 的站点（vbird）目录是表格，只取第一列 ——
+        # 第二列的描述里也有链接，文字是 `.....`，会生成重复条目。
+        row_sel = cfg.get("toc_row_selector")
+        if row_sel:
+            cells = _all_by_selector(area, row_sel)
+            if cells:
+                area = "".join(cells)
         links = _extract_links(area, cfg["base"], pat, base_path=f"/{slug}")
         if links:
             groups.append({"name": name, "links": links})

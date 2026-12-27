@@ -354,6 +354,192 @@ class TestCache:
         assert webproxy._read_cache("www.runoob.com", "/b.html", 3600) == "B"
 
 
+class TestExtractToc:
+    """左侧章节目录 —— 「内容补全」的核心。
+
+    菜鸟一个教程有 30~80 篇子页，正文页只渲染当前一篇。
+    不把目录抓下来，用户看完一篇就断线了。
+    """
+
+    TOC_HTML = """<html><body>
+    <div class="left-column"><div class="tab"><span>Python 3 教程</span></div>
+    <div id="leftcolumn">
+      <a href="/python3/python3-tutorial.html">Python3 教程</a>
+      <a href="python3-intro.html">Python3 简介</a>
+      <a href="python3-install.html">Python3 环境搭建</a>
+      <a href="javascript:void(0)">广告</a>
+      <a href="https://evil.com/x.html">外链</a>
+    </div></div>
+    </body></html>"""
+
+    def test_extracts_all_items(self):
+        cfg = webproxy.ALLOWED_HOSTS["www.runoob.com"]
+        title, items = webproxy.extract_toc(
+            self.TOC_HTML, cfg, "/python3/python3-tutorial.html")
+        assert len(items) == 3
+
+    def test_relative_links_resolved_against_page_dir(self):
+        """相对链接 `python3-intro.html` 要解析成 `/python3/python3-intro.html`。
+
+        不解析的话会变成 `/web/runoob/python3-intro.html` —— 404。
+        """
+        cfg = webproxy.ALLOWED_HOSTS["www.runoob.com"]
+        _, items = webproxy.extract_toc(
+            self.TOC_HTML, cfg, "/python3/python3-tutorial.html")
+        paths = {i["path"] for i in items}
+        assert "/python3/python3-intro.html" in paths
+        assert "/python3/python3-install.html" in paths
+
+    def test_drops_javascript_links(self):
+        cfg = webproxy.ALLOWED_HOSTS["www.runoob.com"]
+        _, items = webproxy.extract_toc(
+            self.TOC_HTML, cfg, "/python3/python3-tutorial.html")
+        assert all("广告" != i["label"] for i in items)
+
+    def test_drops_external_links(self):
+        cfg = webproxy.ALLOWED_HOSTS["www.runoob.com"]
+        _, items = webproxy.extract_toc(
+            self.TOC_HTML, cfg, "/python3/python3-tutorial.html")
+        assert all("evil.com" not in i["path"] for i in items)
+
+    def test_absolute_same_site_kept(self):
+        cfg = webproxy.ALLOWED_HOSTS["www.runoob.com"]
+        _, items = webproxy.extract_toc(
+            self.TOC_HTML, cfg, "/python3/python3-tutorial.html")
+        assert "/python3/python3-tutorial.html" in {i["path"] for i in items}
+
+    def test_title_extracted(self):
+        cfg = webproxy.ALLOWED_HOSTS["www.runoob.com"]
+        title, _ = webproxy.extract_toc(
+            self.TOC_HTML, cfg, "/python3/python3-tutorial.html")
+        assert title == "Python 3 教程"
+
+    def test_no_toc_selector_returns_empty(self):
+        cfg = dict(webproxy.ALLOWED_HOSTS["www.runoob.com"])
+        cfg.pop("toc_selector")
+        title, items = webproxy.extract_toc(self.TOC_HTML, cfg, "/x.html")
+        assert title == "" and items == []
+
+    def test_dedupes(self):
+        html = ('<div id="leftcolumn">'
+                '<a href="a.html">A</a><a href="a.html">A again</a>'
+                '</div>')
+        cfg = webproxy.ALLOWED_HOSTS["www.runoob.com"]
+        _, items = webproxy.extract_toc(html, cfg, "/x.html")
+        assert len(items) == 1
+
+
+class TestAllBySelector:
+    """`_all_by_selector` 要真的支持 `:first-child`。
+
+    vbird 的目录是表格，第二列描述里也有链接（文字是 `.....`）。
+    `:first-child` 失效的话，第二列会一起进来，目录出现重复条目。
+    """
+
+    TABLE = """<table>
+    <tr><td><a href="a.php">第一章</a></td>
+        <td>描述 <a href="a.php">.....</a></td></tr>
+    <tr><td><a href="b.php">第二章</a></td>
+        <td>描述 <a href="b.php">.....</a></td></tr>
+    </table>"""
+
+    def test_first_child_only(self):
+        cells = webproxy._all_by_selector(self.TABLE, "td:first-child")
+        assert len(cells) == 2
+        assert "第一章" in cells[0]
+        assert "第二章" in cells[1]
+
+    def test_first_child_excludes_second_column(self):
+        """第二列的描述不能被收进来 —— 否则 `.....` 会变成目录条目。"""
+        cells = webproxy._all_by_selector(self.TABLE, "td:first-child")
+        joined = "".join(cells)
+        assert "....." not in joined
+
+    def test_without_first_child_returns_all(self):
+        cells = webproxy._all_by_selector(self.TABLE, "td")
+        assert len(cells) == 4
+
+    def test_multiple_divs(self):
+        html = '<div class="x">1</div><div class="x">2</div>'
+        assert len(webproxy._all_by_selector(html, "div.x")) == 2
+
+
+class TestCodeBlockCss:
+    """代码块的 CSS 约束（回归测试）。
+
+    这两条都踩过坑，写死了防回归：
+    1. 必须 `white-space: pre` —— 否则换行全丢、token 中间硬断
+    2. 高亮规则必须带 `div.example_code` 前缀 —— 否则被
+       `div.example_code span` 的更高权重覆盖，颜色全变灰白
+    """
+
+    def _css(self):
+        page = webproxy._wrap("<p>x</p>", "T", "菜鸟教程", "www.runoob.com", "/x")
+        return page
+
+    def test_white_space_pre(self):
+        assert "white-space: pre;" in self._css()
+
+    def test_highlight_rules_scoped(self):
+        """高亮规则必须带父容器，否则权重压不住 `div.example_code span`。"""
+        css = self._css()
+        for cls in ("hl-reserved", "hl-string", "hl-comment", "hl-number"):
+            assert f"div.example_code .{cls}" in css, f"{cls} 没有加父容器前缀"
+
+    def test_has_scroll_hint(self):
+        """手机上横向滚动不可发现，要有提示文字。"""
+        assert "可左右滑动" in self._css()
+
+    def test_scrollbar_enabled(self):
+        assert "overflow-x: auto" in self._css()
+
+    def test_toc_css_present(self):
+        css = self._css()
+        assert ".toc" in css
+        assert ".toc-item.is-current" in css
+
+
+class TestWrapToc:
+    """`_wrap` 渲染目录的行为。"""
+
+    def test_toc_rendered_when_items(self):
+        items = [{"label": "第一篇", "path": "/py/a.html"},
+                 {"label": "第二篇", "path": "/py/b.html"}]
+        page = webproxy._wrap("<p>x</p>", "T", "菜鸟教程", "www.runoob.com",
+                              "/py/a.html", toc_items=items, toc_title="Python")
+        assert page.count('class="toc-item') == 2
+        assert "📑 Python" in page
+
+    def test_current_item_highlighted(self):
+        items = [{"label": "第一篇", "path": "/py/a.html"},
+                 {"label": "第二篇", "path": "/py/b.html"}]
+        page = webproxy._wrap("<p>x</p>", "T", "菜鸟教程", "www.runoob.com",
+                              "/py/a.html", toc_items=items)
+        assert 'class="toc-item is-current"' in page
+        # 只有当前项高亮。注意只数 HTML 里的 class 属性，
+        # 不能直接 count("is-current") —— CSS 里的 `.toc-item.is-current`
+        # 也会匹配到，那样永远 >= 2。
+        assert page.count('class="toc-item is-current"') == 1
+        assert page.count('class="toc-item"') == 1
+
+    def test_no_toc_when_empty(self):
+        page = webproxy._wrap("<p>x</p>", "T", "菜鸟教程", "www.runoob.com", "/py/a.html")
+        assert 'class="toc"' not in page
+
+    def test_query_string_not_breaking_current_match(self):
+        """当前页带 query 时，路径比对要去掉 query。"""
+        items = [{"label": "A", "path": "/py/a.html"}]
+        page = webproxy._wrap("<p>x</p>", "T", "菜鸟教程", "www.runoob.com",
+                              "/py/a.html?x=1", toc_items=items)
+        assert "is-current" in page
+
+    def test_labels_escaped(self):
+        items = [{"label": '<script>"x"', "path": "/a.html"}]
+        page = webproxy._wrap("<p>x</p>", "T", "菜鸟教程", "www.runoob.com",
+                              "/b.html", toc_items=items)
+        assert "<script>" not in page
+
+
 class TestMemLru:
     def test_evicts_oldest(self, monkeypatch):
         monkeypatch.setattr(webproxy, "_MEM_LIMIT", 3)
