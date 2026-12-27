@@ -286,6 +286,56 @@ def summary(db: Path | None = None, today: date | None = None) -> dict:
     }
 
 
+def monthly_trend(db: Path | None = None, today: date | None = None,
+                  months: int = 12) -> list[dict]:
+    """按月聚合学习时长，给折线图用。
+
+    返回最近 `months` 个月（含本月），每项 `{"label": "1月", "value": 分钟}`。
+
+    ⚠️ 没有记录的月份也要占位（value=0）—— 折线图要连续的时间轴，
+    跳月会让线「折」到不相邻的位置，看起来像数据突变。
+
+    为什么在 Python 里补零而不是 SQL：SQLite 没有 generate_series，
+    用递归 CTE 能写但可读性差，而且这里数据量极小（12 行）。
+    """
+    today = today or date.today()
+    init(db)
+
+    # 起点：months-1 个月前
+    y, m = today.year, today.month
+    for _ in range(months - 1):
+        m -= 1
+        if m == 0:
+            m = 12
+            y -= 1
+    start_prefix = f"{y:04d}-{m:02d}"
+
+    with closing(progress.connect(db)) as conn:
+        rows = conn.execute(
+            "SELECT substr(day, 1, 7) AS ym, COALESCE(SUM(minutes), 0) AS mins "
+            "FROM checkin_session WHERE end_at IS NOT NULL AND day >= ? "
+            "GROUP BY ym ORDER BY ym",
+            (start_prefix + "-01",),
+        ).fetchall()
+
+    by_month = {r["ym"]: int(r["mins"] or 0) for r in rows}
+
+    out: list[dict] = []
+    cy, cm = y, m
+    for _ in range(months):
+        key = f"{cy:04d}-{cm:02d}"
+        out.append({
+            "label": f"{cm}月",
+            "ym": key,
+            "value": by_month.get(key, 0),
+        })
+        cm += 1
+        if cm == 13:
+            cm = 1
+            cy += 1
+    return out
+
+
 def years(db: Path | None = None, today: date | None = None) -> list[int]:
     """右侧年份列表。有记录就从第一条记录的年份起，没有就只显示今年。"""
     today = today or date.today()

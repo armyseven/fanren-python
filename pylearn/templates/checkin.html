@@ -138,7 +138,12 @@
 </section>
 
 {# ================= 热力图 ================= #}
-<section class="block">
+{# 景深：只作用于热力图这一个 section。
+   ⚠️ 不要把 depth-layer 套在包含多个 section 的大容器上 ——
+   实测那样会让整片内容在滚到边缘时被 `filter: blur(3px)` 糊住，
+   文字全部不可读（用户看到的是「页面下半屏突然花了」）。
+   景深的正确用法是「前景/背景各是独立的小层」，不是给内容区整体加滤镜。 #}
+<section class="block depth-layer" style="--depth: 1;">
   <div class="heat-head">
     <h2 class="heat-title">
       {{ checkin_cal.total_text }} <span class="heat-in">累计</span>
@@ -211,6 +216,90 @@
   </div>
 </section>
 
+{# ================= 月度趋势折线图 =================
+     横向滑动 + 数据点磁吸 + 顶部滚动计数器。
+     数据点位置在 Python 侧算好（百分比），JS 只负责交互 —— 
+     避免在前端重算一遍坐标，两边算法不一致会错位。 #}
+<section class="block">
+  <h2 class="section-title">月度趋势</h2>
+  {% set ns = namespace(max=1) %}
+  {% for t in checkin_trend %}{% if t.value > ns.max %}{% set ns.max = t.value %}{% endif %}{% endfor %}
+  {# ⚠️ 数据放在 <script type="application/json"> 里，不放在 data-* 属性上。
+     原因：|tojson 输出 `[{"label": "1月", ...}]`，双引号会提前终结
+     HTML 属性（`data-points="[{"`），JS 拿到的是残缺 JSON，
+     JSON.parse 抛错 → 计数器一个都不建，图表完全没有交互。
+     script 标签里的内容不参与 HTML 属性解析，没有这个问题。 #}
+  <script type="application/json" class="chart-data">{{ checkin_trend|tojson }}</script>
+  <div class="chart-wrap">
+    {# 计数器主体由 JS 重建（每位数字是一个可滚动的 0-9 列）。
+       这里的 .chart-value-month / .chart-value-unit 是静态外壳，
+       JS 只改 textContent，不重建 —— 重建会丢掉 transition。 #}
+    <div class="chart-value" aria-live="polite">
+      {# JS 只会清空这个 span，不会动外面的 month / unit #}
+      <span class="odo-digits"></span>
+      <span class="chart-value-unit">分钟</span>
+      <span class="chart-value-month">{{ checkin_trend[-1].label }}</span>
+    </div>
+    {# y 轴参考：标最大值。放在 scroll **外面**，不跟着横向滚动 ——
+       否则滚到右边它就跑出去了，而用户最需要它的时候恰恰是在右边。 #}
+    <div class="chart-yscale">
+      <span class="chart-ymax">{{ ns.max }}</span>
+      <span class="chart-yzero">0</span>
+    </div>
+    <div class="chart-scroll">
+      {# ⚠️ canvas 宽度必须按点数拉开，不能跟着容器宽度走。
+         12 个点挤在 324px 的手机宽度里，间距只有 27px ——
+         没有横向滚动空间，磁吸和「滑到某个月」都无从谈起
+         （实测 scrollWidth 只比 clientWidth 大 14px）。
+         每个点 82px 是「能看清一个点 + 留出滑动余量」的下限。 #}
+      {% set point_w = 82 %}
+      {# 高度 160，其中下方 28px 是留白（给 tooltip 往上飘的空间）。
+
+         做法不是给 svg 和点各自加 28px 偏移（两套坐标容易错），
+         而是包一层 .chart-plot 统一 move —— svg 和点都在这一层里，
+         共用同一套 0~100% 坐标，天然对齐。 #}
+      <div class="chart-canvas"
+           style="height: 160px; width: {{ [checkin_trend|length * point_w, 100] | max }}px;">
+        {# ⚠️ 左右各留 16px 内边距：数据点在 0% / 100% 的位置时，
+           圆心正好压在容器边界上，半个点会被 canvas 的 overflow:hidden 裁掉
+           （真机实测「12 月的点只有左半边，呈月牙状」）。
+           留出内边距后，首尾的点完整可见，中间的点位置等比缩放。 #}
+        <div class="chart-plot" style="left: 16px; right: 16px;">
+        {# 折线路径：x 等距分布，y 按最大值归一化 #}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none"
+             style="position:absolute;inset:0;width:100%;height:100%;">
+          <polyline
+            points="{% for t in checkin_trend %}{{ (loop.index0 / (checkin_trend|length - 1) * 100) if checkin_trend|length > 1 else 50 }},{{ 92 - (t.value / ns.max * 78) }}{% if not loop.last %} {% endif %}{% endfor %}"
+            fill="none" stroke="var(--accent)" stroke-width="1.6"
+            vector-effect="non-scaling-stroke" stroke-linecap="round"
+            stroke-linejoin="round" opacity=".85"/>
+        </svg>
+        <div class="chart-guide"></div>
+        <div class="chart-tip"></div>
+        {% for t in checkin_trend %}
+        <button class="chart-point"
+                style="left: {{ (loop.index0 / (checkin_trend|length - 1) * 100) if checkin_trend|length > 1 else 50 }}%; top: {{ 92 - (t.value / ns.max * 78) }}%;"
+                aria-label="{{ t.label }}：{{ t.value }} 分钟"></button>
+        {% endfor %}
+        </div>{# /chart-plot #}
+      </div>
+      {# 坐标轴：**左右各内缩 16px**，和上面的 chart-plot 一致。
+         用一层 `padding: 0 16px` 的内层容器（.chart-axis-track）来缩 ——
+         标签是 `absolute + left: N%`，`left` 的百分比基准就是**内层容器**的宽度，
+         这样首尾标签自然落在 16px / (width-16px) 上，和点严格对齐。
+         （直接在 .chart-axis 上加 padding 不行：绝对定位子元素的百分比
+          基准是 padding box，但标签还有 translateX(-50%)，会算偏。） #}
+      <div class="chart-axis" style="width: {{ [checkin_trend|length * point_w, 100] | max }}px;">
+        <div class="chart-axis-track">
+          {% for t in checkin_trend %}
+          <span style="left: {{ (loop.index0 / (checkin_trend|length - 1) * 100) if checkin_trend|length > 1 else 50 }}%">{{ t.label }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 {# ================= 数字 ================= #}
 <section class="block">
   <h2 class="section-title">学习数据</h2>
@@ -251,9 +340,11 @@
       <span class="act-month-sum">{{ g.text }}</span>
     </h3>
 
-    <ul class="act-list">
+    {# cylinder-list：列表项按到视区中心的距离做圆柱形变，两侧渐隐。
+       见 motion.js 的 initCylinder。 #}
+    <ul class="act-list cylinder-list">
       {% for d in g.days %}
-      <li class="act-item">
+      <li class="act-item cylinder-item">
         <span class="act-icon {% if d.level >= 3 %}is-deep{% endif %}" aria-hidden="true">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
             <path d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2Zm0 1.5A4.5 4.5 0 1 1 8 12.5 4.5 4.5 0 0 1 8 3.5Z"/>

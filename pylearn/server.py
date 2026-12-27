@@ -86,7 +86,7 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "FanRenXiuxianzhuan/0.1.8"
+    server_version = "FanRenXiuxianzhuan/0.1.9"
     protocol_version = "HTTP/1.1"
 
     # ---- 基础响应 -------------------------------------------------

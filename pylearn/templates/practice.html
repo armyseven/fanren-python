@@ -27,7 +27,7 @@
   <h2 class="section-title">选择科目</h2>
   <div class="subject-grid">
     {% for s in subjects_list %}
-    <a class="subject-card {% if s.key == current_subject %}is-current{% endif %}"
+    <a class="subject-card {% if s.key == current_subject %}is-current{% endif %}" data-se=".subject-card"
        href="/practice?subject={{ s.key }}">
       <span class="subject-icon" aria-hidden="true">{{ s.icon }}</span>
       <span class="subject-name">{{ s.name }}</span>

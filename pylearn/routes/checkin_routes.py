@@ -48,6 +48,7 @@ def _ctx(handler) -> dict:
         "checkin_years": checkin.years(),
         "checkin_year": year,
         "checkin_stats": checkin.summary(),
+        "checkin_trend": checkin.monthly_trend(),
         "checkin_breakdown": checkin.subject_breakdown(year),
         "checkin_recent": checkin.recent_days(12),
         "checkin_mastery": MASTERY_CHOICES,

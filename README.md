@@ -132,6 +132,54 @@ PDF 导出的中文通过**嵌入子集化字体**实现——把 13MB 的系统
 
 ---
 
+## 动效
+
+**13 组**交互动效（原始需求 8 组 + 追加 5 组），全部集中在
+`pylearn/static/motion.js`（约 1100 行）和 `app.css` 的第 9~13 节。
+**不引入任何第三方动画库** —— 13 个效果里只有「松手回弹」需要真弹簧，
+CSS 的 `cubic-bezier` 已经能近似（见 `--ease-spring`），
+引入弹簧库要多 15KB + 一个依赖，在离线 App 里不值得。
+
+> 表格按「效果分组」列，13 组对应 15 行 —— 因为「Card 光效」是一组
+> 包含 4 个叠加层（3D 倾斜 / 流光 / 描边 / 背光），「卡片光晕」横跨
+> 取色和纯 CSS 两条路径。
+
+| 效果 | 位置 | 实现要点 |
+|---|---|---|
+| Card 3D 透视倾斜 | 所有卡片 | 父元素 `perspective: 900px`；`--rx`/`--ry` 由触摸位置算；松手走 `--ease-spring` 回正 |
+| 径向反射流光 | 卡片 `::before` | `radial-gradient` 圆心跟到手指位置，`mix-blend-mode: overlay` 叠加 |
+| 旋转渐变描边 | 卡片边框 | `@property --border-angle` + 双层背景法（`padding-box` / `border-box` clip），悬停才转 |
+| 呼吸弥散背光 | 卡片 `::after` | 底部径向光晕 + `filter: blur(14px)`，4.6s 呼吸 |
+| 按压弹性压缩 | 按钮 | `scale(.96)` + 双层内阴影；非 active 态挂弹簧曲线 → 松手自动过冲 |
+| 胶囊 → 面板流体形变 | 「我的」页 | 同一个 DOM 元素改尺寸/圆角/位置，`--ease-fluid`（高阻尼，无超调） |
+| 底部抽屉 | 「我的」页 | 三锚点（peek/half/full）；松手按**速度**吸附（0.55 px/ms 阈值）；越界橡皮筋 |
+| 折线图磁吸 + 滚动计数器 | 打卡页 | `scroll-snap-type: x proximity`；每位数字竖排 0-9，`translateY` 滚动 |
+| 列表交错入场 | 课程/工具列表 | `--i` 变量 + `animation-delay: calc(var(--i) * 46ms)`；入场后撤 `will-change` |
+| 共享元素转场 | 科目卡 → 详情 | `sessionStorage` 传 rect，幽灵 div 从卡片位置放大到目标位置 |
+| 液态玻璃栏 | 顶栏/Tab 栏 | `backdrop-filter: blur(20px) saturate(220%)`；`--glint-x` 随滚动平移；文字色按下方内容亮度自适应 |
+| 封面取色光晕 | 科目卡 | canvas 降采样到 1×1 取平均色 + 补色；`@property --glow-a` 做色值插值 |
+| 景深分层滚动 | 打卡页 | 三层不同 `--depth`；模糊/亮度由滚动进度驱动，只在视区边缘加 |
+| 圆柱卷收列表 | 打卡页活动列表 | 按到视区中心距离算 `rotateY` / `scale` / `opacity`；两侧渐隐 |
+| 液滴粘连拖拽 | 科目卡 | SVG 贝塞尔路径画连接桥，颈宽随距离变细；超 320px 断开并回弹 |
+
+### 性能纪律
+
+这些约定写在 `motion.js` 开头，改动时务必遵守：
+
+1. **只动画 `transform` / `opacity` / `filter`** —— 前两者走合成器（GPU），
+   `width`/`height`/`top`/`left` 会触发重排重绘，在 Android WebView 上差一个数量级。
+2. **指针移动用 rAF 节流**，`pointermove` 在触屏上能到 120Hz。
+3. **所有 `pointermove`/`scroll` 监听加 `{passive: true}`** —— 不加会让浏览器
+   等你的回调决定要不要滚动，滚动直接掉帧。
+4. **滚动驱动的动效统一在一个 rAF 循环**，不要每个效果各起一个循环。
+5. **`will-change` 用完要撤** —— 长期挂着占显存，列表项多了掉帧。
+6. **尊重 `prefers-reduced-motion`** —— 关闭动效，但保留 1ms 过渡
+   （完全移除会让按压反馈消失，看起来像按钮坏了）。
+
+实测：打卡页整屏滚动 8 次，`PerformanceObserver` 记录的 long task（>50ms）为 0。
+
+---
+
 ## 安装
 
 1. 到 [Releases](https://github.com/armyseven/fanren-python/releases) 下载

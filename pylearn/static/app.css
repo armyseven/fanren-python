@@ -1883,3 +1883,1213 @@ html[data-theme="light"] {
   .web-site-icon { width: 40px; height: 40px; }
   .web-site-desc { font-size: 13.5px; }
 }
+
+/* ==========================================================================
+   动效层（0.1.9）
+
+   设计原则：**只动画 transform / opacity / filter**，不碰 width / height /
+   top / left。前者走合成器（GPU），后者触发重排重绘 —— 在 Android WebView 上
+   差一个数量级，且会让低端机掉帧。
+
+   所有动效都要在 `prefers-reduced-motion: reduce` 下关闭（见文件末尾）。
+   ========================================================================== */
+
+/* ---- 弹簧曲线 ----
+   用 cubic-bezier 近似弹簧。参数不是随便取的：
+   - `--ease-spring`：轻微超调（overshoot ~4%），适合「按下去弹回来」
+   - `--ease-fluid`：高阻尼流体，几乎无超调但起步快收尾慢，
+     适合尺寸/圆角的形态变换（morph）—— 超调会让圆角「抖」一下，很难看
+   - `--ease-out-expo`：入场用，快起步长尾巴 */
+:root {
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-fluid: cubic-bezier(.22, 1, .36, 1);
+  --ease-out-expo: cubic-bezier(.16, 1, .3, 1);
+  --dur-spring: 420ms;
+  --dur-fluid: 380ms;
+  --dur-enter: 520ms;
+}
+
+/* ==========================================================================
+   1) Card 的 3D 透视倾斜 + 径向反射流光 + 旋转渐变描边 + 呼吸背光
+   ========================================================================== */
+
+/* 透视容器。perspective 必须加在**父元素**上，不能加在卡片自己身上 ——
+   加在自己身上等于没透视（transform 的 perspective 只作用于子元素）。 */
+.stage-grid, .subject-grid, .tool-grid {
+  /* ⚠️ 900px 太小：卡片宽 358px，透视距离只有卡宽的 2.5 倍，
+     7° 的倾斜就会让卡片边缘明显变形（真机上像「卡片在翻」）。
+     调到 2400px（约卡宽的 6.7 倍），同样的角度只表现为轻微景深。 */
+  perspective: 2400px;
+  perspective-origin: 50% 40%;
+}
+
+.card, .subject-card, .tool-card {
+  /* 3D 倾斜的承载体。JS 会写 --rx / --ry / --mx / --my 四个变量。 */
+  transform-style: preserve-3d;
+  transform:
+    rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg))
+    translateZ(0);
+  transition:
+    transform var(--dur-spring) var(--ease-spring),
+    box-shadow var(--dur) ease,
+    border-color var(--dur) ease;
+  will-change: transform;
+}
+
+/* 正在被手指拖着时不要走弹簧 —— 要跟手，松手才回弹。
+   JS 在 pointerdown 时加这个类。 */
+.card.is-tilting, .subject-card.is-tilting, .tool-card.is-tilting {
+  transition: box-shadow var(--dur) ease, border-color var(--dur) ease;
+  will-change: transform;
+}
+
+/* 径向反射流光：跟着触摸位置移动的高光。
+   用 ::before 铺一层 radial-gradient，圆心由 --mx/--my 控制。
+   mix-blend-mode: overlay 让它叠加在卡片内容上而不是盖住。 */
+.card::before, .subject-card::before, .tool-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur) ease;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, #fff 22%, transparent),
+    transparent 62%
+  );
+  mix-blend-mode: overlay;
+  z-index: 0;
+}
+
+.card:hover::before, .subject-card:hover::before, .tool-card:hover::before,
+.card.is-tilting::before, .subject-card.is-tilting::before,
+.tool-card.is-tilting::before {
+  opacity: 1;
+}
+
+/* 卡片内容要压在流光之上，否则高光会糊住文字 */
+.card > *, .subject-card > *, .tool-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 旋转渐变描边：conic-gradient 沿边框转。
+   @property 让角度可动画（否则 background 的渐变角度不能 transition）。 */
+@property --border-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.card, .subject-card {
+  /* 双层背景法做渐变描边：
+     外层 conic-gradient 是「描边」，内层 --card 是「填充」，
+     padding-box / border-box 的 clip 让内层只盖住内容区。
+     这比 border-image 好，因为 border-image 不支持 border-radius。 */
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    conic-gradient(
+      from var(--border-angle, 0deg),
+      transparent 0%,
+      color-mix(in srgb, var(--accent) 55%, transparent) 18%,
+      transparent 36%,
+      transparent 100%
+    ) border-box;
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+}
+
+/* 悬停/触摸时描边才转。常态下不转 —— 常转的描边很吵，而且费电。 */
+.card:hover, .subject-card:hover,
+.card.is-tilting, .subject-card.is-tilting {
+  animation: border-spin 3.2s linear infinite;
+}
+
+@keyframes border-spin {
+  to { --border-angle: 360deg; }
+}
+
+/* 呼吸弥散背光：卡片底部的一团模糊光晕，缓慢呼吸。
+   用 ::after + filter: blur()，不占用额外 DOM。 */
+.card::after, .subject-card::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -14px;
+  height: 34px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(
+    50% 100% at 50% 50%,
+    color-mix(in srgb, var(--accent) 46%, transparent),
+    transparent 72%
+  );
+  filter: blur(14px);
+  opacity: 0;
+  transition: opacity var(--dur-fluid) ease;
+  animation: breathe 4.6s ease-in-out infinite;
+}
+
+.card:hover::after, .subject-card:hover::after,
+.card.is-tilting::after, .subject-card.is-tilting::after {
+  opacity: 1;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scaleX(.92) scaleY(.86); opacity: .48; }
+  50%      { transform: scaleX(1.04) scaleY(1.1);  opacity: .92; }
+}
+
+/* 按压：scale(0.96) + 深度内阴影 */
+.card:active, .subject-card:active, .tool-card:active {
+  transform:
+    rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg))
+    scale(.96);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .05) inset,
+    0 10px 26px rgba(0, 0, 0, .38) inset,
+    0 2px 6px rgba(0, 0, 0, .2);
+}
+
+/* ==========================================================================
+   2) 按钮：scale(0.96) 压缩 + 深度内阴影 + 释放超调回弹
+   ========================================================================== */
+
+/* 现有 .btn:active 是 scale(.97)，这里换成更明确的物理感：
+   压下去更深（.96）、内阴影更深，松手走弹簧曲线带轻微超调。
+
+   ⚠️ 超调只能靠 transition-timing-function 实现 ——
+   CSS 的 :active 没有「释放瞬间」的状态，所以必须在**非 active 态**上
+   声明弹簧曲线，这样从 .96 回到 1 的过程才会过冲。 */
+.btn {
+  transition:
+    background var(--dur) ease,
+    border-color var(--dur) ease,
+    color var(--dur) ease,
+    box-shadow var(--dur) ease,
+    transform var(--dur-spring) var(--ease-spring);
+  transform: scale(1);
+  will-change: transform;
+}
+
+.btn:active {
+  transform: scale(.96);
+  /* 深度内阴影：让按钮「陷进去」。
+     两层：浅的贴边 + 深的外扩，叠出凹陷的纵深感。 */
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .04) inset,
+    0 8px 20px rgba(0, 0, 0, .34) inset,
+    0 1px 2px rgba(0, 0, 0, .18);
+  transition-duration: 90ms;      /* 按下要快，才跟手 */
+  transition-timing-function: cubic-bezier(.4, 0, 1, 1);
+}
+
+/* 主按钮的按压：保留品牌色，只加深阴影 */
+.btn-primary:active {
+  background: color-mix(in srgb, var(--accent) 82%, #000);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .1) inset,
+    0 10px 24px color-mix(in srgb, var(--accent) 30%, transparent) inset,
+    0 2px 4px rgba(0, 0, 0, .22);
+}
+
+/* 图标按钮同样处理 */
+.icon-btn {
+  transition: transform var(--dur-spring) var(--ease-spring),
+              background var(--dur) ease, color var(--dur) ease;
+}
+.icon-btn:active {
+  transform: scale(.9);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .3) inset;
+  transition-duration: 90ms;
+}
+
+/* Tab 栏：按压时轻微下压 */
+.tab {
+  transition: transform var(--dur-spring) var(--ease-spring),
+              color var(--dur) ease, background var(--dur) ease;
+}
+.tab:active { transform: scale(.94) translateY(1px); }
+
+/* ==========================================================================
+   3) 胶囊按钮 → 弹窗面板的流体形态变换（Fluid Morph）
+   ========================================================================== */
+
+/* 触发器：一个胶囊按钮。点击后它「流」成面板。
+   JS 会算按钮和面板的 rect，写 --morph-* 变量。 */
+.morph-trigger {
+  position: fixed;
+  right: var(--sp-4);
+  bottom: calc(var(--tabbar-h) + var(--sp-4));
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4);
+  height: 48px;
+  border: none;
+  border-radius: 999px;             /* 胶囊 */
+  background: var(--accent);
+  color: #fff;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .22) inset,
+    0 6px 20px color-mix(in srgb, var(--accent) 42%, transparent);
+  transition:
+    border-radius var(--dur-fluid) var(--ease-fluid),
+    transform var(--dur-fluid) var(--ease-fluid),
+    background var(--dur) ease,
+    box-shadow var(--dur) ease,
+    width var(--dur-fluid) var(--ease-fluid),
+    height var(--dur-fluid) var(--ease-fluid),
+    left var(--dur-fluid) var(--ease-fluid),
+    /* ⚠️ 胶囊态用 `bottom` 贴底，展开态用 `top` 定位。
+       两个方向不同，transition 只对**同名属性**生效 ——
+       所以这里必须把 top / right / bottom 全列上，
+       否则形变过程中位置是瞬切的（尺寸在流、位置在跳，很难看）。
+       代价是同时给了 left+right 时宽度会被夹，所以展开态必须显式
+       `right: auto`（见 .morph-trigger.is-open）。 */
+    top var(--dur-fluid) var(--ease-fluid),
+    right var(--dur-fluid) var(--ease-fluid),
+    bottom var(--dur-fluid) var(--ease-fluid);
+  will-change: transform, border-radius;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.morph-trigger:active { transform: scale(.96); }
+
+/* 展开态：圆角收成面板的圆角，尺寸/位置由 JS 写的变量决定 */
+.morph-trigger.is-open {
+  border-radius: var(--morph-radius, var(--r-card));
+  width: var(--morph-w, 360px);
+  height: var(--morph-h, 480px);
+  left: var(--morph-x, auto);
+  right: auto;
+  bottom: auto;
+  /* ⚠️ 用 top 定位，不是 bottom。
+     胶囊态是 `bottom: calc(...)` 贴底，展开态要飘到屏幕中间。
+     同时给 left/right/bottom 会让 fixed 元素宽度被左右夹住、
+     top 悬空 —— 实测 `top` 被算成 260px，高度虽然对了但位置不对。 */
+  top: var(--morph-y, auto);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .5);
+  pointer-events: none;             /* 展开后不再接收点击 */
+}
+
+/* 面板内容：展开后才淡入。
+   延迟 120ms —— 等容器尺寸差不多了再显示内容，
+   否则文字会在小尺寸下被挤成一团再突然展开。 */
+.morph-panel {
+  position: absolute;
+  inset: 0;
+  padding: var(--sp-4);
+  opacity: 0;
+  transform: translateY(8px) scale(.98);
+  transition: opacity var(--dur) ease, transform var(--dur-fluid) var(--ease-fluid);
+  overflow: hidden;
+  border-radius: inherit;
+}
+.morph-trigger.is-open .morph-panel {
+  opacity: 1;
+  transform: none;
+  transition-delay: 140ms;
+  pointer-events: auto;
+}
+
+/* 遮罩：淡入，点击关闭 */
+.morph-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(0, 0, 0, .46);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fluid) ease;
+}
+.morph-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ==========================================================================
+   4) 底部抽屉（Bottom Sheet）：阻尼橡皮筋 + 速度吸附
+   ========================================================================== */
+
+/* 抽屉本体。默认藏在屏幕下方（translateY(100%)）。
+   不用 height 动画 —— 用 transform，走合成器。 */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 70;
+  /* ⚠️ 高度必须写死（不是 max-height）。
+     JS 的锚点算法是「translateY(屏幕高 - 锚点高度)」，需要一个确定的
+     元素高度才能算。用 max-height + 内容自适应的话，元素高度随内容变化，
+     translateY(422px) 可能把整个抽屉推得只剩一条缝，甚至完全出屏。
+     86vh 是 full 锚点的高度，peek/half 靠 translateY 露出来。 */
+  height: 86vh;
+  max-height: 86vh;
+  background: var(--panel);
+  border-radius: 18px 18px 0 0;
+  border-top: 1px solid var(--glass-border);
+  box-shadow: 0 -18px 48px rgba(0, 0, 0, .46);
+  transform: translateY(100%);
+  transition: transform var(--dur-fluid) var(--ease-fluid);
+  will-change: transform;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;               /* 手势由 JS 接管，浏览器不要抢 */
+}
+
+/* 展开态。JS 会内联写 transform，这里只给一个默认值。 */
+.sheet.is-open { transform: translateY(0); }
+
+/* 手势拖动中：关掉 transition，否则会「追」手指而不是跟着手指。
+   JS 在 pointerdown 时加，松手时移除。 */
+.sheet.is-dragging {
+  transition: none;
+}
+
+/* 顶部把手：可拖拽的视觉提示 */
+.sheet-handle {
+  flex: none;
+  padding: 10px 0 6px;
+  display: flex;
+  justify-content: center;
+  cursor: grab;
+}
+.sheet-handle::before {
+  content: "";
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--text-faint);
+  opacity: .5;
+}
+.sheet.is-dragging .sheet-handle { cursor: grabbing; }
+
+.sheet-head {
+  flex: none;
+  padding: 0 var(--sp-4) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+.sheet-title { margin: 0; font-size: var(--fs-16); font-weight: 600; }
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--sp-4);
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 抽屉遮罩 */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(0, 0, 0, .44);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fluid) ease;
+}
+.sheet-backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+/* ==========================================================================
+   5) 折线图：横向滑动 + 数据点磁吸 + 顶部数值滚动计数器
+   ========================================================================== */
+
+.chart-wrap {
+  /* ⚠️ relative 不能少：里面 .chart-yscale 是 absolute 定位，
+     没有相对定位的祖先会挂到 body 上，跑到页面左上角。 */
+  position: relative;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-card);
+  padding: var(--sp-4);
+  box-shadow: var(--glass-shadow);
+}
+
+/* 顶部大数字：滚动计数器。
+   每一位数字是一个 .odo-digit，里面竖排放 0-9，
+   靠 translateY 滚动。这样数字是「滚」上去的，不是跳变。 */
+.chart-value {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;   /* 等宽数字，否则滚动时宽度抖动 */
+  line-height: 1;
+  height: 34px;
+  overflow: hidden;
+}
+.odo-digit {
+  display: inline-block;
+  height: 34px;
+  overflow: hidden;
+  /* 每一位的宽度固定，数字变化时不左右抖 */
+  min-width: .62em;
+  text-align: center;
+}
+.odo-digit > span {
+  display: flex;
+  flex-direction: column;
+  transition: transform 620ms var(--ease-out-expo);
+  will-change: transform;
+}
+.odo-digit > span > i {
+  display: block;
+  height: 34px;
+  line-height: 34px;
+  font-style: normal;
+}
+.odo-unit {
+  font-size: var(--fs-13);
+  color: var(--text-dim);
+  font-weight: 500;
+  margin-left: var(--sp-2);
+}
+
+/* 图表画布：横向可滑，但滚动条隐藏（用自定义指示器） */
+.chart-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;        /* 磁吸的基础：proximity 而非 mandatory，
+                                           否则用户稍微一滑就被强行吸走 */
+  scrollbar-width: none;
+  padding-bottom: var(--sp-2);
+  touch-action: pan-x;
+}
+.chart-scroll::-webkit-scrollbar { display: none; }
+
+.chart-canvas {
+  position: relative;
+  display: block;
+  /* ⚠️ 裁掉溢出的 tooltip。数据点的 top 是百分比，最高点的 tooltip
+     会往上飘进「月度趋势」的数字区，压住读数。
+     这里 overflow:hidden + 给 canvas 顶部留 padding，tooltip 最多贴着
+     图顶，不会跑出去。 */
+  overflow: hidden;
+}
+
+/* 数据点。磁吸是靠 scroll-snap-align 实现的 ——
+   不需要 JS 算位置，浏览器原生吸附，跟手且不会和惯性滚动打架。 */
+.chart-point {
+  position: absolute;
+  width: 28px;                       /* 命中区大一点，好点 */
+  height: 28px;
+  margin: -14px 0 0 -14px;           /* 圆心对齐 */
+  border-radius: 50%;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  scroll-snap-align: center;         /* ★ 磁吸的关键 */
+  -webkit-tap-highlight-color: transparent;
+}
+.chart-point::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  transition: transform var(--dur-spring) var(--ease-spring),
+              box-shadow var(--dur) ease;
+}
+.chart-point.is-active::before {
+  transform: scale(1.55);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* 当前点的 tooltip */
+.chart-tip {
+  /* ⚠️ tooltip 必须限制在图表区域内，不能往上溢出到数字区。
+     它的 top 来自数据点的 top（y 是百分比，高点就在顶部），
+     再加上 `translate(-50%, -100%)` 会再往上抬一个自身高度 ——
+     最高点的 tooltip 就飘到了「月度趋势」大数字上面，压住读数。
+     用 top 偏移把它钉在 canvas 里，再靠 translate 做垂直居中。 */
+  position: absolute;
+  z-index: 5;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-tag);
+  font-size: var(--fs-12);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  /* 不往上抬满一个自身高度，只抬一半 —— 高点的 tooltip 就不会飞出 canvas */
+  transform: translate(-50%, -120%) scale(.9);
+  transition: opacity var(--dur) ease, transform var(--dur-spring) var(--ease-spring);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+  /* 防止在极端情况下被裁掉（canvas 设了 overflow:hidden 的话） */
+  max-width: 140px;
+  white-space: nowrap;
+}
+.chart-tip.is-shown {
+  opacity: 1;
+  transform: translate(-50%, -120%) scale(1);
+}
+
+/* 图表里的一条参考线（当前点） */
+.chart-guide {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--accent) 42%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur) ease;
+  pointer-events: none;
+}
+.chart-guide.is-shown { opacity: 1; }
+
+/* ==========================================================================
+   6) 列表入场：交错动画（Stagger）+ 弹性向上滑入（Spring Cascade）
+   ========================================================================== */
+
+/* 用 CSS 变量 --i 控制延迟，JS 只负责给每个子项设 --i。
+   这样延迟逻辑在 CSS 里，不用每个列表都写一遍 setTimeout。 */
+.stagger > * {
+  opacity: 0;
+  transform: translateY(14px) scale(.985);
+  animation: cascade-in var(--dur-enter) var(--ease-spring) forwards;
+  animation-delay: calc(var(--i, 0) * 46ms);
+  will-change: transform, opacity;
+}
+
+/* 入场完成后再加个类，把 will-change 撤掉 ——
+   长期挂着 will-change 会占显存，列表项多了会掉帧。 */
+.stagger > *.is-in {
+  will-change: auto;
+}
+
+@keyframes cascade-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 页面首屏也做 stagger（不依赖 JS 的列表） */
+.page-enter > * {
+  opacity: 0;
+  animation: cascade-in var(--dur-enter) var(--ease-spring) forwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+/* ==========================================================================
+   7) 共享元素转场（Shared Element Transition）
+   ========================================================================== */
+
+/* 转场中的「幽灵」元素：从卡片位置平滑放大到详情页位置。
+   JS 创建它、设置首帧位置，然后请求动画帧切到末帧。 */
+.se-ghost {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  border-radius: var(--r-card);
+  background: var(--card);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .5);
+  overflow: hidden;
+  will-change: transform, opacity, border-radius;
+  transition:
+    transform 520ms var(--ease-out-expo),
+    border-radius 520ms var(--ease-out-expo),
+    opacity 380ms ease;
+}
+
+/* 背景层：转场时整页背景做连续缩放，避免「跳」 */
+.se-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 89;
+  pointer-events: none;
+  background: var(--bg);
+  transform-origin: var(--se-origin, 50% 50%);
+  will-change: transform, opacity;
+  transition: transform 520ms var(--ease-out-expo), opacity 300ms ease;
+}
+
+/* 转场期间锁滚动，否则页面会跟着动 */
+html.se-active, html.se-active body {
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   8) 无障碍：尊重系统的「减少动态效果」
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  /* 全部关掉，但保留 1ms 的过渡 —— 完全移除会让
+     按压反馈消失（:active 的 transform 会瞬间生效，看起来像没反应）。 */
+  .card, .subject-card, .tool-card,
+  .btn, .icon-btn, .tab, .morph-trigger,
+  .sheet, .chart-point::before, .odo-digit > span,
+  .se-ghost, .se-bg {
+    transition-duration: 1ms !important;
+    animation: none !important;
+  }
+  .card::after, .subject-card::after { animation: none !important; opacity: .5; }
+  .stagger > *, .page-enter > * {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  /* 3D 倾斜在减少动效下也没必要 */
+  .card, .subject-card, .tool-card {
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   9) 液态玻璃栏：模糊 + 折射 + 边缘高光随滚动位移 + 自适应文字色
+   ========================================================================== */
+
+/* ⚠️ 「轻微折射」用 SVG 的 feDisplacementMap 实现真正的像素位移。
+   backdrop-filter 只有 blur / saturate / brightness，没有折射。
+   做法：给 topbar 一个 url(#refract) 的 backdrop-filter —— 
+   但 Chrome/Android WebView 不支持 backdrop-filter 里的 url()。
+   所以用**两层**近似：
+     上层：backdrop-filter: blur() saturate()（真实模糊）
+     下层：一条极窄的渐变高光，JS 按滚动位置平移（模拟折射边缘的位移感）
+   这是当前 WebView 下能做到的最好效果。 */
+
+@property --glint-x {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 20%;
+}
+
+.topbar {
+  /* 比原来更透，才看得出「玻璃」而不是「灰条」 */
+  --glass-bg: color-mix(in srgb, var(--panel) 42%, transparent);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(220%) brightness(1.08);
+  backdrop-filter: blur(20px) saturate(220%) brightness(1.08);
+  border-bottom-color: transparent;
+}
+
+/* 边缘高光：一条斜向渐变，位置由 --glint-x 控制（JS 按滚动进度写）。
+   这就是「高光随滚动位移」—— 玻璃边缘的反光会随内容移动。 */
+.topbar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      100deg,
+      transparent 0%,
+      color-mix(in srgb, #fff 14%, transparent) var(--glint-x),
+      color-mix(in srgb, #fff 4%, transparent) calc(var(--glint-x) + 8%),
+      transparent calc(var(--glint-x) + 22%)
+    );
+  opacity: .8;
+  transition: --glint-x 120ms linear;
+  mix-blend-mode: overlay;
+}
+
+/* 底部细高光边：玻璃的「厚度」 */
+.topbar::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, #fff 26%, transparent) 30%,
+    color-mix(in srgb, #fff 26%, transparent) 70%,
+    transparent
+  );
+  opacity: .55;
+}
+
+/* 文字色自适应：JS 采样顶栏下方内容的平均亮度，
+   亮背景上把文字压暗，暗背景上提亮。
+   用 --chrome-fg / --chrome-bg 两个变量，避免每个子元素单独判断。 */
+.topbar.is-on-light {
+  --chrome-fg: #12151C;
+  --chrome-dim: #3A4150;
+  --glass-bg: color-mix(in srgb, #FFFFFF 62%, transparent);
+}
+.topbar.is-on-light .brand-text,
+.topbar.is-on-light .brand-mark { color: var(--chrome-fg); }
+.topbar.is-on-light .btn-ghost,
+.topbar.is-on-light .icon-btn {
+  color: var(--chrome-dim);
+  border-color: color-mix(in srgb, #000 14%, transparent);
+  background: color-mix(in srgb, #fff 40%, transparent);
+}
+.topbar.is-on-light::before {
+  background: linear-gradient(
+    90deg, transparent,
+    color-mix(in srgb, #000 22%, transparent) 30%,
+    color-mix(in srgb, #000 22%, transparent) 70%,
+    transparent
+  );
+}
+
+/* Tab 栏同样处理 */
+.tabbar {
+  --glass-bg: color-mix(in srgb, var(--panel) 46%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(220%);
+  backdrop-filter: blur(20px) saturate(220%);
+}
+
+/* ==========================================================================
+   10) 封面取色光晕：主色提取 → 环境光晕 → 色值连续插值
+   ========================================================================== */
+
+/* 环境光晕层。JS 会写 --glow-a / --glow-b 两个颜色（主色 + 补色）。
+   两层 radial-gradient 叠出「图片外围的大半径柔光」。 */
+.cover-glow {
+  position: absolute;
+  inset: -60% -40%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      42% 42% at 34% 38%,
+      color-mix(in srgb, var(--glow-a, #6C8CFF) 54%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      38% 38% at 68% 64%,
+      color-mix(in srgb, var(--glow-b, #7C4DFF) 46%, transparent),
+      transparent 72%
+    );
+  filter: blur(42px);
+  opacity: .72;
+  /* 色值过渡：CSS 不能直接 transition 自定义属性里的颜色（除非注册成
+     <color>），所以这里用 @property 注册 --glow-a/--glow-b —— 
+     注册后它们就是真正的可插值颜色，transition 会自动做 RGB 插值。 */
+  transition: --glow-a 700ms var(--ease-fluid),
+              --glow-b 700ms var(--ease-fluid),
+              opacity var(--dur) ease;
+}
+
+/* ⚠️ `inherits` 必须是 **true**。
+   默认（和第一版写错的 `false`）会让伪元素 `::before` 读不到父元素上的
+   `--glow-a` —— 实测表现为「模板里 `--glow-a: hsl(152 82% 62%)` 明明设了绿色，
+   但 computed 出来还是 initial-value 的 #6C8CFF」，每张卡都是同一个蓝紫色，
+   看着像「科目配色完全没生效」。
+   光晕是画在 `::before` 上的，伪元素必须从宿主元素继承这两个变量。 */
+@property --glow-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6C8CFF;
+}
+@property --glow-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7C4DFF;
+}
+
+/* 封面图容器：光晕的宿主 */
+.cover {
+  position: relative;
+  border-radius: var(--r-card);
+  /* ⚠️ 不加 overflow:hidden —— 光晕要溢出卡片边界才能看见。
+     但这会让卡片内容（背景、边框）也溢出圆角。
+     所以内容裁切交给卡片本身的 border-radius + 背景层，
+     .cover 只负责给光晕提供定位上下文。 */
+  isolation: isolate;           /* 建立层叠上下文，光晕不跑到别的卡片上 */
+}
+
+/* 纯 CSS 光晕（没有 <img> 的场景，如课程阶段卡）。
+   JS 的 initCoverGlow 只处理 <img>，这类不需要 JS。 */
+.cover--css::before {
+  content: "";
+  position: absolute;
+  /* ⚠️ z-index 必须是 0，不是 -1。
+     卡片自己的 `background: linear-gradient(var(--card)...) padding-box`
+     是不透明的，`z-index: -1` 会把光晕压到这层背景**下面** ——
+     实测表现为「光晕完全看不见，只剩卡片边缘一点点」。
+     改成 0：光晕浮在卡片背景之上、内容之下（内容是 z-index:1）。
+     配合上面的 `opacity` 和 `mix-blend` 不会是「糊一层色」，
+     因为 radial-gradient 的边缘本来就是透明的。 */
+  z-index: 0;
+  /* ⚠️ 溢出范围要够大（-42% / -30%），否则光晕被卡片自身的
+     背景色盖住 —— 第一版用 -28%/-18%，实测「几乎看不见」，
+     因为 radial-gradient 的有效发光区在中心 30~40%，
+     外扩不够的话整团光都落在卡片内部，被不透明的 --card 背景挡住。
+     光晕必须主要落在卡片**外面**才看得见。 */
+  inset: -42% -30% -34%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 38% at 32% 38%,
+      color-mix(in srgb, var(--glow-a, #6C8CFF) 76%, transparent), transparent 68%),
+    radial-gradient(34% 34% at 68% 62%,
+      color-mix(in srgb, var(--glow-b, #7C4DFF) 64%, transparent), transparent 70%);
+  /* 叠加模式：光晕和卡片底色融合，而不是盖一层粉 */
+  mix-blend-mode: screen;
+  filter: blur(30px);
+  opacity: .78;
+  transition: opacity var(--dur-fluid) ease;
+}
+.cover--css:hover::before { opacity: 1; }
+.cover > img {
+  position: relative;
+  z-index: 1;
+  border-radius: var(--r-card);
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* ==========================================================================
+   11) 景深分层滚动：三层不同速度 + 模糊/亮度由滚动进度驱动
+   ========================================================================== */
+
+/* 三层：--depth 0（前景，最快）/ 1（中景）/ 2（背景，最慢）
+   JS 每帧写 --scroll-progress（0~1），CSS 用它算 translateY 和 filter。
+   用 transform 而不是 background-position —— 走合成器。 */
+.depth-layer {
+  --depth: 1;
+  transform: translate3d(0, calc(var(--scroll-progress, 0) * var(--depth) * -46px), 0);
+  will-change: transform;
+}
+
+/* 模糊和亮度也由滚动驱动。注意：filter 每帧改会触发重绘，
+   所以只在「接近视区边缘」时才加 —— 中间区域保持 filter: none。
+   JS 会写 --blur-px，这里只做消费。
+
+   ⚠️ `--blur-px` 的上限在 motion.js 里（3.2px），不能随便放大。
+   实测：包住多行文本的容器一旦 blur 超过 ~1.5px 就完全糊掉，
+   用户看到的是「半屏突然花了」。景深只做暗示，不做滤镜特效。 */
+.depth-layer {
+  filter: blur(calc(var(--blur-px, 0) * 1px))
+          brightness(calc(1 - var(--dim, 0)));
+}
+
+/* ==========================================================================
+   12) 圆柱卷收列表：按视区位置做圆柱形变 + 两侧渐隐
+   ========================================================================== */
+
+/* 容器要有透视，否则 rotateY 是平的 */
+.cylinder-list {
+  /* ⚠️ perspective 不能小。1100px 时，列表里 20° 的 rotateY
+     在真机上看起来像「整个列表被 3D 翻转」，下半屏严重变形。
+     因为列表宽度（358px）接近 perspective 值，透视投影被极度放大。
+     经验值：perspective 至少是元素宽度的 **5~8 倍**。
+     这里用 2600px（358 × 7.3），20° 只表现为轻微的侧转。 */
+  perspective: 2600px;
+  perspective-origin: 50% 50%;
+}
+
+/* 每个列表项。JS 按「到视区中心的距离」写 --cy-rot / --cy-scale / --cy-dim。
+   transform-origin 在左右边缘 —— 这样旋转看起来像卷在圆柱面上。 */
+.cylinder-item {
+  --cy-rot: 0deg;
+  --cy-scale: 1;
+  --cy-dim: 0;
+  transform:
+    rotateY(calc(var(--cy-rot) * 1deg))
+    scale(var(--cy-scale));
+  transform-origin: center center;
+  opacity: calc(1 - var(--cy-dim));
+  filter: brightness(calc(1 - var(--cy-dim) * .55));
+  transition:
+    transform 160ms var(--ease-out-expo),
+    opacity 160ms linear,
+    filter 160ms linear;
+  will-change: transform, opacity;
+}
+
+/* 圆柱的「卷」效果：左右边缘的项要朝内转。
+   左侧项 rotateY 为正（向右转），右侧项为负。
+   JS 已经算好了符号，这里只保证过渡平滑。 */
+.cylinder-item.is-edge {
+  /* 边缘项再加一点模糊，强化景深感 */
+  filter: brightness(calc(1 - var(--cy-dim) * .55))
+          blur(calc(var(--cy-dim) * 1.6px));
+}
+
+/* ==========================================================================
+   13) 液滴粘连拖拽：液态连接桥 + 颈部变细 + 断开回弹
+   ========================================================================== */
+
+/* 拖拽源（原位留下的「坑」） */
+/* 原位的虚线「坑」。
+   ⚠️ 用 `outline` 而不是 `border` + `::after`：
+   卡片上有 `::before`（流光）和 `::after`（呼吸背光）已经被占用，
+   第三个伪元素无处可放；而且卡片的背景用了 `padding-box / border-box`
+   双层 clip，`::after` 的 inset:0 会被背景层盖住。
+   `outline` 画在边框外侧，不受背景 clip 影响，也不占伪元素。 */
+[data-drag].is-dragging {
+  outline: 2px dashed color-mix(in srgb, var(--accent) 68%, transparent);
+  outline-offset: 4px;
+}
+
+.drop-origin {
+  position: relative;
+}
+.drop-origin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 42%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur) ease;
+  pointer-events: none;
+}
+/* ⚠️ JS 给拖拽源加的类是 `is-dragging`（见 motion.js 的 onDown），
+   但上面的虚线框规则挂在 `.drop-origin.is-dragging` 上 ——
+   两个类名对不上，所以「原位置虚线框」从来不显示。
+   改成 `[data-drag].is-dragging`，和 JS 实际加的类一致。 */
+[data-drag].is-dragging::after { opacity: 1; }
+
+/* 拖拽源：关掉浏览器默认的触摸手势。
+   ⚠️ 不加这个，Android WebView 会把触摸当成滚动/点击处理，
+   甚至根本不派发 `pointermove` —— 表现是「按住了、卡片高亮了，
+   但拖不动、也没有液态桥」。
+   `touch-action: none` 让触摸事件完整交给 JS。 */
+[data-drag] {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 被拖的元素 */
+.drag-ghost {
+  position: fixed;
+  z-index: 95;
+  pointer-events: none;
+  border-radius: var(--r-card);
+  background: var(--card);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, .46);
+  will-change: transform;
+  /* 跟手：不做 transition，JS 直接写 transform */
+}
+
+/* 液态连接桥：一个 SVG path，JS 每帧重算。
+   放在 body 级别，跨越两个元素之间。 */
+.liquid-bridge {
+  position: fixed;
+  inset: 0;
+  /* ⚠️ 必须**高于**幽灵元素（.drag-ghost 是 z-index: 95）。
+     第一版设在 94，结果桥被幽灵卡片整个盖住 ——
+     实测表现为「有幽灵、有原位置虚线，但就是看不到桥」，
+     因为哑铃形大部分面积落在幽灵卡片底下。
+     桥应该浮在最上层，才是「拉丝」该有的观感。 */
+  z-index: 96;
+  pointer-events: none;
+  overflow: visible;
+}
+.liquid-bridge path {
+  /* ⚠️ 透明度不能太低。第一版用 fill 26% / stroke 46%，
+     实测「完全看不见」—— 因为桥大多叠在卡片或不透明背景上，
+     26% 的强调色几乎融进背景里。调到 fill 52% / stroke 72%，
+     并且描边加粗到 1.5，才在深色底上能看出「拉丝」。 */
+  fill: color-mix(in srgb, var(--accent) 52%, transparent);
+  stroke: color-mix(in srgb, var(--accent) 72%, transparent);
+  stroke-width: 1.5;
+  /* 液态感：轻微模糊让边缘柔化。不要超过 1px，否则形状糊掉 */
+  filter: blur(.5px);
+}
+
+/* 断开瞬间的回弹：两端缩成圆。
+   JS 加这个类，动画结束后移除。 */
+.drop-origin.is-snapping::after {
+  animation: snap-back 380ms var(--ease-spring);
+}
+.drag-ghost.is-snapping {
+  animation: snap-back 380ms var(--ease-spring);
+}
+
+@keyframes snap-back {
+  0%   { transform: scale(1);        opacity: 1; }
+  45%  { transform: scale(.72, .58); opacity: .8; }   /* 被拉扁 */
+  75%  { transform: scale(1.1, 1.14); opacity: 1; }   /* 回弹过冲 */
+  100% { transform: scale(1);        opacity: 1; }
+}
+
+/* 拖拽时的整体提示：光标 + 轻微旋转 */
+.drag-ghost.is-dragging {
+  cursor: grabbing;
+  transform: rotate(-1.2deg) scale(1.02);
+}
+
+/* ---- 折线图补充：数值标签 + 坐标轴 ---- */
+.chart-value-label {
+  font-size: var(--fs-13);
+  color: var(--text-dim);
+  font-weight: 500;
+  align-self: center;
+  margin-left: var(--sp-2);
+}
+
+/* ⚠️ 坐标轴用**绝对定位 + 百分比**，和上面的数据点共用同一套百分比坐标。
+   不能用 flex 均分 —— flex 是「每个标签占 1/N 宽，居中显示」，
+   而点是「第 i 个点在 i/(N-1) 的位置」。两者的数学不一样：
+   12 个点的 flex 会把首尾标签各让出半个格子的宽度，
+   实测错位约 14px，第一个月对准的其实是空白处。 */
+.chart-axis {
+  position: relative;
+  height: 18px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+/* 内层轨道：左右各 16px，和 .chart-plot 的 left/right 一致。
+   标签的 `left: N%` 以这一层为基准，首尾就落在 16px / (w-16px)。 */
+.chart-axis-track {
+  position: absolute;
+  inset: 0 16px;
+}
+.chart-axis span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.chart-axis span:first-child { transform: translateX(0); }
+.chart-axis span:last-child { transform: translateX(-100%); }
+
+/* ---- morph 面板内容 ---- */
+.morph-panel-title {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-16);
+  font-weight: 600;
+}
+.morph-panel-desc {
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-13);
+  line-height: 1.65;
+  color: var(--text-dim);
+}
+.morph-panel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.morph-panel-actions .btn { width: 100%; }
+
+/* ---- 抽屉列表 ---- */
+.sheet-list {
+  list-style: none;
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.sheet-item a {
+  display: flex;
+  align-items: center;
+  padding: var(--sp-3) var(--sp-4);
+  min-height: 48px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--fs-14);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-spring) var(--ease-spring),
+              background var(--dur) ease;
+}
+.sheet-item a:active {
+  transform: scale(.96);
+  background: var(--panel);
+}
+
+/* ---- 抽屉触发按钮（放在工具区）---- */
+.sheet-launcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--sp-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-card);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  color: var(--text);
+  font-size: var(--fs-14);
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-spring) var(--ease-spring),
+              background var(--dur) ease;
+}
+.sheet-launcher:active {
+  transform: scale(.96);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .3) inset;
+}
+
+/* 计数器的数字容器：flex 排列，每位数字等宽 */
+.odo-digits {
+  display: inline-flex;
+  align-items: baseline;
+}
+.chart-value-month {
+  font-size: var(--fs-12);
+  color: var(--text-faint);
+  font-weight: 500;
+  align-self: center;
+  margin-left: var(--sp-2);
+}
+
+/* y 轴刻度：最大值在上、0 在下。浮在图表左侧，不跟横向滚动。 */
+.chart-yscale {
+  position: absolute;
+  left: var(--sp-4);
+  top: 60px;                     /* 让开顶部的数字区 */
+  bottom: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  font-size: 10px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+  /* 淡淡的水印感，不抢数据点的视觉重心 */
+  opacity: .8;
+}
+.chart-yscale .chart-yzero { opacity: .7; }
+
+/* 绘图区：svg 和数据点共用这一层的 0~100% 坐标。
+   整体下移 28px 给 tooltip 留顶部空间 —— 比给 svg / 点分别加偏移可靠，
+   因为两者用同一套百分比，天然对齐。 */
+.chart-plot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28px;
+  bottom: 0;
+}

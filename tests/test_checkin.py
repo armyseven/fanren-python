@@ -5,9 +5,11 @@ from __future__ import annotations
 import http.client
 import json
 import re
+import sqlite3
 import threading
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -357,3 +359,348 @@ def test_page_bad_year_falls_back(client):
     status, body = _get(client, "/checkin?year=abc")
     assert status == 200
     assert "heat-grid" in body
+
+
+# ==========================================================================
+# 月度趋势（折线图数据源）
+#
+# 关键约束：**没有记录的月份必须补零**。折线图需要连续的时间轴，
+# 跳月会让线「折」到不相邻的位置，看起来像数据突变。
+# ==========================================================================
+
+def _seed_monthly(db, rows):
+    """往库里塞几条已签退的记录。rows = [(day, minutes), ...]"""
+    checkin.init(db)
+    with sqlite3.connect(db) as conn:
+        for day, mins in rows:
+            conn.execute(
+                "INSERT INTO checkin_session "
+                "(day,start_at,end_at,subject,subject_name,content,mastery,minutes,note,created_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (day, f"{day} 20:00:00", f"{day} 21:00:00",
+                 "py", "Python", "练习", "熟练", mins, "", f"{day} 20:00:00"),
+            )
+
+
+def test_trend_returns_requested_length(tmp_path):
+    trend = checkin.monthly_trend(tmp_path / "p.db", today=date(2026, 12, 28), months=12)
+    assert len(trend) == 12
+
+
+def test_trend_ends_at_current_month(tmp_path):
+    trend = checkin.monthly_trend(tmp_path / "p.db", today=date(2026, 12, 28))
+    assert trend[-1]["ym"] == "2026-12"
+    assert trend[0]["ym"] == "2026-01"
+
+
+def test_trend_crosses_year_boundary(tmp_path):
+    """12 个月跨年时，起点要退到上一年 —— 不能用 `year - 1` 硬减。"""
+    trend = checkin.monthly_trend(tmp_path / "p.db", today=date(2026, 3, 15), months=12)
+    assert trend[0]["ym"] == "2025-04"
+    assert trend[-1]["ym"] == "2026-03"
+
+
+def test_trend_sums_minutes_by_month(tmp_path):
+    db = tmp_path / "p.db"
+    _seed_monthly(db, [("2026-11-01", 30), ("2026-11-15", 45), ("2026-12-01", 60)])
+    by = {t["ym"]: t["value"] for t in
+          checkin.monthly_trend(db, today=date(2026, 12, 28))}
+    assert by["2026-11"] == 75
+    assert by["2026-12"] == 60
+
+
+def test_trend_fills_gap_months_with_zero(tmp_path):
+    """没记录的月份补 0，不跳月。"""
+    db = tmp_path / "p.db"
+    _seed_monthly(db, [("2026-01-05", 30), ("2026-12-05", 60)])
+    by = {t["ym"]: t["value"] for t in
+          checkin.monthly_trend(db, today=date(2026, 12, 28))}
+    assert by["2026-01"] == 30
+    assert by["2026-06"] == 0       # 中间月份必须有占位
+    assert by["2026-12"] == 60
+
+
+def test_trend_excludes_running_sessions(tmp_path):
+    """未签退（end_at 为 NULL）的不算 —— 时长还没定。"""
+    db = tmp_path / "p.db"
+    checkin.init(db)
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "INSERT INTO checkin_session "
+            "(day,start_at,end_at,subject,subject_name,content,mastery,minutes,note,created_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            ("2026-12-01", "2026-12-01 20:00:00", None,
+             "py", "Python", "练习", "熟练", 999, "", "2026-12-01 20:00:00"))
+    trend = checkin.monthly_trend(db, today=date(2026, 12, 28))
+    assert trend[-1]["value"] == 0
+
+
+def test_trend_label_is_chinese_month(tmp_path):
+    trend = checkin.monthly_trend(tmp_path / "p.db", today=date(2026, 12, 28))
+    assert trend[0]["label"] == "1月"
+    assert trend[-1]["label"] == "12月"
+
+
+def test_trend_empty_db_all_zero(tmp_path):
+    trend = checkin.monthly_trend(tmp_path / "p.db", today=date(2026, 12, 28))
+    assert all(t["value"] == 0 for t in trend)
+
+
+def test_trend_ignores_old_records(tmp_path):
+    """超出窗口的记录不能算进最近 N 个月。"""
+    db = tmp_path / "p.db"
+    _seed_monthly(db, [("2025-06-01", 500), ("2026-12-01", 60)])
+    trend = checkin.monthly_trend(db, today=date(2026, 12, 28), months=12)
+    assert trend[-1]["value"] == 60
+    assert all(t["value"] != 500 for t in trend)
+
+
+# ==========================================================================
+# 页面里的动效挂载点（回归测试）
+#
+# 这些选择器是 motion.js 的入口 —— 少了任何一个，对应的动效就静默失效，
+# 而且不报错（JS 里都是 `if (!el) return`）。所以要用测试钉住。
+# ==========================================================================
+
+def test_checkin_has_chart_mounts(client):
+    status, body = _get(client, "/checkin")
+    assert status == 200
+    # 折线图：滚动容器 / 数据点 / 计数器 / 数据源
+    assert "chart-scroll" in body
+    assert "chart-point" in body
+    assert "odo-digits" in body
+    assert 'class="chart-data"' in body
+    # y 轴刻度
+    assert "chart-yscale" in body
+
+
+def test_checkin_chart_data_is_valid_json(client):
+    """图表数据放在 <script type="application/json"> 里。
+
+    ⚠️ 回归点：第一版放在 `data-points="..."` 属性上，`|tojson` 输出的
+    双引号提前终结了 HTML 属性，JS 拿到的只是 `[{"`，JSON.parse 抛错 ——
+    计数器一个都不建，图表完全没有交互。
+    """
+    status, body = _get(client, "/checkin")
+    assert status == 200
+    m = re.search(r'<script type="application/json" class="chart-data">(.*?)</script>',
+                  body, re.S)
+    assert m, "找不到 chart-data script 标签"
+    data = json.loads(m.group(1))
+    assert isinstance(data, list) and len(data) == 12
+    assert set(data[0]) >= {"label", "value", "ym"}
+
+
+def test_checkin_chart_points_match_data(client):
+    """数据点数要和月份数一致 —— 否则磁吸会吸到空位。"""
+    status, body = _get(client, "/checkin")
+    assert status == 200
+    m = re.search(r'<script type="application/json" class="chart-data">(.*?)</script>',
+                  body, re.S)
+    n_months = len(json.loads(m.group(1)))
+    assert body.count('class="chart-point"') == n_months
+
+
+def test_checkin_has_depth_layer(client):
+    """景深分层的挂载点。"""
+    status, body = _get(client, "/checkin")
+    assert "depth-layer" in body
+
+
+def test_checkin_activity_list_is_cylinder(data_dir):
+    """学习活动列表要挂圆柱卷收。
+
+    ⚠️ 这个测试必须**先造一条记录**：整段列表在 `{% if checkin_groups %}`
+    里，空库时模板根本不渲染，断言会假失败（测的不是「有没有挂类名」，
+    而是「有没有数据」）。
+    """
+    import datetime
+
+    from pylearn.engine import checkin as _c
+
+    db = data_dir / "progress.db"
+    _c.init(db)
+    today = datetime.date.today().isoformat()
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "INSERT INTO checkin_session "
+            "(day,start_at,end_at,subject,subject_name,content,mastery,minutes,note,created_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (today, f"{today} 20:00:00", f"{today} 21:00:00",
+             "py", "Python", "练习", "熟练", 60, "", f"{today} 20:00:00"))
+
+    from pylearn.server import make_server
+    import threading
+    import time as _t
+
+    httpd = make_server("127.0.0.1", 0)
+    th = threading.Thread(target=httpd.serve_forever, daemon=True)
+    th.start()
+    port = httpd.server_address[1]
+    deadline = _t.time() + 5
+    while _t.time() < deadline:
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=1)
+            conn.request("GET", "/checkin")
+            resp = conn.getresponse()
+            body = resp.read().decode("utf-8")
+            conn.close()
+            break
+        except OSError:
+            _t.sleep(0.05)
+    httpd.shutdown()
+
+    assert "cylinder-list" in body
+    assert "cylinder-item" in body
+
+
+# ==========================================================================
+# 「我的」页的动效挂载点
+# ==========================================================================
+
+def test_me_has_morph_mounts(client):
+    """流体形变的挂载点。
+
+    motion.js 里全是 `if (!el) return`，少一个选择器对应的动效就静默失效。
+    """
+    status, body = _get(client, "/me")
+    assert status == 200
+    assert "morph-trigger" in body
+    assert "morph-panel" in body
+    assert "morph-backdrop" in body
+
+
+def test_me_has_sheet_mounts(client):
+    """底部抽屉的挂载点 + 启动按钮。"""
+    status, body = _get(client, "/me")
+    assert status == 200
+    assert "sheet-handle" in body
+    assert "sheet-backdrop" in body
+    assert "sheet-launcher" in body
+
+
+def test_base_loads_motion_js(client):
+    """base.html 必须引入 motion.js，否则所有动效都不生效。"""
+    status, body = _get(client, "/")
+    assert status == 200
+    assert "/static/motion.js" in body
+
+
+def test_index_has_stagger_and_se(client):
+    """课程页要有交错入场 + 共享元素转场的挂载点。"""
+    status, body = _get(client, "/")
+    assert status == 200
+    assert "stagger" in body
+    assert "data-se" in body
+
+
+# ==========================================================================
+# 动效的「可读性红线」—— 这组数值被真机打回过，钉住防回归
+# ==========================================================================
+
+def test_depth_blur_is_subtle():
+    """景深模糊上限必须很小。
+
+    ⚠️ 第一版用 3.2px，包住多行内容的 section 在滚到边缘时**整片糊掉**，
+    文字全部不可读。景深只做暗示，不做滤镜特效 —— 上限 1.4px。
+    """
+    css = Path("pylearn/static/motion.js").read_text()
+    assert "* 1.4 : 0" in css, "景深模糊上限被改大了？超过 ~1.5px 会糊掉文字"
+    assert "* 3.2 : 0" not in css, "3.2px 的模糊会让内容不可读"
+
+
+def test_cylinder_rotation_is_readable():
+    """圆柱卷收的旋转角/渐隐必须保守。
+
+    ⚠️ 34° / 0.72 渐隐时，边缘项几乎看不见且文字倾斜到难辨认。
+    这个效果是「提示列表还在延伸」，不是把边缘内容藏起来。
+    """
+    css = Path("pylearn/static/motion.js").read_text()
+    assert "const MAX_ROT = 20;" in css, "旋转角过大（>25°）会让文字难辨认"
+    assert "const MAX_DIM = 0.34;" in css, "渐隐过强（>0.5）会让边缘项看不见"
+
+
+def test_touch_action_on_drag_source():
+    """拖拽源必须有 `touch-action: none`。
+
+    ⚠️ 不加这个，Android WebView 会把触摸当滚动处理，
+    甚至不派发 `pointermove` —— 表现为「按住了但拖不动」。
+    """
+    css = Path("pylearn/static/app.css").read_text()
+    assert "touch-action: none" in css
+
+
+def test_pointer_capture_is_guarded():
+    """`setPointerCapture` 必须包 try/catch。
+
+    ⚠️ 对合成事件调用会抛 NotFoundError，打断整个 pointerdown handler，
+    导致「幽灵出现了但拖不动、也没有连线」。
+    """
+    js = Path("pylearn/static/motion.js").read_text()
+    # ⚠️ 要匹配**调用**（`src.setPointerCapture?`），不是注释里的提及 ——
+    # 文件开头的大段注释也写了 "setPointerCapture"，
+    # 用 `js.index(...)` 会命中注释，断言就失去意义了。
+    call_idx = js.index("src.setPointerCapture")
+    assert "try {" in js[max(0, call_idx - 300):call_idx], \
+        "setPointerCapture 没有被 try 包住"
+
+
+def test_liquid_bridge_has_svg_size():
+    """液滴桥的 SVG 必须设 width/height。
+
+    ⚠️ 不设的话内部坐标系锁死在 300×150（替换元素默认尺寸），
+    画在屏幕坐标上的路径只有落在 300×150 内的一小块能显示。
+    """
+    js = Path("pylearn/static/motion.js").read_text()
+    assert "svg.setAttribute('width', '100%')" in js
+    assert "svg.setAttribute('height', '100%')" in js
+
+
+def test_leading_zeros_are_dimmed():
+    """计数器的前导零要淡化，不能直接显示。
+
+    ⚠️ 直接 padStart 会显示成「0900 分钟」，用户看到的就是错值；
+    不补零又会让数字宽度抖动。淡化是折中。
+    """
+    js = Path("pylearn/static/motion.js").read_text()
+    assert "firstSig" in js
+    # 0.05：0.18 在真机上还能看出灰影，用户仍会读成错值
+    assert "'0.05'" in js
+
+
+def test_motion_js_loaded_before_close_body(client):
+    """motion.js 用 defer 加载，且必须在 app.js 之后（依赖它在前面定义的工具）。"""
+    status, body = _get(client, "/")
+    assert status == 200
+    i_app = body.index("app.js")
+    i_motion = body.index("motion.js")
+    assert i_app < i_motion, "motion.js 必须在 app.js 之后加载"
+
+
+def test_chart_odo_digits_scoped(client):
+    """计数器只挂在 .odo-digits 上。
+
+    ⚠️ 挂在 .chart-value 上会连 .chart-value-month / .chart-value-unit
+    一起清空 —— 月份标签和单位会永久消失。
+    """
+    js = Path("pylearn/static/motion.js").read_text()
+    assert "$('.odo-digits', wrap)" in js
+
+
+def test_chart_points_have_snap_align():
+    """数据点必须有 scroll-snap-align（磁吸的基础）。"""
+    css = Path("pylearn/static/app.css").read_text()
+    assert "scroll-snap-align: center" in css
+    assert "scroll-snap-type: x proximity" in css
+
+
+def test_perspective_is_large_enough():
+    """perspective 必须远大于元素宽度。
+
+    ⚠️ 900px 配 358px 宽的卡片（只有 2.5 倍），7° 倾斜就会让边缘明显变形，
+    真机上像「卡片在翻」。经验值是元素宽度的 5~8 倍。
+    """
+    css = Path("pylearn/static/app.css").read_text()
+    assert "perspective: 900px" not in css, "900px 会让卡片倾斜时明显变形"
+    assert "perspective: 2400px" in css
+    assert "perspective: 2600px" in css

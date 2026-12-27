@@ -53,7 +53,20 @@
   <h2 class="section-title">全部科目</h2>
   <div class="subject-grid">
     {% for s in subjects_list %}
-    <a class="subject-card" href="/practice?subject={{ s.key }}">
+    {# 每门科目一个固定色相：Python 青绿 152、Linux 橙 32、Docker 天蓝 196、
+       K8s 紫 278、驾照 红 4。
+
+       两个教训：
+       1. 不能用「按序号递增色相」—— 实测 220/246/272 全是蓝紫，
+          相邻卡片看着毫无区别。
+       2. 色相之间要留够间隔（≥60°）。Docker 原本用 212、K8s 用 246，
+          只差 34°，在深色底 + blur 之后几乎分不出来，
+          实测「蓝卡右侧渗出紫调」。改成 196 / 278（差 82°）才分得开。 #}
+    {% set subject_hue = {'py': 152, 'linux': 32, 'docker': 196, 'k8s': 278, 'driving': 4} %}
+    <a class="subject-card cover cover--css"
+       href="/practice?subject={{ s.key }}" data-se=".subject-card" data-drag
+       style="--glow-a: hsl({{ subject_hue.get(s.key, 220) }} 82% 62%);
+              --glow-b: hsl({{ (subject_hue.get(s.key, 220) + 60) % 360 }} 78% 58%);">
       <span class="subject-icon" aria-hidden="true">{{ s.icon }}</span>
       <span class="subject-name">{{ s.name }}</span>
       <span class="subject-count">{{ s.total }} 题</span>
@@ -76,9 +89,15 @@
   {% endif %}
 </section>
 
-<section class="stage-grid">
+<section class="stage-grid stagger">
   {% for stage in stages %}
-  <article class="card stage-card">
+  {# cover-glow：封面取色光晕。
+     这里没有真实图片，所以用阶段序号做色相偏移生成主色 ——
+     每个阶段一个颜色，卡片底部透出一团柔光，切换/滚动时不刺眼。
+     JS 的 initCoverGlow 只处理 <img>，纯 CSS 的光晕不需要 JS。 #}
+  <article class="card stage-card cover cover--css"
+           style="--glow-a: hsl({{ 220 + loop.index0 * 26 }} 82% 62%);
+                  --glow-b: hsl({{ 280 + loop.index0 * 26 }} 78% 58%);">
     <header class="stage-head">
       <span class="stage-badge">L{{ stage.stage }}</span>
       <h2 class="stage-title">{{ stage.title }}</h2>
