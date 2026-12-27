@@ -1808,3 +1808,78 @@ html[data-theme="light"] {
   pointer-events: none;
   z-index: -1;
 }
+
+/* ==========================================================================
+   在线教程入口
+   ========================================================================== */
+
+.web-sites {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.web-site {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  text-decoration: none;
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s ease;
+}
+
+.web-site:active { background: #22272F; }
+
+.web-site-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  background: var(--accent-soft);
+  border-radius: var(--r-btn);
+  color: var(--accent);
+}
+
+.web-site-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.web-site-body {
+  flex: 1;
+  min-width: 0;          /* 关键：flex 子项要能收缩，否则长文本撑破布局 */
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.web-site-name {
+  font-size: var(--fs-15);
+  font-weight: 600;
+}
+
+.web-site-desc {
+  font-size: var(--fs-13);
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.web-site-arrow {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--text-faint);
+}
+
+@media (max-width: 640px) {
+  .web-site { padding: var(--sp-4); gap: var(--sp-3); }
+  .web-site-icon { width: 40px; height: 40px; }
+  .web-site-desc { font-size: 13.5px; }
+}

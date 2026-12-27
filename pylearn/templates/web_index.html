@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}在线教程 · {{ app_name }}{% endblock %}
+{% block status_lesson %}在线教程{% endblock %}
+
+{% block sidebar %}{% endblock %}
+
+{% block content %}
+<h1 class="lesson-title">在线教程</h1>
+
+<p class="prose dim" style="margin: -6px 0 20px;">
+  两个站点的内容已在 App 内重新排版：单列、深色、代码可横向滚动。需要联网。
+</p>
+
+<div class="web-sites">
+  {% for s in sites %}
+  <a class="web-site" href="/web/{{ s.key }}">
+    <span class="web-site-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="{{ s.icon }}"/>
+      </svg>
+    </span>
+    <span class="web-site-body">
+      <span class="web-site-name">{{ s.name }}</span>
+      <span class="web-site-desc">{{ s.desc }}</span>
+    </span>
+    <svg class="web-site-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 6l6 6-6 6"/>
+    </svg>
+  </a>
+  {% endfor %}
+</div>
+
+<section class="block" style="margin-top: 28px;">
+  <h2 class="section-title">说明</h2>
+  <ul class="prose">
+    <li>内容是原站原文，App 只做排版适配，不翻译、不摘要、不改写。</li>
+    <li>看过的页面会缓存在本地，断网也能重新打开。</li>
+    <li>原站的广告、脚本、弹窗一律不加载。</li>
+    <li>教程版权归原作者所有。</li>
+  </ul>
+</section>
+{% endblock %}

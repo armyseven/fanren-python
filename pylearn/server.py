@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from pylearn import config
 from pylearn.engine import progress
 from pylearn.platform import paths
-from pylearn.routes import api, checkin_routes, notes_api, pages
+from pylearn.routes import api, checkin_routes, notes_api, pages, web_routes
 
 ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("GET", re.compile(r"^/$"), pages.index),
@@ -68,6 +68,11 @@ ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("POST", re.compile(r"^/api/notes/save$"), notes_api.save_export),
     ("POST", re.compile(r"^/api/notes/import$"), notes_api.import_note),
     ("GET", re.compile(r"^/notes-assets/(?P<path>[\w./\-]+)$"), notes_api.attachment_file),
+    # ---- 在线教程（菜鸟教程 / 鸟哥私房菜）----
+    ("GET", re.compile(r"^/web$"), web_routes.index),
+    ("GET", re.compile(r"^/web/(?P<site>runoob|vbird)$"), web_routes.site_index),
+    # 正文页：path 可以带多层目录和 .php/.html 后缀
+    ("GET", re.compile(r"^/web/(?P<site>runoob|vbird)/(?P<path>.+)$"), web_routes.page),
 ]
 
 
@@ -81,7 +86,7 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "FanRenXiuxianzhuan/0.1.6"
+    server_version = "FanRenXiuxianzhuan/0.1.7"
     protocol_version = "HTTP/1.1"
 
     # ---- 基础响应 -------------------------------------------------
