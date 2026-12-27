@@ -1,58 +1,111 @@
 # HANDOFF — PyLearn / 凡人修仙传
 
 > **给接手 AI 的一句话**：这是个离线刷题 App（Python + Briefcase 打 APK）。
-> 0.1.5 已完成：新增「学习打卡」（签到/签退 + GitHub 风格年度热力图），
-> **已构建、已真机验证、已提交**。
-> **唯一没做完的是「上传 GitHub」——缺用户授权**。看第 7 节。
+> **0.1.6 已完成**：修好三个「点了没反应」（文件选择 / 导出下载 / 返回键）、
+> 全站字号 px → rem 并整体放大、界面按 UI UX Pro Max 重排。
+> **已构建、已真机逐项验证、已提交、已推送、已发 Release（含 APK）**。
+> 0.1.5 保留在 `dist/archive/` 和 git tag `v0.1.5`。
 
 **项目路径**：`/Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk`
 **文档语言**：中文（用户要求）
-**最后更新**：2026-12-26 23:25
+**最后更新**：2026-12-27 16:20
 
 ---
 
-## 1. 今天做了什么（按时间线）
+## 0. 0.1.6 做了什么（**接手先读这段**）
+
+### 三个原生功能：Toga 的 WebView 缺三样东西
+
+| 缺什么 | 症状 | 补法 |
+|---|---|---|
+| `WebChromeClient` | `<input type="file">` 点了不弹选择器 | `android_bridge/chrome.py` |
+| `DownloadListener` | 导出 PDF 点了毫无反应 | `android_bridge/download.py` + 前端改走 `/api/notes/save` |
+| `OnBackPressedCallback`（enabled） | 返回键直接退出 App | `android_bridge/native.py` |
+
+### 踩过的坑（**每条都是真机验证出来的，别重复踩**）
+
+1. **`WebChromeClient` 是抽象类**，`dynamic_proxy` 继承不了
+   （`is not a Java interface`）。必须 `static_proxy` + `pyproject.toml`
+   的 `build_gradle_extra_content` 声明。
+2. **`@Override` 参数必须是 Java 类型**。写 `object`/`str` 报
+   `cannot resolve 'object' (binding not found)`；写 `Object` 能过检查但
+   生成的方法签名对不上父类 → 「方法不会覆盖或实现超类型的方法」。
+   要写精确的 `WebView`。
+3. **原始类型用 `jlong` 不是 `java.lang.Long`**（后者是装箱类型）。
+4. **`onReceiveValue` 必须主线程调用**，否则 WebView 静默丢弃
+   （不抛异常、不打日志，JS 永远收不到 change）。
+5. **`<input type="file">` 不能加 `hidden`**（`display:none`）。Android WebView
+   里这种 input 回传 Uri 后**不触发 `change`**。用 off-screen + 1×1 + `opacity:0`。
+6. **`btoa(String.fromCharCode(...new Uint8Array(buf)))` 对 1MB+ 文件栈溢出**
+   （`Maximum call stack size exceeded`）。改用 `FileReader.readAsDataURL()`。
+7. **WebView 的下载管线三条路都不通**（见下），最终绕开：前端 base64 →
+   `POST /api/notes/save` → Python 落盘。
+8. **`briefcase package` 不会重新拷贝 `sources/`**。改了源码但 APK 里是旧代码，
+   构建还「成功」。`build_apk.sh` 里加了 `rsync`，**不能删**。
+9. **WebView 包装层级**：`toga.WebView` → `._impl`（Toga 后端）→ `.native`
+   （`android.webkit.WebView`）。只跟 `.native` 会停在 Toga 后端对象上。
+
+### WebView 下载管线为什么不通（三条路都试过）
+
+| 做法 | 结果 |
+|---|---|
+| 直接导航到导出 URL | WebView 读进内存 → 给原生层 `blob:` URL → 原生层抓不到 → **0 字节文件** |
+| `fetch` + `URL.createObjectURL()` + `<a download>` | blob URL 走内部通道，**不触发 DownloadListener** |
+| `fetch` + `FileReader` → data URL + `<a download>` | WebView 又把 data URL 转成 blob URL，回到第一种 |
+
+**唯一可行**：前端 `fetch` → base64 → `POST /api/notes/save` → Python 写
+`getExternalFilesDir(DIRECTORY_DOWNLOADS)`（不需要存储权限）。
+
+---
+
+## 1. 时间线
 
 | 时间 | 提交 | 内容 |
 |---|---|---|
-| 17:47–18:15 | `8f22b4f` `acfbe4f` `fb02dc2` `a2b151d` `df00964` | **0.1.0 基线**：29 课时 Python 自学系统、86 测试、真机验证、App 图标注入 |
-| 18:15–21:15 | `d766c41` | **0.1.3**：图标换成新 logo、UI 玻璃拟态改版、新增笔记板块（Markdown+图片+PDF 导出）、新增搜索、新增 Linux/Docker/K8s/驾照四门副科、作者署名、开源三件套 |
+| 17:47–18:15 | `8f22b4f` 等 | **0.1.0 基线**：29 课时 Python 自学系统、86 测试、真机验证、图标注入 |
+| 18:15–21:15 | `d766c41` | **0.1.3**：新 logo、UI 玻璃拟态、笔记板块、搜索、四门副科、作者署名、开源三件套 |
 | 21:15–22:14 | `3097e14` | **0.1.4**：四门副科各扩到 2 万题 |
-| 22:20–23:25 | `2c2b247` | **0.1.5**：学习打卡（签到/签退 + 年度热力图 + 学习活动），**本次核心工作** |
+| 22:20–23:25 | `2c2b247` | **0.1.5**：学习打卡（签到/签退 + 年度热力图 + 学习活动） |
+| 12:00–16:20 | `b00ed85` | **0.1.6**：三个原生功能 + 字号系统，**本次核心工作** |
 
-### 用户提的需求（原话）
+### 用户需求（原话）
 
-1. **0.1.2 轮**：除 Python 外其他科目也要「几万题库」+ 作者署名 `armyseven` / `army.seven@outlook.com` + 上传 GitHub 公开仓库并建项目首页
+1. **0.1.2 轮**：除 Python 外其他科目也要「几万题库」+ 作者署名 + 上传 GitHub
 2. **0.1.3 轮**：优化 0.1.2 → 0.1.3，保留 0.1.2；新增科目要「最新、准确」
-3. **0.1.4 轮**：Linux / Docker / K8s / 驾照**各要几万道题**，都要「最新、准确」
-4. **0.1.5 轮**（最新）：
-   > 增加签到页面，学习前签到，显示签到时间，学习后签到，显示记录签到后时间，
-   > 学习内容学习情况，显示签到情况**类似我给你的图片认真刻画**
-   >
-   > （图片 = GitHub Contributions 深色热力图：341 contributions in the last year、
-   > 7 行 × 53 列、月份标签压在列上方、左侧只标 Mon/Wed/Fri、右下 Less→More 图例、
-   > 右侧年份竖排、下方 Contribution activity 时间线）
+3. **0.1.4 轮**：Linux / Docker / K8s / 驾照**各要几万道题**
+4. **0.1.5 轮**：增加签到页面，类似 GitHub Contributions 热力图
+5. **0.1.6 轮**（最新）：
+   > 1-增加屏幕内划第一次返回到上一步，内划第二次退出程序；如果没办法实现就增加按钮
+   > 2-新版本上传到github新版本标签
+   > 3-用UI UX Pro Maxskill优化界面、排版、优化质感
+   > 4-笔记点击插入图片/文件按钮没办法选择文件
+   > 5-笔记点击导出也没反应
+   > 字体太小不太方便看，别忘了也优化下
 
 ---
 
-## 2. 当前状态（一句话一项，都已验证）
+## 2. 当前状态（都已验证）
 
 | 项 | 状态 | 证据 |
 |---|---|---|
-| 版本 | **0.1.5** | `pyproject.toml` 第 3、26 行；`server.py` 的 `server_version` |
-| 题库总量 | **144,668** | 与 0.1.4 相同，本轮未动题库（见第 3 节） |
-| 测试 | **214 项全绿** | `uv run pytest` → `214 passed in 64s`（175 旧 + 39 新） |
-| APK | 已构建 + **真机验证通过** | `dist/PyLearn-0.1.5-arm64-v8a-debug.apk`（30MB，`build_id=0.1.5-20261226230627`）；emulator-5554 上装过、跑过、点过 |
+| 版本 | **0.1.6** | `pyproject.toml:3,26` |
+| 测试 | **215 passed** | `uv run pytest` |
+| APK | 已构建、**已真机验证** | `dist/PyLearn-0.1.6-arm64-v8a-debug.apk`（30,780,874 字节，`build_id=0.1.6-20261227161151`） |
+| 0.1.5 保留 | ✅ | `dist/archive/PyLearn-0.1.5-arm64-v8a-debug.apk` + tag `v0.1.5` |
+| 0.1.6 归档 | ✅ | `dist/archive/PyLearn-0.1.6-arm64-v8a-debug.apk` |
+| GitHub | ✅ 已推送 | `armyseven/fanren-python` main = `b00ed85` |
+| Release | ✅ 已发布 | https://github.com/armyseven/fanren-python/releases/tag/v0.1.6（含 APK） |
+| CI | ✅ success | run `52079917608` |
+| 工作区 | 干净 | `git status --short` 无输出 |
+| 题库总量 | **144,668** | 0.1.6 未动题库 |
 | 0.1.4 保留 | ✅ | `dist/archive/PyLearn-0.1.4-arm64-v8a-debug.apk` + git `3097e14` |
 | 0.1.3 保留 | ✅ | `dist/archive/PyLearn-0.1.3-arm64-v8a-debug.apk` + git `d766c41` |
 | 0.1.2 保留 | ⚠️ **仅 APK** | git 历史里没有 0.1.2 独立提交，代码随 `d766c41` 一起演进 |
 | 作者署名 | ✅ | `pyproject.toml:29`、`config.py:15-17`、关于页、报告导出、LICENSE |
-| 工作区 | 干净 | `git status --short` 无输出 |
-| **GitHub 上传** | ❌ **未完成** | 见第 7 节 |
 
 ---
 
-## 3. 0.1.5 做了什么（本轮核心）
+## 3. 0.1.5 做了什么（历史记录）
 
 ### 3.1 新增文件
 
@@ -338,79 +391,51 @@ print(re.findall(rb'0\.1\.5-\d{14}', inner.read('pylearn/build_info.pyc')))
 
 ---
 
-## 7. 未完成：GitHub 上传（**卡在这里，需要用户授权**）
+## 7. GitHub 发布（**已完成**）
 
-### 现状
-
-- `gh` CLI **已安装**：`/opt/homebrew/bin/gh` v2.108.0
-- **未登录**：`gh auth status` → `You are not logged into any GitHub hosts`
-- **无远程**：`git remote -v` 空
-- **无标签**：`git tag` 空
-- SSH 公钥**未**加到 GitHub（`ssh -T git@github.com` → `Permission denied (publickey)`）
-- 无 `GH_TOKEN` / `GITHUB_TOKEN` 环境变量
-
-### 需要用户做的一件事（三选一）
-
-| 方案 | 操作 |
-|---|---|
-| **A. token（最快）** | 去 https://github.com/settings/tokens 建 classic token（勾 `repo`），把值给 AI |
-| **B. 网页授权** | 用户自己跑 `gh auth login`（选 HTTPS → 浏览器授权），完事告诉 AI |
-| **C. SSH key** | 把 `~/.ssh/id_ed25519.pub` 内容加到 GitHub → Settings → SSH keys |
-
-**倾向 A 或 B。**
-
-### 授权完成后要做的（按顺序）
+仓库：https://github.com/armyseven/fanren-python
 
 ```bash
 export PATH="/opt/homebrew/bin:$PATH"
 cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
 
-# 1. 确认登录
-gh auth status
+# 推送
+git push -u origin main
 
-# 2. 建公开仓库并推送（pyproject.toml 里 url 已写 fanren-python）
-gh repo create armyseven/fanren-python --public --source=. --push \
-   --description "离线多科目刷题 App：Python / Linux / Docker / K8s / 驾照，14 万题"
-
-# 3. 加 topics
-gh repo edit --add-topic python --add-topic android --add-topic apk \
-   --add-topic quiz --add-topic offline --add-topic learning
-
-# 4. 打 tag 并发 Release（附 APK）
-git tag -a v0.1.5 -m "0.1.5 — 学习打卡"
-git push origin v0.1.5
-gh release create v0.1.5 dist/PyLearn-0.1.5-arm64-v8a-debug.apk \
-   --title "0.1.5" --notes-file RELEASE_NOTES.md
-
-# 也可以补发 0.1.3 / 0.1.4 的历史 Release（APK 在 dist/archive/）
+# 打 tag + Release（附 APK）
+git tag -a v0.1.6 -m "0.1.6 — 原生能力补齐 + 字号系统"
+git push origin v0.1.6
+gh release create v0.1.6 dist/PyLearn-0.1.6-arm64-v8a-debug.apk \
+   --title "0.1.6 — 原生能力补齐 + 字号系统" --notes-file RELEASE_NOTES.md
 ```
 
-### 仓库需要的东西（都已备好，就在仓库里）
-
-- `README.md` — 五科目表、功能（含打卡）、构建流程、项目结构、开发约定、已知限制
-- `LICENSE` — MIT，`Copyright (c) 2026 armyseven`
-- `.github/workflows/test.yml` — CI（pytest + `scripts/check_bank.py`）
-- `.gitignore` — 已排除 `out.txt` / `test.txt` / `*.log` / `.idea/` / `.vscode/` / `*.swp`
+已发布的 tag：`v0.1.5`、`v0.1.6`（0.1.5 的 Release 未发，APK 在 `dist/archive/`）
 
 ### 提交前检查清单
 
 ```bash
 git status --short                                    # 确认无调试残留
-git log --oneline -1                                  # 2c2b247
+git log --oneline -1                                  # b00ed85
 grep -rn "password\|token\|secret\|\.pem\|\.key" --include="*.py" pylearn/ | head
-# 上面这条要人工看，确认没有硬编码凭证（当前没有）
+# 上面这条要人工看，确认没有硬编码凭证（当前只有题库里的示例字符串）
 ```
 
 ---
 
 ## 8. 交给下一个 AI 的活（按优先级）
 
-### P0：GitHub 上传
-等用户授权（第 7 节）。授权后按第 7 节命令执行。
+### P0：无（0.1.6 全部完成）
 
-### P1：打卡功能的真机细验（可选，已做过一轮）
+### P1：0.1.6 真机细验（可选，核心路径已验）
 
-**已验**：6 个 Tab、签到→签退、热力图 7×53 不横向滚动、时间线、科目分布。
+**已验**：文件选择器能弹出并选中文件、附件上传落盘、导出 PDF 中文正常、
+返回键第一次回上一页 / 第二次退出、5 个 Tab、字号切换。
+
+**未验**：
+- 浅色模式（只在深色下测过）
+- 超宽屏（>1120px）布局
+- 笔记 ZIP 导出（含附件）
+- 字号「特大」档在长笔记下的排版
 
 还可以验：
 - 真机上点「签退并记录」后，时间线是否立刻出现新条目
