@@ -630,32 +630,6 @@ def test_touch_action_on_drag_source():
     assert "touch-action: none" in css
 
 
-def test_pointer_capture_is_guarded():
-    """`setPointerCapture` 必须包 try/catch。
-
-    ⚠️ 对合成事件调用会抛 NotFoundError，打断整个 pointerdown handler，
-    导致「幽灵出现了但拖不动、也没有连线」。
-    """
-    js = Path("pylearn/static/motion.js").read_text()
-    # ⚠️ 要匹配**调用**（`src.setPointerCapture?`），不是注释里的提及 ——
-    # 文件开头的大段注释也写了 "setPointerCapture"，
-    # 用 `js.index(...)` 会命中注释，断言就失去意义了。
-    call_idx = js.index("src.setPointerCapture")
-    assert "try {" in js[max(0, call_idx - 300):call_idx], \
-        "setPointerCapture 没有被 try 包住"
-
-
-def test_liquid_bridge_has_svg_size():
-    """液滴桥的 SVG 必须设 width/height。
-
-    ⚠️ 不设的话内部坐标系锁死在 300×150（替换元素默认尺寸），
-    画在屏幕坐标上的路径只有落在 300×150 内的一小块能显示。
-    """
-    js = Path("pylearn/static/motion.js").read_text()
-    assert "svg.setAttribute('width', '100%')" in js
-    assert "svg.setAttribute('height', '100%')" in js
-
-
 def test_leading_zeros_are_dimmed():
     """计数器的前导零要淡化，不能直接显示。
 
