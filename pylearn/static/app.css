@@ -1605,11 +1605,24 @@ select:focus-visible, summary:focus-visible {
 /* 课程页的「上一课 / 下一课」在手机上吸底。原因同 .bank-actions：
    底部 Tab 是 fixed 的，不吸底的话最后一行按钮会滚到 Tab 条后面点不到。 */
 @media (max-width: 639px) {
+  /* ⚠️ sticky 的 bottom 必须包含 Tab 栏的**上浮间距**，不只是栏高。
+     Tab 栏现在悬浮（bottom: 8px + 圆角胶囊），而 --tabbar-h 是「栏高 + 上浮」，
+     所以这里用 calc(var(--tabbar-h) + var(--sp-2)) 才真正让开。
+     第一版只写 var(--tabbar-h)，实测「上一课/下一课」按钮下半截被 Tab 栏压住。
+
+     ⚠️ 背景不能用 var(--bg) 实色：它会画成一个不透明矩形，把下方内容
+     整片盖住（看起来像内容被切断）。用玻璃材质 + 上下渐隐，
+     既能挡住穿过来的文字，又不会形成硬边界。 */
   .lesson-nav {
     position: sticky;
     bottom: calc(var(--tabbar-h) + var(--sp-2));
     z-index: 15;
     background: var(--bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+    /* 上边缘用 mask 渐隐，避免实色背景出现一条硬边（看起来像被切断） */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
     padding: var(--sp-2) 0;
     margin-top: var(--sp-4);
   }
