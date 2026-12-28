@@ -52,16 +52,16 @@ class FileChooserClient(static_proxy(WebChromeClient)):
     def onShowFileChooser(self, webview, callback, params):
         """用户点了 `<input type="file">`。
 
-        ⚠️ 实测踩坑：**不要走 `toga_app().start_activity(intent, on_complete=...)`**。
-        Toga 的 `onActivityResult` 会打印日志（`Toga app: onActivityResult
-        requestCode=0 resultCode=-1 resultData=<...>`）但**不会调用**我们传的
-        `on_complete` —— 它只转发给 Toga 自己注册的 `Dialog`/`Intent` 处理器，
-        自定义的 Python 回调被丢掉了。表现是：文件选完了、App 回到了前台，
-        但页面上的图片/文件始终不出现，控制台也没有任何报错。
+        ⚠️ 这里必须用 `toga_app().start_activity(intent, on_complete=...)`。
+        参数名是 **`on_complete`**（Toga 源码 `def start_activity(self, activity,
+        *options, on_complete=None)`），不是 `on_result` —— 写错会**静默忽略**，
+        不报错，只是回调永远不触发。
 
-        正确做法：自己用 `startActivityForResult` 拿结果，并且把 requestCode
-        **注册到 Toga 的 `running_intents`** 里 —— Toga 的 `onActivityResult`
-        就是靠这个字典分发的，注册了它才会把结果交回给我们。
+        ⚠️ 反过来，**不要**手动 `startActivityForResult` + 往 `running_intents`
+        里注册回调：Toga 的 `onActivityResult` 只处理它自己 `start_activity()`
+        创建的那批 Intent，手动注册的回调它不会调用；而且手动注册会**污染**
+        这个字典，反而让正常的 `start_activity` 回调也不触发。
+        （实测：onActivityResult 打了日志、requestCode 对得上，注册的函数毫无反应。）
         """
         # 上一次还没回就来了新的：先把旧的结掉，否则旧的那次永久悬挂。
         # 实测场景：用户点了按钮又快速点第二次。
@@ -87,26 +87,9 @@ class FileChooserClient(static_proxy(WebChromeClient)):
             if activity is None:
                 raise RuntimeError("拿不到原生 Activity")
 
-            # ⚠️ 不要注册到 `running_intents` —— Toga 自己管这个字典，
-            # 手动塞进去的回调**不会被调用**（实测：onActivityResult 打了日志，
-            # requestCode 对得上，但我们注册的 Python 函数毫无反应）。
-            # Toga 的 `onActivityResult` 只处理它自己 `start_activity()` 时
-            # 创建的那批 Intent，手动 startActivityForResult 的结果它直接丢弃。
-            #
-            # 所以这里**不走 Activity 结果**，改成让 WebView 自己处理：
-            # 用 `WebChromeClient` 的标准姿势 —— 直接调 `callback.onReceiveValue()`
-            # 需要拿到 Uri，而 Uri 只能从结果 Intent 里取。
-            # 折中方案：让 Toga 用 `start_activity` 打开（它认这个 Intent），
-            # 但结果改由**我们自己的 onActivityResult 钩子**接。
-            #
-            # 实际上最简单的路：Toga 的 `start_activity(intent, on_complete=...)`
-            # 参数名在 0.4.x 里是 `on_result` 不是 `on_complete`。之前传错了，
-            # 所以回调没被触发（不会报错，只是静默忽略）。
-            # ✅ 正确的 API：`start_activity(intent, on_complete=回调)`。
-            #    （Toga 0.4.x 源码：`def start_activity(self, activity, *options,
-            #      on_complete=None)`，参数名就是 `on_complete`，不是 `on_result`。
-            #      之前传 `on_complete` 也没生效，是因为当时 `running_intents`
-            #      被手动注册污染了 —— 见 `_intent_registry` 的说明。）
+            # 用 Toga 的 `start_activity` 打开（参数名就是 `on_complete`）。
+            # 不走手动 startActivityForResult + 注册 running_intents ——
+            # 那条路会被 Toga 丢弃，见方法 docstring。
             toga_app().start_activity(intent, on_complete=self._on_result)
             print("[android] 文件选择器已打开（Toga start_activity）")
             return True
@@ -165,17 +148,6 @@ class FileChooserClient(static_proxy(WebChromeClient)):
             if deeper is not None and hasattr(deeper, "startActivityForResult"):
                 return deeper
         return None
-
-    def _intent_registry(self, app):
-        """拿到 Toga 存 onActivityResult 回调的字典（running_intents）。"""
-        for holder in (app, getattr(app, "_impl", None), getattr(app, "native", None)):
-            if holder is None:
-                continue
-            reg = getattr(holder, "running_intents", None)
-            if reg is not None:
-                return reg
-        return {}
-
 
     def _finish(self, value):
         """回传结果。保证只调一次，且一定调。
