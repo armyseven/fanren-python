@@ -122,16 +122,18 @@
   <h2 class="section-title">设置</h2>
   <div class="setting-row">
     <span>主题</span>
-    {# 四套主题一键替换：点哪套即时生效，同时写入 localStorage 与后端设置。 #}
+    {# 五套液态玻璃主题一键替换：点哪套即时生效，同时写入 localStorage 与后端设置。 #}
     <div class="seg theme-seg" role="group" aria-label="主题">
       <button class="seg-item theme-opt {% if settings.theme == 'dark' %}is-active{% endif %}"
-              data-theme-value="dark"><i class="theme-dot theme-dot--dark" aria-hidden="true"></i>墨玉暖金</button>
+              data-theme-value="dark"><i class="theme-dot theme-dot--dark" aria-hidden="true"></i>暮紫暖橙</button>
       <button class="seg-item theme-opt {% if settings.theme == 'light' %}is-active{% endif %}"
               data-theme-value="light"><i class="theme-dot theme-dot--light" aria-hidden="true"></i>宣纸暖白</button>
       <button class="seg-item theme-opt {% if settings.theme == 'celadon' %}is-active{% endif %}"
               data-theme-value="celadon"><i class="theme-dot theme-dot--celadon" aria-hidden="true"></i>青瓷墨绿</button>
       <button class="seg-item theme-opt {% if settings.theme == 'indigo' %}is-active{% endif %}"
               data-theme-value="indigo"><i class="theme-dot theme-dot--indigo" aria-hidden="true"></i>星夜靛蓝</button>
+      <button class="seg-item theme-opt {% if settings.theme == 'graphite' %}is-active{% endif %}"
+              data-theme-value="graphite"><i class="theme-dot theme-dot--graphite" aria-hidden="true"></i>石墨玻璃</button>
     </div>
   </div>
   <div class="setting-row">

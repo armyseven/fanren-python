@@ -46,15 +46,18 @@ from html import unescape
 # 教程页是独立 HTML 文档，读不到 app.css。web_routes 会按当前主题的 Cookie
 # 在 <html> 上写 data-theme，这里只提供纯 CSS 变量覆盖 —— 绝不注入脚本。
 THEME_CSS = """<style>
-html[data-theme="light"] { --bg:#F7F4EE; --card:#F0ECE3; --border:#E2DCD0;
-  --text:#221F1A; --dim:#6B655B; --accent:#A96E1F;
+html[data-theme="light"] { --bg:#F5F1F8; --card:#EDE7F4; --border:#DED6E8;
+  --text:#241A2E; --dim:#6A5D77; --accent:#C25A1B;
   --tok-com:#7A746A; --tok-text:#2B2721; }
-html[data-theme="celadon"] { --bg:#0E1412; --card:#1C2822; --border:#2A3A32;
+html[data-theme="celadon"] { --bg:#0C1411; --card:#1A2A22; --border:#2A3A32;
   --text:#E4EDE7; --dim:#96A99E; --accent:#79CBA7;
   --tok-com:#5D7066; --tok-text:#D2DDD6; }
-html[data-theme="indigo"] { --bg:#0F121B; --card:#1D2433; --border:#2B3346;
+html[data-theme="indigo"] { --bg:#0B0E18; --card:#1B2233; --border:#2B3346;
   --text:#E6E9F2; --dim:#9AA3B8; --accent:#9CB4FF;
   --tok-com:#66708A; --tok-text:#D3DAE8; }
+html[data-theme="graphite"] { --bg:#0B0B0C; --card:#1D1E21; --border:#303236;
+  --text:#F2F3F4; --dim:#A8ACB2; --accent:#E8EAEE;
+  --tok-com:#6B6F76; --tok-text:#DEE0E3; }
 </style>"""
 
 # ---- 站点配置 ----------------------------------------------------------
@@ -763,8 +766,8 @@ def _wrap(inner: str, title: str, site: str, host: str, path: str,
 {THEME_CSS}
 <style>
 :root {{
-  --bg: #111113; --card: #1F1F23; --border: #2C2B30;
-  --text: #ECE9E3; --dim: #A09B92; --accent: #D8A862;
+  --bg: #0C0812; --card: #1D1429; --border: #392A4E;
+  --text: #F6F1FB; --dim: #B9ADD0; --accent: #FF9E57;
   --tok-kw: #C99AD9; --tok-str: #A3C98B; --tok-com: #66635E; --tok-num: #D8A86E;
 }}
 * {{ box-sizing: border-box; }}
@@ -805,7 +808,7 @@ a:active {{ opacity: .7; }}
 
 /* 代码：深色底 + 自己横向滚，不撑破页面 */
 pre {{
-  background: #18181B; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
   padding: 14px; margin: 14px 0; overflow-x: auto;
   font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
   font-size: 14px; line-height: 1.6;
@@ -833,7 +836,7 @@ div.example_code {{
      代码到这儿结束了。加一个右侧渐变遮罩 + 提示文字，明确「右边还有」。
      遮罩用 pointer-events:none，不挡滚动。 */
   background-image: linear-gradient(to right,
-    transparent calc(100% - 28px), rgba(18,21,28,.92));
+    transparent calc(100% - 28px), color-mix(in srgb, var(--bg) 92%, transparent));
   background-attachment: local, local;
   background-repeat: no-repeat;
 }}
@@ -844,8 +847,8 @@ div.example_code::after {{
   display: block;
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px dashed #332F2A;
-  color: #6E6A63;
+  border-top: 1px dashed var(--border);
+  color: var(--dim);
   font-size: 12px;
   font-family: -apple-system, "PingFang SC", sans-serif;
   text-align: center;
@@ -856,7 +859,7 @@ code {{
   background: var(--card); border: 1px solid var(--border);
   border-radius: 4px; padding: 2px 5px;
   font-family: "JetBrains Mono", Consolas, monospace; font-size: .9em;
-  color: #ECE9E3;
+  color: var(--text);
 }}
 
 /* 表格：横向滚 + 首列不收缩 */
@@ -896,7 +899,7 @@ div.example h2.example {{
   border: 0; color: var(--dim); font-weight: 600;
 }}
 div.example_code {{
-  background: #18181B; border-radius: 6px; padding: 12px;
+  background: var(--card); border-radius: 6px; padding: 12px;
   overflow-x: auto; font-family: "JetBrains Mono", Consolas, monospace;
   font-size: 14px; line-height: 1.65;
 }}
@@ -1279,8 +1282,8 @@ def _render_index(site: str, host_key: str, groups: list[dict]) -> str:
 <title>{site} · 目录</title>
 {THEME_CSS}
 <style>
-:root {{ --bg:#111113; --card:#1F1F23; --border:#2C2B30; --text:#ECE9E3;
-        --dim:#A09B92; --accent:#D8A862; }}
+:root {{ --bg:#0C0812; --card:#1D1429; --border:#392A4E; --text:#F6F1FB;
+        --dim:#B9ADD0; --accent:#FF9E57; }}
 * {{ box-sizing:border-box; }}
 html {{ -webkit-text-size-adjust:100%; }}
 body {{ margin:0; padding:0 16px 96px; background:var(--bg); color:var(--text);

@@ -1,25 +1,45 @@
 # HANDOFF — PyLearn / 凡人修仙传
 
 > **给接手 AI 的一句话**：这是个**离线刷题 App**（Python + Toga + Briefcase 打 Android APK），
-> 当前版本 **0.1.11**，**398 项测试全绿**（见下方 0.1.11 章节）；0.1.10 及之前已构建 / 已推送 / 已发 Release。
+> 当前版本 **0.1.12**，**399 项测试全绿**（见下方 0.1.12 章节）；0.1.11 及之前已构建 / 已推送 / 已发 Release。
 >
 > **接手先做三件事**（30 秒）：
 > ```bash
 > cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
-> uv run pytest -q          # 应 398 passed（含逐题验证 110 万道语言题的唯一性，约 95 秒）
-> git log --oneline -3      # 最新应是 0.1.11 提交
+> uv run pytest -q          # 应 399 passed（含逐题验证 110 万道语言题的唯一性，约 95 秒）
+> git log --oneline -3      # 最新应是 0.1.12 提交
 > git status --short        # 应无输出
 > ```
 >
-> 0.1.5 / 0.1.6 / 0.1.8 / 0.1.9 / 0.1.10 的 APK 都在 `dist/archive/`，git tag 从 `v0.1.5` 到 `v0.1.10` 全在。
+> 0.1.5 / 0.1.6 / 0.1.8 / 0.1.9 / 0.1.10 / 0.1.11 的 APK 都在 `dist/archive/`，git tag 从 `v0.1.5` 到 `v0.1.11` 全在。
 
 **项目路径**：`/Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk`
 **文档语言**：中文（用户要求）
-**最后更新**：2026-12-28 20:20
+**最后更新**：2026-12-28 21:12
 
 ---
 
-## 0. 最近三个版本做了什么（**接手先读这段**）
+## 0. 最近几个版本做了什么（**接手先读这段**）
+
+### 0.1.12 — 暮紫暖橙 · 液态玻璃重做配色（2026-12-28）
+
+用户反馈「背景和按钮颜色太丑」，并给出 4 张参考图与平台提示词（深紫 + 暖橙霓虹、
+frosted glass with glossy highlights、clear/thin/low-tint 液态玻璃、单色黑灰玻璃）。
+按参考图重做视觉语言，**不是调色板微调，是玻璃规范重写**：
+
+| 项 | 内容 |
+|---|---|
+| 默认主题 | `dark` 由「墨玉暖金」改为**暮紫暖橙**：`--bg #0C0812`、`--accent #FF9E57`、`--accent-2 #B477FF` |
+| 环境光 | `--ambient-1..4` 换成深紫 / 暖橙 / 品红 / 琥珀的大半径柔光，新增 `--ambient-beam` 斜向暖金光带；`body::before` 加大 blur 与 saturate |
+| 玻璃规范 | `--glass-bg` 白色染色仅 9%（clear / low-tint）、`--glass-blur 9px`、上缘 `inset 0 1px 0` 亮 specular rim + 下缘暗边、**仅 1px 边缘**色散 `--glass-fringe-a/b`；去掉 `brightness(1.08)` 奶白滤镜 |
+| 卡片修复 | 动效层 `.card, .subject-card` 曾用 `linear-gradient(var(--card), var(--card))` 把玻璃盖成不透明实色块；改用 `--glass-fill-a/b/c` 半透明渐变。第二版误用 `conic-gradient` 的 border-box 层，透过半透明填充显成**竖线 + 斜向扇形**，最终改为四边微量色散 + `calc(160deg + var(--border-angle))` 让 hover 时反光流动 |
+| 按钮 / 胶囊 | `.btn-primary` 暖橙渐变玻璃；`.chip` / `.subject-count` / `.seg` / `.lang-group` 统一低染色玻璃胶囊，题量徽章不再九门九种实色；修 `.btn:hover` 覆盖主按钮渐变的问题（改 `:not(.btn-primary)`） |
+| 第 5 套主题 | 新增 `graphite` 石墨玻璃（单色黑灰）：`app.css` 变量、`app.js THEMES`、`me.html` 选项与圆点、`web_routes.THEME_KEYS`、`webproxy.THEME_CSS` 全链路同步；窄屏主题网格 2 列 + 末项跨两列 |
+| 教程页 | `webproxy.py` 壳与目录页的硬编码墨玉色全部同步到暮紫暖橙（代码块、提示条、链接） |
+| 测试 | `tests/test_ui_polish.py` 新增液态玻璃不变量与第 5 主题断言，总计 **399 passed** |
+
+**继续改配色前必读 `app.css` 头部「玻璃纪律」**：玻璃不能是实色、不能整圈彩虹描边、
+不能奶白磨砂；色散只在边缘；卡片一旦被后面的动效层覆写成实色，背景柔光就全废了。
 
 ### 0.1.11 — 语言学习 11 类全量铺满（2026-12-28）
 
@@ -181,7 +201,7 @@ tests/test_checkin.py        从 39 项增到 54 项（含 9 项「可读性红�
 |---|---|---|
 | 版本 | **0.1.9** | `pyproject.toml:3,26` |
 | 测试 | **324 passed in 54.12s** | `uv run pytest` |
-| APK | 已构建、**已真机逐项验证** | `dist/PyLearn-0.1.11-arm64-v8a-debug.apk`（30,846,246 字节，`build_id=0.1.9-20261228031741`） |
+| APK | 已构建、**已真机逐项验证** | `dist/archive/PyLearn-0.1.9-arm64-v8a-debug.apk`（30,846,246 字节，`build_id=0.1.9-20261228031741`） |
 | APK 一致性 | ✅ 三处一致 | 本地 / `dist/archive/` / GitHub Release 均 30,846,246 字节，MD5 `6ea82e62708b22b869441df06427b434` |
 | GitHub | ✅ 已推送 | `armyseven/fanren-python` main = `bc30f9b` |
 | Release | ✅ 已发布 | https://github.com/armyseven/fanren-python/releases/tag/v0.1.9（含 APK） |
@@ -628,7 +648,7 @@ JS 设 `scrollLeft` 会和浏览器惯性滚动打架（表现为抖）。用
 cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
 
 # ---------- 测试 ----------
-uv run pytest -q                              # 398 项，约 95 秒
+uv run pytest -q                              # 399 项，约 95 秒
 uv run pytest tests/test_checkin.py -q        # 打卡 + 动效挂载点（54 项，最快发现打卡问题）
 uv run pytest tests/test_webproxy.py -q       # 教程代理（70 项，不打网络）
 uv run pytest tests/test_gen_dyn.py -q        # 生成器（9 项）
@@ -651,7 +671,7 @@ bash build_apk.sh
 # ---------- 装机 + 调试 ----------
 ADB=~/Library/Caches/org.beeware.briefcase/tools/android_sdk/platform-tools/adb
 $ADB devices                                  # 多设备时要加 -s emulator-5554
-$ADB -s emulator-5554 install -r dist/PyLearn-0.1.11-arm64-v8a-debug.apk
+$ADB -s emulator-5554 install -r dist/PyLearn-0.1.12-arm64-v8a-debug.apk
 $ADB -s emulator-5554 shell am start -n com.pylearn.pylearn/org.beeware.android.MainActivity
 $ADB -s emulator-5554 logcat -s python.stdout python.stderr
 
@@ -700,7 +720,7 @@ Briefcase 的 `create` 阶段会把 `sources` **整份拷贝**，之后再写 `b
 
 ```bash
 # 解包 app.imy（它自己也是个 zip）
-unzip -p dist/PyLearn-0.1.11-arm64-v8a-debug.apk assets/chaquopy/app.imy > /tmp/app.imy
+unzip -p dist/PyLearn-0.1.12-arm64-v8a-debug.apk assets/chaquopy/app.imy > /tmp/app.imy
 python3 -c "
 import zipfile
 z = zipfile.ZipFile('/tmp/app.imy')

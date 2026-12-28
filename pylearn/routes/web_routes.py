@@ -16,7 +16,7 @@ from pylearn import config
 from pylearn.engine import webproxy
 from pylearn.templating import render
 
-THEME_KEYS = {"dark", "light", "celadon", "indigo"}
+THEME_KEYS = {"dark", "light", "celadon", "indigo", "graphite"}
 
 
 def _base(**extra) -> dict:

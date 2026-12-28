@@ -1,13 +1,18 @@
 /* ==========================================================================
    PyLearn · app.css
-   设计语言：墨玉 + 暖金 —— 静谧深色 + 单点暖强调。
+   设计语言：暮紫暖橙 · 液态玻璃（Liquid Glass）。
    所有颜色/字号/间距只能来自下面的 :root。
 
-   配色纪律（改色前读）：
-   1. 基底一律中性微暖（不带蓝调），避免和彩色光斑混出「廉价紫蓝渐变」；
-   2. 强调色只用琥珀金 --accent，配套 --accent-fg 保证主按钮文字对比度 ≥4.5:1；
-   3. 环境光斑低饱和、低透明度，只做玻璃质感的底，不做视觉主角；
-   4. 科目色保留 152/32/196/278/4 五个色相（间隔 ≥60°），用低饱和矿物色。
+   玻璃纪律（改样式前读，来自参考图的设计约束）：
+   1. 玻璃是 clear / thin / low-tint —— 白色染色只有 8~14%，不是奶白磨砂板；
+      backdrop-filter 的 blur 保持 9px，不叠 brightness(1.08) 那种发白滤镜；
+   2. 上缘一条细亮 specular rim（inset 0 1px 0），下缘一条暗边做厚度，
+      只在**边缘**允许极淡的色散（--glass-fringe-a/b），禁止整圈彩虹描边；
+   3. 环境光是「背景里的柔光」，玻璃透出它才有折射感：高饱和深紫/暖橙，
+      但大半径、低不透明度、大 blur，不能糊成一片脏棕；
+   4. 卡片/按钮一律半透明玻璃，**绝不能**再被后面的动效层覆写成实色
+      （历史上 .card 的双层渐变描边把玻璃盖成不透明色块，就是「丑」的根因）；
+   5. 强调色只用暖橙 --accent + 紫辅助 --accent-2，--accent-fg 保证对比度。
    ========================================================================== */
 
 /* 基准 16px。改这个值等于整体缩放全站（rem 全部跟随），
@@ -15,20 +20,21 @@
 html { font-size: 16px; }
 
 :root {
-  /* ---- 深色主题（默认）：墨玉底 + 琥珀金 ---- */
-  --bg: #111113;
-  --panel: #18181B;
-  --card: #1F1F23;
-  --border: #2C2B30;
-  --text: #ECE9E3;
-  --text-dim: #A09B92;
-  --text-faint: #6E6A63;
-  --accent: #D8A862;
-  --accent-fg: #1B1610;          /* 主按钮/胶囊上的墨色文字 */
-  --accent-soft: #2E261B;
-  --ok: #6EBF8B;
-  --warn: #DFB25B;
-  --err: #E5736A;
+  /* ---- 默认主题：暮紫底 + 暖橙霓虹 ---- */
+  --bg: #0C0812;
+  --panel: #171022;
+  --card: #1D1429;
+  --border: #392A4E;
+  --text: #F6F1FB;
+  --text-dim: #C6BADB;
+  --text-faint: #9B8DAF;   /* 霓虹光斑之上仍要够亮，避免 low contrast */
+  --accent: #FF9E57;          /* 暖橙：主按钮 / 选中态 */
+  --accent-2: #B477FF;        /* 暮紫：辅助渐变 / 边缘色散冷侧 */
+  --accent-fg: #2B1408;       /* 主按钮上的深褐字，对比度 ≥4.5:1 */
+  --accent-soft: #2C1A33;
+  --ok: #7BD9A8;
+  --warn: #FFC46B;
+  --err: #FF8A94;
 
   /* ---- 保留位：targetSdk 35 下系统自动 inset，不需要 CSS 安全区 ---- */
   --safe-top: 0px;
@@ -99,62 +105,105 @@ html { font-size: 16px; }
   --shadow: 0 1px 0 rgba(0, 0, 0, .25);
   --dur: 150ms;
 
-  /* ---- 液态玻璃 ----
-     bg 用 color-mix 从 panel 派生：浅色主题下自动变浅，不用写两套值。
-     blur 12px 是「看得清后面有东西，但读不出细节」的平衡点。 */
-  --glass-bg: color-mix(in srgb, var(--panel) 55%, transparent);
-  --glass-bg-hover: color-mix(in srgb, var(--panel) 88%, transparent);
-  --glass-border: color-mix(in srgb, var(--border) 60%, transparent);
-  --glass-blur: 12px;
-  --glass-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset,
-                  0 2px 8px rgba(0, 0, 0, .18);
-  --glass-shadow-hover: 0 1px 0 rgba(255, 255, 255, .10) inset,
-                        0 4px 14px rgba(0, 0, 0, .24);
+  /* ---- 液态玻璃规范 ----
+     clear / thin / low-tint：白色染色只有 9%，不是奶白磨砂板。
+     玻璃下面必须有柔光可透（body::before），否则低染色等于隐形。 */
+  --glass-bg: color-mix(in srgb, #fff 9%, transparent);
+  --glass-bg-hover: color-mix(in srgb, #fff 15%, transparent);
+  --glass-border: color-mix(in srgb, #fff 17%, transparent);
+  /* 卡片玻璃的斜向低染色填充（浅色主题会覆盖成偏白的一组） */
+  --glass-fill-a: color-mix(in srgb, #fff 11%, transparent);
+  --glass-fill-b: color-mix(in srgb, #fff 4%, transparent);
+  --glass-fill-c: color-mix(in srgb, var(--accent-2) 7%, transparent);
+  --glass-blur: 9px;
+  --glass-sat: 165%;
+  /* 上缘细亮高光 + 下缘暗边 + 柔和外投影：三层叠出「薄而透」的厚度 */
+  --glass-shadow:
+    0 1px 0 color-mix(in srgb, #fff 46%, transparent) inset,
+    0 -1px 0 color-mix(in srgb, #000 24%, transparent) inset,
+    0 8px 24px color-mix(in srgb, #000 30%, transparent);
+  --glass-shadow-hover:
+    0 1px 0 color-mix(in srgb, #fff 62%, transparent) inset,
+    0 -1px 0 color-mix(in srgb, #000 28%, transparent) inset,
+    0 12px 32px color-mix(in srgb, #000 38%, transparent);
+  /* 仅边缘允许极淡的色散：暖橙 / 冷青，不做整圈彩虹描边 */
+  --glass-fringe-a: #FF9E57;
+  --glass-fringe-b: #7FD8FF;
+  --glass-rim: linear-gradient(90deg,
+    transparent,
+    color-mix(in srgb, #fff 60%, transparent) 22%,
+    color-mix(in srgb, #fff 32%, transparent) 68%,
+    transparent);
 
   /* ---- 主题环境光 / 封面光晕的派生参数 ----
      新增主题只需覆盖颜色和这四个环境光变量，不必重写 body::before 渐变。 */
-  --ambient-1: color-mix(in srgb, var(--accent) 30%, transparent);
-  --ambient-2: #8E7658;
-  --ambient-3: #4C7C67;
-  --ambient-4: #7A5C46;
-  --ambient-op: .58;
+  --ambient-1: color-mix(in srgb, #7B3BFF 74%, transparent);
+  --ambient-2: color-mix(in srgb, #FF8A3D 66%, transparent);
+  --ambient-3: color-mix(in srgb, #E0409B 50%, transparent);
+  --ambient-4: color-mix(in srgb, #FFC46B 46%, transparent);
+  /* 一条斜向暖金光带：参考图里玻璃背后的流动高光 */
+  --ambient-beam: color-mix(in srgb, #FFB36B 62%, transparent);
+  --ambient-op: .78;
   --glow-blend: screen;
-  --glow-op: .78;
+  --glow-op: .84;
 }
 
 html[data-theme="light"] {
-  /* 浅色主题：宣纸暖白 + 深琥珀，避免冷灰白的医院感 */
-  --bg: #F7F4EE;
-  --panel: #FFFDF9;
-  --card: #F0ECE3;
-  --border: #E2DCD0;
-  --text: #221F1A;
-  --text-dim: #6B655B;
-  --text-faint: #9A9286;
-  --accent: #A96E1F;
+  /* 浅色主题：暖白宣纸 + 深暖橙。白底上白玻璃会隐形，玻璃变量要单独覆盖 */
+  --bg: #F5F1F8;
+  --panel: #FFFDFF;
+  --card: #EDE7F4;
+  --border: #DED6E8;
+  --text: #241A2E;
+  --text-dim: #6A5D77;
+  --text-faint: #9689A5;
+  --accent: #C25A1B;
+  --accent-2: #7A45C9;
   --accent-fg: #FFFFFF;
-  --accent-soft: #F4E7CF;
-  --ok: #2C7A55;
+  --accent-soft: #FBE6D6;
+  --ok: #227A55;
   --warn: #9A6700;
   --err: #C4483F;
   --tok-com: #7A746A;
   --tok-text: #2B2721;
   --shadow: none;
-  --ambient-op: .28;
+  --glass-bg: color-mix(in srgb, #fff 58%, transparent);
+  --glass-bg-hover: color-mix(in srgb, #fff 76%, transparent);
+  --glass-border: color-mix(in srgb, #4A2B6B 16%, transparent);
+  --glass-fill-a: color-mix(in srgb, #fff 62%, transparent);
+  --glass-fill-b: color-mix(in srgb, #fff 40%, transparent);
+  --glass-fill-c: color-mix(in srgb, var(--accent-2) 5%, transparent);
+  --glass-shadow:
+    0 1px 0 rgba(255, 255, 255, .95) inset,
+    0 -1px 0 rgba(60, 30, 80, .07) inset,
+    0 8px 24px rgba(60, 30, 80, .12);
+  --glass-shadow-hover:
+    0 1px 0 rgba(255, 255, 255, 1) inset,
+    0 -1px 0 rgba(60, 30, 80, .10) inset,
+    0 12px 32px rgba(60, 30, 80, .18);
+  --glass-fringe-a: #C25A1B;
+  --glass-fringe-b: #7A45C9;
+  --ambient-1: color-mix(in srgb, #A77BFF 40%, transparent);
+  --ambient-2: color-mix(in srgb, #FFB37A 44%, transparent);
+  --ambient-3: color-mix(in srgb, #E890C0 30%, transparent);
+  --ambient-4: color-mix(in srgb, #FFD79A 34%, transparent);
+  --ambient-beam: color-mix(in srgb, #FFC98D 44%, transparent);
+  --ambient-op: .30;
   --glow-blend: normal;
   --glow-op: .34;
 }
 
-/* 青瓷墨绿：深墨绿底 + 玉青强调 */
+/* 青瓷墨绿：深墨绿底 + 玉青强调（同一套液态玻璃规范，只换环境与强调色） */
 html[data-theme="celadon"] {
-  --bg: #0E1412;
-  --panel: #151E1A;
-  --card: #1C2822;
+  --bg: #0C1411;
+  --panel: #15201A;
+  --card: #1A2A22;
   --border: #2A3A32;
   --text: #E4EDE7;
   --text-dim: #96A99E;
   --text-faint: #65786E;
   --accent: #79CBA7;
+  --accent-2: #6FA9C9;
   --accent-fg: #0B1712;
   --accent-soft: #1E352B;
   --ok: #7ACB9A;
@@ -162,23 +211,27 @@ html[data-theme="celadon"] {
   --err: #E07B72;
   --tok-com: #5D7066;
   --tok-text: #D2DDD6;
-  --ambient-1: color-mix(in srgb, var(--accent) 26%, transparent);
-  --ambient-2: #3F6B5B;
-  --ambient-3: #2E4F4A;
-  --ambient-4: #5C7260;
-  --ambient-op: .55;
+  --glass-fringe-a: #79CBA7;
+  --glass-fringe-b: #7FB8D8;
+  --ambient-1: color-mix(in srgb, #3FC98D 48%, transparent);
+  --ambient-2: color-mix(in srgb, #6FA9C9 44%, transparent);
+  --ambient-3: color-mix(in srgb, #2E7A66 42%, transparent);
+  --ambient-4: color-mix(in srgb, #A8C98B 34%, transparent);
+  --ambient-beam: color-mix(in srgb, #9BE0BC 48%, transparent);
+  --ambient-op: .62;
 }
 
 /* 星夜靛蓝：深夜蓝底 + 冷银月强调（给偏好冷色系的用户） */
 html[data-theme="indigo"] {
-  --bg: #0F121B;
+  --bg: #0B0E18;
   --panel: #161B28;
-  --card: #1D2433;
+  --card: #1B2233;
   --border: #2B3346;
   --text: #E6E9F2;
   --text-dim: #9AA3B8;
   --text-faint: #68718A;
   --accent: #9CB4FF;
+  --accent-2: #C49CFF;
   --accent-fg: #101526;
   --accent-soft: #232C47;
   --ok: #72C4A8;
@@ -186,11 +239,46 @@ html[data-theme="indigo"] {
   --err: #EE8580;
   --tok-com: #66708A;
   --tok-text: #D3DAE8;
-  --ambient-1: color-mix(in srgb, var(--accent) 24%, transparent);
-  --ambient-2: #4B5B99;
-  --ambient-3: #3E5C7A;
-  --ambient-4: #5D5185;
-  --ambient-op: .55;
+  --glass-fringe-a: #9CB4FF;
+  --glass-fringe-b: #7FD8FF;
+  --ambient-1: color-mix(in srgb, #4B5BFF 50%, transparent);
+  --ambient-2: color-mix(in srgb, #3E8CDA 44%, transparent);
+  --ambient-3: color-mix(in srgb, #8A5CD6 40%, transparent);
+  --ambient-4: color-mix(in srgb, #6C7BB8 34%, transparent);
+  --ambient-beam: color-mix(in srgb, #8FA8FF 48%, transparent);
+  --ambient-op: .62;
+}
+
+/* 石墨玻璃：单色黑灰、强调深度与透明（对应参考图的 monochromatic glass） */
+html[data-theme="graphite"] {
+  --bg: #0B0B0C;
+  --panel: #17181A;
+  --card: #1D1E21;
+  --border: #303236;
+  --text: #F2F3F4;
+  --text-dim: #A8ACB2;
+  --text-faint: #71767D;
+  --accent: #E8EAEE;
+  --accent-2: #8A9098;
+  --accent-fg: #14161A;
+  --accent-soft: #26292E;
+  --ok: #8FCBA9;
+  --warn: #D6BE86;
+  --err: #E89090;
+  --tok-com: #6B6F76;
+  --tok-text: #DEE0E3;
+  --glass-bg: color-mix(in srgb, #fff 7%, transparent);
+  --glass-bg-hover: color-mix(in srgb, #fff 13%, transparent);
+  --glass-border: color-mix(in srgb, #fff 14%, transparent);
+  --glass-fringe-a: #C9CDD4;
+  --glass-fringe-b: #7C828B;
+  --ambient-1: color-mix(in srgb, #8E949E 34%, transparent);
+  --ambient-2: color-mix(in srgb, #D8DCE2 26%, transparent);
+  --ambient-3: color-mix(in srgb, #555A63 34%, transparent);
+  --ambient-4: color-mix(in srgb, #A6ABB3 24%, transparent);
+  --ambient-beam: color-mix(in srgb, #D8DCE2 34%, transparent);
+  --ambient-op: .58;
+  --glow-op: .58;
 }
 
 * { box-sizing: border-box; }
@@ -220,6 +308,8 @@ html, body {
    但 body 背景又是不透明的，实测光斑完全看不见）。 */
 html { background: var(--bg); }
 body { background: transparent; }
+/* 链接统一走强调色：浏览器默认蓝会破坏霓虹配色 */
+a { color: var(--accent); }
 
 /* 页面整体不得出现横向滚动条 */
 html, body { overflow-x: hidden; }
@@ -239,14 +329,17 @@ body::before {
   inset: -20%;
   z-index: 0;
   pointer-events: none;
-  /* 光斑只负责给玻璃提供「可模糊的底」，不做视觉主角。
-     四个 --ambient-* 由当前主题派生，一键换主题时整页氛围同步替换。 */
+  /* 光斑只负责给玻璃提供「可折射的底」。参考图里的霓虹是**柔光大色块 + 一条斜向光带**，
+     不是零散脏色点：半径加大、blur 加大、saturate 轻提，保证平滑渐变和软边缘。
+     五个 --ambient-* 由当前主题派生，一键换主题时整页氛围同步替换。 */
   background:
-    radial-gradient(46% 40% at 15% 10%, var(--ambient-1), transparent 66%),
-    radial-gradient(38% 34% at 85% 6%,  var(--ambient-2), transparent 66%),
-    radial-gradient(52% 44% at 75% 85%, var(--ambient-3), transparent 68%),
-    radial-gradient(42% 36% at 8% 92%,  var(--ambient-4), transparent 68%);
-  filter: blur(42px);
+    radial-gradient(60% 48% at 14% 6%,  var(--ambient-1), transparent 72%),
+    radial-gradient(46% 42% at 88% 4%,  var(--ambient-2), transparent 70%),
+    radial-gradient(64% 52% at 80% 90%, var(--ambient-3), transparent 74%),
+    radial-gradient(52% 46% at 4% 94%,  var(--ambient-4), transparent 72%),
+    radial-gradient(72% 14% at 70% 40%, var(--ambient-beam), transparent 76%),
+    radial-gradient(58% 4% at 72% 38%, color-mix(in srgb, #fff 14%, transparent), transparent 80%);
+  filter: blur(46px) saturate(140%);
   opacity: var(--ambient-op);
 }
 
@@ -279,7 +372,7 @@ body::before {
   border-radius: 6px;
   flex: none;
   background: linear-gradient(135deg, var(--accent) 0%,
-              color-mix(in srgb, var(--accent) 55%, #8A5A2B) 100%);
+              var(--accent-2) 100%);
   box-shadow:
     0 0 14px color-mix(in srgb, var(--accent) 32%, transparent),
     inset 0 1px 0 color-mix(in srgb, #fff 40%, transparent);
@@ -493,24 +586,36 @@ body::before {
   box-shadow: var(--glass-shadow);
   border-color: var(--glass-border);
 }
-.btn:hover {
+/* 排除主按钮：否则 hover 时 .btn-primary 的暖橙渐变会被玻璃灰底覆盖 */
+.btn:not(.btn-primary):not(.btn-danger):hover {
   background: var(--glass-bg-hover);
   box-shadow: var(--glass-shadow-hover);
 }
 /* 按下时轻微缩一小下：触感反馈，比纯换色更像「按到了」 */
 .btn:active { transform: scale(.97); }
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  /* 暖橙玻璃主按钮：渐变 + 上缘亮高光 + 光晕外投影，不是一块死实色。
+     参考图里的玻璃按钮「薄、透、边缘有折射」，亮边只在上方。 */
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--accent) 86%, #fff) 0%,
+    var(--accent) 52%,
+    color-mix(in srgb, var(--accent) 74%, var(--accent-2)) 100%);
+  border-color: color-mix(in srgb, var(--accent) 55%, #fff);
   color: var(--accent-fg);
-  box-shadow: 0 1px 0 rgba(255,255,255,.18) inset,
-              0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .58) inset,
+    0 -1px 0 color-mix(in srgb, #000 18%, transparent) inset,
+    0 8px 22px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .btn-primary:hover {
-  box-shadow: 0 1px 0 rgba(255,255,255,.22) inset,
-              0 6px 20px color-mix(in srgb, var(--accent) 48%, transparent);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .72) inset,
+    0 -1px 0 color-mix(in srgb, #000 20%, transparent) inset,
+    0 12px 30px color-mix(in srgb, var(--accent) 44%, transparent);
 }
-.btn-primary:active { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.btn-primary:active {
+  background: color-mix(in srgb, var(--accent) 84%, #000);
+}
 .btn-danger {
   background: color-mix(in srgb, var(--err) 12%, transparent);
   border-color: color-mix(in srgb, var(--err) 45%, transparent);
@@ -717,9 +822,8 @@ select:focus-visible, summary:focus-visible {
   gap: var(--sp-4);
 }
 .card {
-  /* 玻璃卡片：半透明 + 模糊 + 顶部高光。
-     用 color-mix 从 --card 派生，浅色主题下自动变浅，不用写两套。 */
-  background: color-mix(in srgb, var(--card) 45%, transparent);
+  /* 玻璃卡片：低染色半透明 + 模糊 + 上缘高光（会被后面的动效层细化填充） */
+  background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   border: 1px solid var(--glass-border);
@@ -732,9 +836,11 @@ select:focus-visible, summary:focus-visible {
 .stage-badge {
   font-size: var(--fs-11);
   color: var(--accent);
-  background: var(--accent-soft);
-  border-radius: var(--r-tag);
-  padding: 0 var(--sp-1);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, #fff 34%, transparent) inset;
+  border-radius: 999px;
+  padding: 0 var(--sp-2);
 }
 .stage-title { font-size: var(--fs-15); font-weight: 700; margin: 0; }
 .stage-lessons { list-style: none; margin: 0; padding: 0; }
@@ -808,9 +914,10 @@ select:focus-visible, summary:focus-visible {
 /* 语言类 50 课一组的折叠容器：默认展开第一组，其余按需打开 */
 .lang-group {
   margin-bottom: var(--sp-3);
-  border: var(--line);
+  border: 1px solid var(--glass-border);
   border-radius: var(--r-card);
-  background: color-mix(in srgb, var(--card) 45%, transparent);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
 }
 .lang-group-title {
   cursor: pointer;
@@ -827,30 +934,35 @@ select:focus-visible, summary:focus-visible {
 .chip {
   font-size: var(--fs-12);
   color: var(--text-dim);
-  /* 显式主题化底色：深浅主题都从 --card 派生，不依赖浏览器原生按钮外观。 */
-  background: var(--card);
-  border: var(--line);
-  border-radius: var(--r-tag);
-  padding: var(--sp-1) var(--sp-2);
+  /* 低染色玻璃胶囊：上缘细亮高光 + 下缘暗边，不用厚描边 */
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  padding: var(--sp-1) var(--sp-3);
   text-decoration: none;
   min-height: 36px;
   display: inline-flex; align-items: center;
+  box-shadow: 0 1px 0 color-mix(in srgb, #fff 38%, transparent) inset,
+              0 -1px 0 color-mix(in srgb, #000 16%, transparent) inset;
   transition: background var(--dur) ease, color var(--dur) ease,
-              border-color var(--dur) ease;
+              border-color var(--dur) ease, box-shadow var(--dur) ease;
 }
 .chip:hover {
-  background: color-mix(in srgb, var(--card) 78%, var(--accent));
+  background: var(--glass-bg-hover);
   color: var(--text);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
 }
-/* 选中态要「一眼看得出」：主色浅底 + 加粗 + 左侧一个勾。
+/* 选中态要「一眼看得出」：暖橙玻璃 + 加粗 + 左侧一个勾。
    只用描边在深色底上太弱，用户会以为自己还没选。 */
 .chip.is-active {
-  background: color-mix(in srgb, var(--accent) 20%, var(--card));
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
   color: var(--text);
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 58%, transparent);
   font-weight: 600;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent) inset;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 52%, transparent) inset,
+    0 -1px 0 color-mix(in srgb, #000 18%, transparent) inset,
+    0 4px 14px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 .chip.is-active::before {
   content: "✓";
@@ -971,7 +1083,14 @@ select:focus-visible, summary:focus-visible {
   border-bottom: var(--line);
 }
 .setting-row > span:first-child { flex: none; white-space: nowrap; }
-.seg { display: inline-flex; border: var(--line); border-radius: var(--r-btn); overflow: hidden; }
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-btn);
+  overflow: hidden;
+  background: var(--glass-bg);
+  box-shadow: 0 1px 0 color-mix(in srgb, #fff 34%, transparent) inset;
+}
 .seg-item {
   min-width: 56px; min-height: 36px;
   border: none; background: transparent;
@@ -980,7 +1099,11 @@ select:focus-visible, summary:focus-visible {
   cursor: pointer;
   font-family: inherit;
 }
-.seg-item.is-active { background: var(--accent-soft); color: var(--accent); }
+.seg-item.is-active {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--accent);
+  box-shadow: 0 1px 0 color-mix(in srgb, #fff 40%, transparent) inset;
+}
 
 /* 主题一键切换的分段控件：每项带一枚双色圆点预览该主题的「底色 + 强调色」 */
 .theme-seg { flex-wrap: wrap; gap: var(--sp-1); }
@@ -996,14 +1119,17 @@ select:focus-visible, summary:focus-visible {
   width: 9px; height: 9px; border-radius: 50%; flex: none;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 28%, transparent);
 }
-.theme-dot--dark    { background: linear-gradient(135deg, #D8A862, #111113); }
-.theme-dot--light   { background: linear-gradient(135deg, #A96E1F, #F7F4EE); }
-.theme-dot--celadon { background: linear-gradient(135deg, #79CBA7, #0E1412); }
-.theme-dot--indigo  { background: linear-gradient(135deg, #9CB4FF, #0F121B); }
+.theme-dot--dark     { background: linear-gradient(135deg, #FF9E57, #7B3BFF 70%, #0C0812); }
+.theme-dot--light    { background: linear-gradient(135deg, #C25A1B, #F5F1F8); }
+.theme-dot--celadon  { background: linear-gradient(135deg, #79CBA7, #0C1411); }
+.theme-dot--indigo   { background: linear-gradient(135deg, #9CB4FF, #0B0E18); }
+.theme-dot--graphite { background: linear-gradient(135deg, #E8EAEE, #1D1E21); }
 
-/* 窄屏放不下 4 个带圆点的主题项，按 2×2 等宽排开，避免 3+1 的孤行 */
+/* 窄屏放不下 5 个带圆点的主题项，按 2 列等宽排开；最后一项跨两列，
+   避免出现 2+2+1 的孤行（测试会检查这个网格声明）。 */
 @media (max-width: 639px) {
   .theme-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .theme-opt:last-child { grid-column: 1 / -1; }
 }
 
 .lesson-nav {
@@ -1267,14 +1393,16 @@ select:focus-visible, summary:focus-visible {
 }
 .subject-card:hover {
   transform: translateY(-2px);
-  border-color: var(--accent);
-  border-top-color: color-mix(in srgb, #fff 24%, transparent);
+  /* 只提亮上缘高光与右缘暖色散，不做整圈实色描边 */
+  border-top-color: color-mix(in srgb, #fff 72%, transparent);
+  border-right-color: color-mix(in srgb, var(--accent) 44%, transparent);
   box-shadow: var(--glass-shadow-hover);
 }
 .subject-card:active { transform: scale(.98); }
 .subject-card.is-current {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: var(--glass-shadow-hover);
 }
 /* 图标底座用本科目的 --glow-a 着色：比外围光晕更清晰，
    深浅主题下都能一眼区分五门科目，不靠emoji本身猜颜色。 */
@@ -1284,8 +1412,10 @@ select:focus-visible, summary:focus-visible {
   display: grid; place-items: center;
   font-size: 22px; line-height: 1;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--glow-a, var(--accent)) 15%, transparent);
-  border: 1px solid color-mix(in srgb, var(--glow-a, var(--accent)) 30%, transparent);
+  background: color-mix(in srgb, var(--glow-a, var(--accent)) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glow-a, var(--accent)) 26%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, #fff 34%, transparent) inset,
+              0 -1px 0 color-mix(in srgb, #000 18%, transparent) inset;
 }
 .subject-name {
   grid-area: name;
@@ -1297,11 +1427,16 @@ select:focus-visible, summary:focus-visible {
   justify-self: end;
   font-size: var(--fs-11);
   white-space: nowrap;
-  padding: 2px var(--sp-2);
+  padding: 3px var(--sp-2);
   border-radius: 999px;
-  color: color-mix(in srgb, var(--glow-a, var(--accent)) 62%, var(--text));
-  background: color-mix(in srgb, var(--glow-a, var(--accent)) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--glow-a, var(--accent)) 28%, transparent);
+  /* 玻璃胶囊统一为低染色透明，只在内下缘留一点本科目色散；
+     原来九个科目九种实色底，叠在玻璃卡上又花又脏。 */
+  color: color-mix(in srgb, var(--glow-a, var(--accent)) 34%, var(--text));
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 44%, transparent) inset,
+    0 -1px 0 color-mix(in srgb, var(--glow-a, var(--accent)) 24%, transparent) inset;
 }
 .subject-sub {
   grid-area: sub;
@@ -2200,22 +2335,27 @@ html[data-theme="light"] {
 }
 
 .card, .subject-card {
-  /* 双层背景法做渐变描边：
-     外层 conic-gradient 是「描边」，内层 --card 是「填充」，
-     padding-box / border-box 的 clip 让内层只盖住内容区。
-     这比 border-image 好，因为 border-image 不支持 border-radius。 */
+  /* 玻璃填充 + 四边微量色散。
+     ⚠️ 两个踩过的坑：
+     ① 曾写成 linear-gradient(var(--card), var(--card))，把卡片盖成不透明实色块，
+        背景柔光透不过来、玻璃高光没有对比，整页又闷又脏；
+     ② 曾用 conic-gradient 的 border-box 层做渐变描边，但 border-box 层会画满
+        整个元素，透过半透明玻璃填充显成一条竖线 + 斜向扇形（非常碍眼）。
+     现在色散只放在 1px 的四条 border 上：上缘亮、右缘暖、下缘暗、左缘冷，
+     符合参考图「subtle chromatic fringe only at the edges」。 */
   border: 1px solid transparent;
+  border-top-color: color-mix(in srgb, #fff 48%, transparent);
+  border-right-color: color-mix(in srgb, var(--glass-fringe-a) 24%, transparent);
+  border-bottom-color: color-mix(in srgb, #000 30%, transparent);
+  border-left-color: color-mix(in srgb, var(--glass-fringe-b) 22%, transparent);
+  /* 渐变方向由 --border-angle 驱动，hover 时缓慢旋转 = 玻璃反光在卡面上流动，
+     替代原来的「旋转渐变描边」，且不会在卡面上留下扇形硬边。 */
   background:
-    linear-gradient(var(--card), var(--card)) padding-box,
-    conic-gradient(
-      from var(--border-angle, 0deg),
-      transparent 0%,
-      color-mix(in srgb, var(--accent) 55%, transparent) 18%,
-      transparent 36%,
-      transparent 100%
-    ) border-box;
-  background-origin: padding-box, border-box;
-  background-clip: padding-box, border-box;
+    linear-gradient(calc(160deg + var(--border-angle, 0deg)),
+      var(--glass-fill-a) 0%,
+      var(--glass-fill-b) 46%,
+      var(--glass-fill-c) 100%) padding-box;
+  background-clip: padding-box;
 }
 
 /* 悬停/触摸时描边才转。常态下不转 —— 常转的描边很吵，而且费电。 */
@@ -2800,11 +2940,12 @@ html.se-active, html.se-active body {
 }
 
 .topbar {
-  /* 比原来更透，才看得出「玻璃」而不是「灰条」 */
-  --glass-bg: color-mix(in srgb, var(--panel) 42%, transparent);
+  /* 常驻玻璃栏比卡片更透：clear / thin / low-tint。
+     不用 brightness(1.08) —— 那会把玻璃染成奶白磨砂板。 */
+  --glass-bg: color-mix(in srgb, #fff 6%, transparent);
   background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(20px) saturate(220%) brightness(1.08);
-  backdrop-filter: blur(20px) saturate(220%) brightness(1.08);
+  -webkit-backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  backdrop-filter: blur(14px) saturate(var(--glass-sat));
   border-bottom-color: transparent;
 }
 
@@ -2851,7 +2992,7 @@ html.se-active, html.se-active body {
 .topbar.is-on-light {
   --chrome-fg: #221F1A;
   --chrome-dim: #5C554A;
-  --glass-bg: color-mix(in srgb, #FFFDF9 66%, transparent);
+  --glass-bg: color-mix(in srgb, #fff 66%, transparent);
 }
 .topbar.is-on-light .brand-text,
 .topbar.is-on-light .brand-mark { color: var(--chrome-fg); }
@@ -2871,10 +3012,20 @@ html.se-active, html.se-active body {
 }
 
 /* Tab 栏同样处理 */
+/* 浅色主题下 6% 白玻璃几乎隐形，栏要单独提染色 */
+html[data-theme="light"] .topbar,
+html[data-theme="light"] .tabbar {
+  --glass-bg: color-mix(in srgb, #fff 62%, transparent);
+}
+
 .tabbar {
-  --glass-bg: color-mix(in srgb, var(--panel) 46%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(220%);
-  backdrop-filter: blur(20px) saturate(220%);
+  --glass-bg: color-mix(in srgb, #fff 6%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  /* 上缘细亮高光：参考图里悬浮玻璃控制条的 specular rim */
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 52%, transparent) inset,
+    0 -2px 14px color-mix(in srgb, #000 26%, transparent);
 }
 
 /* ==========================================================================
@@ -2891,12 +3042,12 @@ html.se-active, html.se-active body {
   background:
     radial-gradient(
       42% 42% at 34% 38%,
-      color-mix(in srgb, var(--glow-a, #D8A862) 54%, transparent),
+      color-mix(in srgb, var(--glow-a, #FF9E57) 54%, transparent),
       transparent 70%
     ),
     radial-gradient(
       38% 38% at 68% 64%,
-      color-mix(in srgb, var(--glow-b, #7FA98F) 46%, transparent),
+      color-mix(in srgb, var(--glow-b, #B477FF) 46%, transparent),
       transparent 72%
     );
   filter: blur(42px);
@@ -2918,12 +3069,12 @@ html.se-active, html.se-active body {
 @property --glow-a {
   syntax: "<color>";
   inherits: true;
-  initial-value: #D8A862;
+  initial-value: #FF9E57;
 }
 @property --glow-b {
   syntax: "<color>";
   inherits: true;
-  initial-value: #7FA98F;
+  initial-value: #B477FF;
 }
 
 /* 封面图容器：光晕的宿主 */
@@ -2957,9 +3108,9 @@ html.se-active, html.se-active body {
   pointer-events: none;
   background:
     radial-gradient(38% 38% at 32% 38%,
-      color-mix(in srgb, var(--glow-a, #D8A862) 76%, transparent), transparent 68%),
+      color-mix(in srgb, var(--glow-a, #FF9E57) 76%, transparent), transparent 68%),
     radial-gradient(34% 34% at 68% 62%,
-      color-mix(in srgb, var(--glow-b, #7FA98F) 64%, transparent), transparent 70%);
+      color-mix(in srgb, var(--glow-b, #B477FF) 64%, transparent), transparent 70%);
   /* 深色底用 screen 让光晕融入背景；浅色底 screen 会把彩色洗成白
      （任何颜色 screen 白都等于白），所以浅色必须切回 normal 并降透明度，
      见下面的 html[data-theme="light"] 覆盖。 */

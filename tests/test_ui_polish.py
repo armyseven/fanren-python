@@ -5,7 +5,9 @@
 2. 浅色主题下 mix-blend-mode: screen 把科目光晕洗白，失去色彩层次；
 3. .cover--css::before 重复声明 z-index，注释与实际生效值矛盾；
 4. 首页科目卡纵向四行太占屏；「我的」页 3 个统计项 2+1 换行；
-5. 固定悬浮的设置胶囊挡住「导出 HTML」按钮。
+5. 固定悬浮的设置胶囊挡住「导出 HTML」按钮；
+6. 动效层的双层渐变描边把玻璃卡盖成不透明实色块（背景光透不过来）；
+7. conic-gradient 的 border-box 层画满整张卡，透过半透明填充显成竖线扇形。
 """
 
 import re
@@ -34,6 +36,11 @@ def _rule(selector: str) -> str:
     return CSS[m.start():end]
 
 
+def _decls(selector: str) -> str:
+    """只取声明，剥掉注释 —— 注释里会提到被禁止的历史写法，不能拿来断言。"""
+    return re.sub(r"/\*.*?\*/", "", _rule(selector), flags=re.S)
+
+
 def test_button_resets_native_face():
     """全局清零原生按钮底色，深色主题才不会出现白底控件。"""
     rule = _rule("button")
@@ -43,9 +50,11 @@ def test_button_resets_native_face():
 
 
 def test_chip_has_themed_surface():
-    """.chip 必须显式用 --card 做底色，不能依赖浏览器默认外观。"""
+    """.chip 必须是显式声明的低染色玻璃胶囊，不能依赖浏览器默认外观。"""
     rule = _rule(".chip")
-    assert "background: var(--card)" in rule
+    assert "background: var(--glass-bg)" in rule
+    assert "box-shadow:" in rule and "inset" in rule   # 上缘 specular rim
+    assert "border-radius: 999px" in rule
     assert "min-height: 36px" in rule
     active = _rule(".chip.is-active")
     assert "color-mix(in srgb, var(--accent)" in active
@@ -84,33 +93,63 @@ def test_me_stats_and_fab_clearance():
     assert "padding-bottom: calc(var(--tabbar-h) + 96px)" in CSS
 
 
-def test_warm_ink_and_gold_palette():
-    """配色锁定：墨玉底 + 琥珀金，禁止回退到高饱和蓝紫霓虹。"""
-    root = _rule(":root")
-    light = _rule('html[data-theme="light"]')
-    assert "--bg: #111113" in root
-    assert "--accent: #D8A862" in root
-    assert "--accent-fg: #1B1610" in root
-    assert "--accent: #A96E1F" in light
+def test_liquid_glass_neon_palette():
+    """配色锁定：暮紫底 + 暖橙霓虹，玻璃是 clear / thin / low-tint。"""
+    root = _decls(":root")
+    light = _decls('html[data-theme="light"]')
+    assert "--bg: #0C0812" in root
+    assert "--accent: #FF9E57" in root
+    assert "--accent-2: #B477FF" in root
+    assert "--accent-fg: #2B1408" in root
+    assert "--accent: #C25A1B" in light
     assert "--accent-fg: #FFFFFF" in light
     # 主按钮 / 胶囊 / 提示条的文字色都走 --accent-fg，保证对比度
     for selector in (".btn-primary", ".morph-trigger", ".year-tab.is-active"):
         assert "color: var(--accent-fg)" in _rule(selector)
-    for neon in ("#7C4DFF", "#2563EB", "#22D3EE", "#6C8CFF"):
-        assert neon not in _rule("body::before")
-    # 科目光晕保持低饱和矿物色（原 82%/78% 过艳）
+    # 环境光是深紫/暖橙的柔光大色块 + 一条暖金光带，不是零散脏色点
+    ambient = _decls("body::before")
+    assert "#7B3BFF" in root and "#FF8A3D" in root
+    assert "--ambient-beam" in ambient
+    assert "radial-gradient(" in ambient
+    assert "blur(" in ambient and "saturate(" in ambient
+    # 低染色 + 上缘亮高光 + 仅边缘色散，禁止奶白磨砂 / 厚倒角 / 彩虹描边
+    assert "--glass-bg: color-mix(in srgb, #fff 9%, transparent)" in root
+    assert "--glass-blur: 9px" in root
+    assert "--glass-fringe-a" in root and "--glass-fringe-b" in root
+    assert "0 1px 0 color-mix(in srgb, #fff 46%, transparent) inset" in root
+    assert "brightness(1.08)" not in re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    # 科目光晕保持低饱和矿物色，作为边缘色散色而不是实色填充
     assert "56% 54%" in INDEX
     assert "46% 50%" in INDEX
 
 
-def test_four_themes_one_click_switch():
-    """四套主题一键替换：CSS 变量、切换控件、持久化、教程页同步都要齐。"""
-    for key in ("dark", "light", "celadon", "indigo"):
+def test_liquid_glass_cards_are_not_opaque():
+    """卡片必须保持半透明玻璃，历史上被双层描边盖成实色块 / 扇形竖线。"""
+    card = _decls(".card, .subject-card")
+    assert "linear-gradient(var(--card), var(--card))" not in card
+    assert "conic-gradient(" not in card            # 会画满整张卡形成扇形硬边
+    assert "var(--glass-fill-a)" in card
+    assert "background-clip: padding-box" in card
+    assert "border-top-color:" in card             # 上缘细亮 specular rim
+    assert "--border-angle" in card                # hover 时渐变反光流动
+    # .btn 的玻璃声明在第二段同名规则里（基础规则之后），这里查全文
+    assert "background: var(--glass-bg);" in CSS
+    assert "blur(var(--glass-blur))" in CSS
+    assert "var(--glass-bg)" in _decls(".subject-count")
+    assert "var(--glass-bg)" in _decls(".chip")
+    # 主按钮 hover 不能被玻璃灰底覆盖
+    assert ".btn:not(.btn-primary):not(.btn-danger):hover" in CSS
+
+
+def test_five_themes_one_click_switch():
+    """五套液态玻璃主题一键替换：CSS 变量、切换控件、持久化、教程页同步都要齐。"""
+    for key in ("dark", "light", "celadon", "indigo", "graphite"):
         assert f'data-theme-value="{key}"' in ME
         assert f"'{key}'" in APP_JS
-    for key in ("light", "celadon", "indigo"):
+        assert f"theme-dot--{key}" in CSS
+    for key in ("light", "celadon", "indigo", "graphite"):
         block = _rule(f'html[data-theme="{key}"]')
-        for var in ("--bg:", "--panel:", "--card:", "--accent:", "--accent-fg:"):
+        for var in ("--bg:", "--panel:", "--card:", "--accent:", "--accent-fg:", "--accent-2:"):
             assert var in block, f"{key} 缺少 {var}"
     # 一键轮换 + 提示 + 后端持久化
     assert "THEMES[(idx + 1) % THEMES.length]" in APP_JS
@@ -124,10 +163,13 @@ def test_four_themes_one_click_switch():
     wrapped = webproxy._wrap("<p>x</p>", "T", "S", "www.runoob.com", "/x")
     assert "<script" not in wrapped
     assert 'html[data-theme="celadon"]' in wrapped
+    assert 'html[data-theme="graphite"]' in wrapped
     assert "pylearn.theme=" in APP_JS
     from pylearn.routes import web_routes
 
+    assert "graphite" in web_routes.THEME_KEYS
     assert web_routes._theme_attr(_CookieHandler("celadon")) == ' data-theme="celadon"'
+    assert web_routes._theme_attr(_CookieHandler("graphite")) == ' data-theme="graphite"'
     assert web_routes._theme_attr(_CookieHandler("bogus")) == ""
 
 
@@ -144,9 +186,12 @@ def test_theme_dot_is_a_dot_not_an_inline_bar():
     assert "gap: 8px" in opt
     assert "padding: 0 var(--sp-3)" in opt
     assert "display: inline-block" in _rule(".theme-dot")
-    # 窄屏四项放不下一行，按 2×2 等宽排，避免 3+1 孤行
-    narrow = re.search(r"@media \(max-width: 639px\) \{\s*\.theme-seg \{[^}]*\}\s*\}", CSS)
+    # 窄屏五项放不下一行，按 2 列等宽排，最后一项跨两列避免 2+2+1 孤行
+    narrow = re.search(
+        r"@media \(max-width: 639px\) \{\s*\.theme-seg \{[^}]*\}\s*\.theme-opt:last-child \{[^}]*\}\s*\}",
+        CSS)
     assert narrow and "grid-template-columns: repeat(2, minmax(0, 1fr))" in narrow.group(0)
+    assert "grid-column: 1 / -1" in narrow.group(0)
     assert "white-space: nowrap" in _rule(".setting-row > span:first-child")
 
 

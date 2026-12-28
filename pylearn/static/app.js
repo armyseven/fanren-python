@@ -4,12 +4,13 @@
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-/* ---------- 主题：四套配色，一键替换 ---------- */
+/* ---------- 主题：五套液态玻璃配色，一键替换 ---------- */
 const THEMES = [
-  { key: 'dark',    name: '墨玉暖金' },
-  { key: 'light',   name: '宣纸暖白' },
-  { key: 'celadon', name: '青瓷墨绿' },
-  { key: 'indigo',  name: '星夜靛蓝' },
+  { key: 'dark',     name: '暮紫暖橙' },
+  { key: 'light',    name: '宣纸暖白' },
+  { key: 'celadon',  name: '青瓷墨绿' },
+  { key: 'indigo',   name: '星夜靛蓝' },
+  { key: 'graphite', name: '石墨玻璃' },
 ];
 
 function applyTheme(theme, announce = false) {
@@ -51,7 +52,7 @@ function initTheme() {
     });
   });
 
-  /* 顶栏「主题」一键轮换：墨玉 → 宣纸 → 青瓷 → 星夜 → 墨玉 */
+  /* 顶栏「主题」一键轮换：暮紫 → 宣纸 → 青瓷 → 星夜 → 石墨 → 暮紫 */
   const toggle = $('#theme-toggle');
   if (toggle) {
     toggle.addEventListener('click', () => {
