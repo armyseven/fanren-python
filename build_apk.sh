@@ -93,6 +93,17 @@ for SYNC_DST in \
     echo "   pylearn/ 已同步到 $SYNC_DST"
   fi
 done
+# data/ 同样必须同步：pyproject 的 sources 里列了 data，语言题库读的是
+# data/lang/<key>.json。0.1.11 铺满 11 类时如果只同步 pylearn/，
+# APK 里会缺 11 份词库，启动后 LanguageBank._load 直接抛 BankError。
+for DATA_DST in \
+  "build/pylearn/android/gradle/app/src/main/python/data" \
+  "build/pylearn/android/gradle/app/build/python/sources/debug/data"; do
+  if [ -d "$DATA_DST" ]; then
+    rsync -a --delete --exclude '__pycache__' --exclude '*.pyc' data/ "$DATA_DST/"
+    echo "   data/ 已同步到 $DATA_DST"
+  fi
+done
 # 清掉 Chaquopy 的增量 app.imy，避免 Gradle 误判 UP-TO-DATE 打进旧包
 rm -f build/pylearn/android/gradle/app/build/python/assets/source/debug/chaquopy/app.imy \
       build/pylearn/android/gradle/app/build/intermediates/assets/debug/mergeDebugAssets/chaquopy/app.imy

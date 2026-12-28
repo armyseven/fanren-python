@@ -42,7 +42,7 @@
 {% block content %}
 <div class="hero">
   <h1 class="hero-title">{{ app_name }}</h1>
-  <p class="hero-sub">离线自学 · 五门科目 · 不联网也能用</p>
+  <p class="hero-sub">离线自学 · {{ subjects_list|length }} 门科目 · 不联网也能用</p>
   <div class="row-actions">
     <a class="btn btn-primary" href="/practice">开始刷题</a>
     <a class="btn btn-ghost" href="/notes">写笔记</a>
@@ -64,7 +64,12 @@
           实测「蓝卡右侧渗出紫调」。改成 196 / 278（差 82°）才分得开。
        3. 饱和度压到 46~56%（原 82/78% 在墨玉底上像霓虹灯），
           改用低饱和矿物色，和「墨玉 + 暖金」的整体配色才协调。 #}
-    {% set subject_hue = {'py': 152, 'linux': 32, 'docker': 196, 'k8s': 278, 'driving': 4} %}
+    {# 新增两门语言沿用低饱和矿物色：韩语藕荷 320、日语赭石 44。
+       色相已排到 9 门，难免与邻色接近，靠图标、名称与 --glow-b 区分，
+       不再追求「每门都差 60°」，否则会重新掉回高饱和霓虹。 #}
+    {% set subject_hue = {'py': 152, 'linux': 32, 'docker': 196, 'k8s': 278,
+                          'driving': 4, 'en': 235, 'zh': 112,
+                          'ko': 320, 'ja': 44} %}
     <a class="subject-card cover cover--css"
        href="/practice?subject={{ s.key }}" data-se=".subject-card" data-drag
        style="--glow-a: hsl({{ subject_hue.get(s.key, 152) }} 56% 54%);

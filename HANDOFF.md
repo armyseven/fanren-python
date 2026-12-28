@@ -1,25 +1,52 @@
 # HANDOFF — PyLearn / 凡人修仙传
 
 > **给接手 AI 的一句话**：这是个**离线刷题 App**（Python + Toga + Briefcase 打 Android APK），
-> 当前版本 **0.1.10**，**333 项测试全绿**（见下方 0.1.10 章节）；0.1.9 及之前已构建 / 已真机逐项验证 / 已推送 / 已发 Release。
+> 当前版本 **0.1.11**，**398 项测试全绿**（见下方 0.1.11 章节）；0.1.10 及之前已构建 / 已推送 / 已发 Release。
 >
 > **接手先做三件事**（30 秒）：
 > ```bash
 > cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
-> uv run pytest -q          # 应 333 passed
-> git log --oneline -3      # 最新应是 0.1.10 提交
+> uv run pytest -q          # 应 398 passed（含逐题验证 110 万道语言题的唯一性，约 95 秒）
+> git log --oneline -3      # 最新应是 0.1.11 提交
 > git status --short        # 应无输出
 > ```
 >
-> 0.1.5 / 0.1.6 / 0.1.8 / 0.1.9 的 APK 都在 `dist/archive/`，git tag 从 `v0.1.5` 到 `v0.1.9` 全在。
+> 0.1.5 / 0.1.6 / 0.1.8 / 0.1.9 / 0.1.10 的 APK 都在 `dist/archive/`，git tag 从 `v0.1.5` 到 `v0.1.10` 全在。
 
 **项目路径**：`/Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk`
 **文档语言**：中文（用户要求）
-**最后更新**：2026-12-28 18:45
+**最后更新**：2026-12-28 20:20
 
 ---
 
 ## 0. 最近三个版本做了什么（**接手先读这段**）
+
+### 0.1.11 — 语言学习 11 类全量铺满（2026-12-28）
+
+用户确认口径：**11 个细分类别，每类 50 课 / ≥10 万题**，接受 CC BY-SA 词库（须署名并同许可共享）。
+现已全部铺满，**9 门科目 / 550 课 / 110 万道语言题 / 全站 1,244,668 题**：
+
+| 科目 | 类别（各 50 课 / 10 万题） | 数据源 / 许可 |
+|---|---|---|
+| `en` | `en_conversation`、`en_programming`、`en_ielts`、`en_abroad` | ECDICT（MIT）：核心词 / `[计]` 术语 / `ielts` / `toefl`+`gre` |
+| `zh` | `zh_poetry`、`zh_common`、`zh_idiom`、`zh_four_char`、`zh_proverb` | chinese-poetry + chinese-xinhua（MIT） |
+| `ko` | `ko_abroad` | wordcam-dict zh-ko / Wiktionary（CC BY-SA 4.0） |
+| `ja` | `ja_abroad` | Japanese-Chinese-thesaurus（Unlicense） |
+
+**核心引擎**：`pylearn/bank/langbase.py` 的 `LanguageBank` + `LanguageCategory`，三种 `mode`：
+- `vocab`（英语 4 类）：`{w,p,t,pos}`，带音标题；
+- `poetry`（古诗词）：`{t,a,l}`；
+- `lex`（其余 6 类）：`{w,t,p,c}`，词形 ↔ 释义，题干称呼由 `w_label`/`t_label` 配置（成语 / 前半句 / 韩语表达…）。
+- 题号 `<stage>.g_<cat_key>.<idx>`，外部带科目前缀如 `en:37.g_en_conversation.00001`；`idx → (课, 条目, 题型槽)` 纯算术 O(1)；
+- 每课 40 条目 × 50 槽（10 单条 + 40 组合）= 2000 题；组合槽用双条/三条配对，题干天然唯一；
+- 题干唯一性高度依赖**语料去重**：英语去重 `w/t/p`，诗词去重标题/首句/全部半句，lex 去重 `w/t`，全部剔除含 `□` 缺字语料；语料按互质步长 7 确定性打散，避免第 1 课全是生僻词；
+- `TYPE_GROUPS` / `POETRY_TYPE_GROUPS` / `LEX_TYPE_GROUPS` 分开，别把「词性/外语」说明套到古诗或成语题上。
+
+**读音提示**：`phonetic`（题干主词）+ `optionPhonetics`（与 4 选项一一对应）来自真实语料，`drill.html` 在题干下与英文选项右侧展示；`vocab` 的 `slot 3/8` 是音标题，跳过提示以免泄题；韩/日语料无罗马音，故无提示。
+
+**扩展一个类别只需 3 步**：① 下载并清洗 2000 条真实条目到 `data/lang/<key>.json`；② 在 `gen_en.py` / `gen_zh.py` / 新语言模块的 `CATEGORIES` 追加 `LanguageCategory`；③ 在 `DATA_LICENSES.md` 与 `me.html` 关于页署名。UI 已按 50 课/类别折叠（`practice.html`、`drill.html` 的 `.lang-group`），新增类别无需改模板。
+
+**同版修复**：主题选择器 `.theme-opt` 补 `display:inline-flex`（空 `<i>` 不再退化成 0 宽竖线贴字）、窄屏 2×2 网格；英语题补音标展示。完整说明见 `RELEASE_NOTES_0211.md`。
 
 ### 0.1.10 — 四套主题一键替换 + 墨玉暖金配色（2026-12-28）
 
@@ -154,7 +181,7 @@ tests/test_checkin.py        从 39 项增到 54 项（含 9 项「可读性红�
 |---|---|---|
 | 版本 | **0.1.9** | `pyproject.toml:3,26` |
 | 测试 | **324 passed in 54.12s** | `uv run pytest` |
-| APK | 已构建、**已真机逐项验证** | `dist/PyLearn-0.1.9-arm64-v8a-debug.apk`（30,846,246 字节，`build_id=0.1.9-20261228031741`） |
+| APK | 已构建、**已真机逐项验证** | `dist/PyLearn-0.1.11-arm64-v8a-debug.apk`（30,846,246 字节，`build_id=0.1.9-20261228031741`） |
 | APK 一致性 | ✅ 三处一致 | 本地 / `dist/archive/` / GitHub Release 均 30,846,246 字节，MD5 `6ea82e62708b22b869441df06427b434` |
 | GitHub | ✅ 已推送 | `armyseven/fanren-python` main = `bc30f9b` |
 | Release | ✅ 已发布 | https://github.com/armyseven/fanren-python/releases/tag/v0.1.9（含 APK） |
@@ -601,7 +628,7 @@ JS 设 `scrollLeft` 会和浏览器惯性滚动打架（表现为抖）。用
 cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
 
 # ---------- 测试 ----------
-uv run pytest -q                              # 324 项，约 55 秒
+uv run pytest -q                              # 398 项，约 95 秒
 uv run pytest tests/test_checkin.py -q        # 打卡 + 动效挂载点（54 项，最快发现打卡问题）
 uv run pytest tests/test_webproxy.py -q       # 教程代理（70 项，不打网络）
 uv run pytest tests/test_gen_dyn.py -q        # 生成器（9 项）
@@ -624,7 +651,7 @@ bash build_apk.sh
 # ---------- 装机 + 调试 ----------
 ADB=~/Library/Caches/org.beeware.briefcase/tools/android_sdk/platform-tools/adb
 $ADB devices                                  # 多设备时要加 -s emulator-5554
-$ADB -s emulator-5554 install -r dist/PyLearn-0.1.9-arm64-v8a-debug.apk
+$ADB -s emulator-5554 install -r dist/PyLearn-0.1.11-arm64-v8a-debug.apk
 $ADB -s emulator-5554 shell am start -n com.pylearn.pylearn/org.beeware.android.MainActivity
 $ADB -s emulator-5554 logcat -s python.stdout python.stderr
 
@@ -673,7 +700,7 @@ Briefcase 的 `create` 阶段会把 `sources` **整份拷贝**，之后再写 `b
 
 ```bash
 # 解包 app.imy（它自己也是个 zip）
-unzip -p dist/PyLearn-0.1.9-arm64-v8a-debug.apk assets/chaquopy/app.imy > /tmp/app.imy
+unzip -p dist/PyLearn-0.1.11-arm64-v8a-debug.apk assets/chaquopy/app.imy > /tmp/app.imy
 python3 -c "
 import zipfile
 z = zipfile.ZipFile('/tmp/app.imy')

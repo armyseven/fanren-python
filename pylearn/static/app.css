@@ -586,6 +586,23 @@ select:focus-visible, summary:focus-visible {
 }
 .choice input { accent-color: var(--accent); }
 
+/* 英语词汇题的读音提示：音标跟题干、跟选项，避免「认得词、不会读」 */
+.choice-phonetic {
+  margin-left: auto; flex: none;
+  color: var(--text-faint);
+  font-family: var(--font-mono); font-size: var(--fs-12);
+}
+.exercise-phonetic {
+  display: flex; align-items: center; gap: var(--sp-2);
+  margin: calc(-1 * var(--sp-1)) 0 var(--sp-3);
+  color: var(--accent);
+  font-family: var(--font-mono); font-size: var(--fs-14);
+}
+.phonetic-label {
+  font-family: var(--font-ui); font-size: var(--fs-12);
+  color: var(--text-faint);
+}
+
 /* ---- 练习 ---- */
 .exercise {
   background: var(--card);
@@ -788,6 +805,25 @@ select:focus-visible, summary:focus-visible {
 .empty svg { color: var(--text-faint); margin: 0 auto var(--sp-3); }
 
 .chip-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+/* 语言类 50 课一组的折叠容器：默认展开第一组，其余按需打开 */
+.lang-group {
+  margin-bottom: var(--sp-3);
+  border: var(--line);
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--card) 45%, transparent);
+}
+.lang-group-title {
+  cursor: pointer;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+  list-style: none;
+}
+.lang-group-title::-webkit-details-marker { display: none; }
+.lang-group-title::before { content: "▸ "; color: var(--accent); }
+.lang-group[open] .lang-group-title::before { content: "▾ "; }
+.lang-group .chip-row { padding: 0 var(--sp-3) var(--sp-3); }
 .chip {
   font-size: var(--fs-12);
   color: var(--text-dim);
@@ -934,6 +970,7 @@ select:focus-visible, summary:focus-visible {
   padding: var(--sp-3) 0;
   border-bottom: var(--line);
 }
+.setting-row > span:first-child { flex: none; white-space: nowrap; }
 .seg { display: inline-flex; border: var(--line); border-radius: var(--r-btn); overflow: hidden; }
 .seg-item {
   min-width: 56px; min-height: 36px;
@@ -948,12 +985,14 @@ select:focus-visible, summary:focus-visible {
 /* 主题一键切换的分段控件：每项带一枚双色圆点预览该主题的「底色 + 强调色」 */
 .theme-seg { flex-wrap: wrap; gap: var(--sp-1); }
 .theme-opt {
+  display: inline-flex; align-items: center; justify-content: center;
   min-width: 0;
-  padding: 0 var(--sp-2);
-  gap: 5px;
+  padding: 0 var(--sp-3);
+  gap: 8px;
   font-size: var(--fs-12);
 }
 .theme-dot {
+  display: inline-block;
   width: 9px; height: 9px; border-radius: 50%; flex: none;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 28%, transparent);
 }
@@ -961,6 +1000,11 @@ select:focus-visible, summary:focus-visible {
 .theme-dot--light   { background: linear-gradient(135deg, #A96E1F, #F7F4EE); }
 .theme-dot--celadon { background: linear-gradient(135deg, #79CBA7, #0E1412); }
 .theme-dot--indigo  { background: linear-gradient(135deg, #9CB4FF, #0F121B); }
+
+/* 窄屏放不下 4 个带圆点的主题项，按 2×2 等宽排开，避免 3+1 的孤行 */
+@media (max-width: 639px) {
+  .theme-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 .lesson-nav {
   display: flex; justify-content: space-between; gap: var(--sp-3);

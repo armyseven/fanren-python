@@ -56,17 +56,6 @@
   </div>
 </section>
 
-<section class="block">
-  <div class="chip-row">
-    {% for s in drill_stats.stages %}
-    <a class="chip {% if s.stage == drill_stage %}is-active{% endif %}"
-       href="/drill?subject={{ drill_subject }}&stage={{ s.stage }}">
-      {{ s.title or ('第 ' ~ s.stage ~ ' 章') }} · {{ s.size }}
-    </a>
-    {% endfor %}
-  </div>
-</section>
-
 {% if drill_items %}
 <section class="block">
   {{ section('随机刷题' if drill_random else '本节练习') }}
@@ -75,7 +64,7 @@
     <div class="bank-topic-head">
       <span class="tag">{{ ex.topic }}</span>
       {% if ex.goal %}
-      <span class="muted bank-level">{{ drill_subject_name }} · 第 {{ ex.stage }} 章</span>
+      <span class="muted bank-level">{{ drill_subject_name }} · 第 {{ ex.stage }} {{ '课' if drill_stats.stages|length > 20 else '章' }}</span>
       {% endif %}
     </div>
     {% if ex.goal %}
@@ -87,12 +76,15 @@
     </ul>
     {% endif %}
     <p class="exercise-prompt">{{ ex.prompt }}</p>
+    {% if ex.phonetic %}
+    <p class="exercise-phonetic"><span class="phonetic-label">读音</span>/{{ ex.phonetic }}/</p>
+    {% endif %}
 
     {% if ex.type == 'choice' %}
     <div class="choices">
       {% for opt in ex.options %}
       <label class="choice">
-        <input type="radio" name="bank-{{ drill_subject }}-{{ ex.id }}" value="{{ loop.index0 }}">{{ opt }}
+        <input type="radio" name="bank-{{ drill_subject }}-{{ ex.id }}" value="{{ loop.index0 }}">{{ opt }}{% if ex.optionPhonetics and ex.optionPhonetics[loop.index0] %}<span class="choice-phonetic">/{{ ex.optionPhonetics[loop.index0] }}/</span>{% endif %}
       </label>
       {% endfor %}
     </div>
@@ -139,6 +131,36 @@
   <p>这一节还没有题目，换一章试试。</p>
 </div>
 {% endif %}
+
+<section class="block">
+  {% if drill_stats.stages|length > 20 %}
+  {# 语言类 50 课：按 10 课一组折叠，默认只展开当前课所在组，放在题目区之后 #}
+  {% for group in drill_stats.stages|batch(10) %}
+  <details class="lang-group" {% if (drill_stage - 1) // 10 == loop.index0 %}open{% endif %}>
+    <summary class="lang-group-title">
+      {{ group[0].title.split(' · ')[0] }} · 第 {{ loop.index0 * 10 + 1 }}–{{ (loop.index0 + 1) * 10 }} 课
+    </summary>
+    <div class="chip-row">
+      {% for s in group %}
+      <a class="chip {% if s.stage == drill_stage %}is-active{% endif %}"
+         href="/drill?subject={{ drill_subject }}&stage={{ s.stage }}">
+        第 {{ (s.stage - 1) % 50 + 1 }} 课 · {{ s.title.split(' · ')[-1] }} · {{ s.size }}
+      </a>
+      {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+  {% else %}
+  <div class="chip-row">
+    {% for s in drill_stats.stages %}
+    <a class="chip {% if s.stage == drill_stage %}is-active{% endif %}"
+       href="/drill?subject={{ drill_subject }}&stage={{ s.stage }}">
+      {{ s.title or ('第 ' ~ s.stage ~ ' 章') }} · {{ s.size }}
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
 
 {% if drill_topics %}
 <section class="block">

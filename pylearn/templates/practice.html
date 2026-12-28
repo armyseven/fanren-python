@@ -21,7 +21,7 @@
 
 {% block content %}
 <h1 class="lesson-title">刷题</h1>
-<p class="lesson-meta">五门科目 · 顺序学习与随机刷题</p>
+<p class="lesson-meta">{{ subjects_list|length }} 门科目 · 顺序学习与随机刷题</p>
 
 <section class="block">
   <h2 class="section-title">选择科目</h2>
@@ -42,6 +42,23 @@
 <section class="block">
   <h2 class="section-title">{{ current_subject_name }} · 按章刷</h2>
   <p class="prose dim">按章节顺序推进，每章抽取 5 道。</p>
+  {% if bank_stats.stages|length > 20 %}
+  {# 语言类每类 50 课，按类别折叠，避免一次铺出几百个按钮 #}
+  {% for group in bank_stats.stages|batch(50) %}
+  <details class="lang-group" {% if loop.first %}open{% endif %}>
+    <summary class="lang-group-title">
+      {{ group[0].title.split(' · ')[0] }} · 第 {{ loop.index0 * 50 + 1 }}–{{ (loop.index0 + 1) * 50 }} 课
+    </summary>
+    <div class="chip-row">
+      {% for s in group %}
+      <a class="chip" href="/drill?subject={{ current_subject }}&stage={{ s.stage }}">
+        {{ s.title }} · {{ s.size }}
+      </a>
+      {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+  {% else %}
   <div class="chip-row">
     {% for s in bank_stats.stages %}
     <a class="chip" href="/drill?subject={{ current_subject }}&stage={{ s.stage }}">
@@ -49,6 +66,7 @@
     </a>
     {% endfor %}
   </div>
+  {% endif %}
 </section>
 
 <section class="block">
@@ -93,6 +111,6 @@
 
 {% block panel %}
 <div class="panel-head"><span>说明</span></div>
-<p class="prose dim">Python 题库按题号确定性生成（64000 道）；Linux / Docker / K8s / 驾照为精选概念题。</p>
+<p class="prose dim">Python 题库按题号确定性生成（64000 道）；Linux / Docker / K8s / 驾照为精选概念题；语言类基于开源词库确定性组合出题，每类 50 课、10 万道。</p>
 <p class="prose dim">做错的题会进错题本，重做正确后标记「已攻克」。</p>
 {% endblock %}

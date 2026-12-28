@@ -19,6 +19,7 @@ BASE = (ROOT / "pylearn/templates/base.html").read_text(encoding="utf-8")
 APP_JS = (ROOT / "pylearn/static/app.js").read_text(encoding="utf-8")
 MOTION_JS = (ROOT / "pylearn/static/motion.js").read_text(encoding="utf-8")
 WEBPROXY = (ROOT / "pylearn/engine/webproxy.py").read_text(encoding="utf-8")
+DRILL = (ROOT / "pylearn/templates/drill.html").read_text(encoding="utf-8")
 
 
 def _rule(selector: str) -> str:
@@ -133,6 +134,29 @@ def test_four_themes_one_click_switch():
 class _CookieHandler:
     def __init__(self, theme: str):
         self.headers = {"Cookie": f"pylearn.theme={theme}"}
+
+
+def test_theme_dot_is_a_dot_not_an_inline_bar():
+    """空 <i> 若不是 flex item，width/height 失效，box-shadow 会退化成贴字的竖线。"""
+    opt = _rule(".theme-opt")
+    assert "display: inline-flex" in opt
+    assert "align-items: center" in opt
+    assert "gap: 8px" in opt
+    assert "padding: 0 var(--sp-3)" in opt
+    assert "display: inline-block" in _rule(".theme-dot")
+    # 窄屏四项放不下一行，按 2×2 等宽排，避免 3+1 孤行
+    narrow = re.search(r"@media \(max-width: 639px\) \{\s*\.theme-seg \{[^}]*\}\s*\}", CSS)
+    assert narrow and "grid-template-columns: repeat(2, minmax(0, 1fr))" in narrow.group(0)
+    assert "white-space: nowrap" in _rule(".setting-row > span:first-child")
+
+
+def test_drill_renders_phonetic_hints():
+    """英语题要能读：题干下读音行 + 选项右侧音标，且不改选项文本以免影响判分。"""
+    assert 'class="exercise-phonetic"' in DRILL
+    assert 'class="choice-phonetic"' in DRILL
+    assert "ex.optionPhonetics and ex.optionPhonetics[loop.index0]" in DRILL
+    assert "margin-left: auto" in _rule(".choice-phonetic")
+    assert "var(--font-mono)" in _rule(".exercise-phonetic")
 
 
 def test_all_13_motion_effects_still_mounted():
