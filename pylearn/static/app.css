@@ -739,6 +739,16 @@ select:focus-visible, summary:focus-visible {
   width: 44px; height: 44px;
   border: none; background: none; color: var(--text-dim);
   border-radius: 50%; cursor: pointer;
+  /* ⚠️ 让点击落在 button 本身，不要落在内部的 <svg>/<line> 上。
+     实测 `document.elementFromPoint()` 返回的是 `line`（SVG 的线条元素），
+     虽然 JS 里用 `contains()` 已经能兜住，但任何依赖 `e.target` 的判断
+     （比如「点外部关闭」）都会因为 target 是 svg 而误判。
+     统一在图标层关掉命中测试，点击一律落到 button。 */
+  touch-action: manipulation;
+}
+.icon-btn > svg,
+.icon-btn > .icon {
+  pointer-events: none;
 }
 .icon-btn:hover { background: var(--card); color: var(--text); }
 
@@ -1656,26 +1666,31 @@ select:focus-visible, summary:focus-visible {
     left: 0;
     width: 280px;
     z-index: 30;
-    transform: translateX(-100%);
-    /* ⚠️ 三条一起改，否则「点开反应太慢 + 文字乱码/重影」：
+    transform: translate3d(-280px, 0, 0);
+    /* ⚠️ 这个元素上有两个「看起来该加、实际会坏」的东西，都踩过：
 
-       ① `will-change: transform`：让浏览器**提前**把 sidebar 提升为独立合成层。
-          没有它，动画第一帧才开始建层，会先卡一下（用户感知「点了没反应」）。
-          用完不必撤 —— 这个元素常驻，且只有一条 transform 在动。
+       ① **不要加 `will-change: transform`**。
+          实测在 Android WebView（Chromium 124）上，`will-change` + `transition`
+          会让 `.sidebar.is-open` 的 transform **永久停在起始值**：
+          类加上了（classList 里有 is-open）、规则也匹配，
+          但 getComputedStyle 始终返回 translateX(-280px)，抽屉永远滑不进来。
+          去掉之后立刻正常。性能靠 `translate3d` 本身（已走 GPU 合成）保证。
 
-       ② 动画期间关掉 `backdrop-filter`：毛玻璃要在每一帧重算背景模糊，
-          在 280px 宽、内部还有几百行课程树的容器上，是主要的掉帧来源。
-          实测表现为「慢 + 文字边缘发虚/重影」（模糊层与文字层不同步）。
-          用 `transition-behavior` 不行（不能过渡 filter 的开销），
-          所以改成「静态模糊 + 动画时不重算」—— 见下面的 `.is-animating`。
+       ② **不要用 `contain: layout paint`**。
+          它与 `position: fixed` 组合同样会让 transform 静默失效。
 
-       ③ `transform: translate3d` 而不是 `translateX`：强制走 GPU 合成，
-          避免 CPU 光栅化大图层。 */
-    transform: translate3d(-100%, 0, 0);
-    will-change: transform;
+       性能优化靠这两条：
+       - `transform: translate3d(...)`（不是 `translateX`）强制走 GPU 合成；
+       - 动画期间用 `.is-animating` 摘掉 `backdrop-filter`
+         （毛玻璃每帧重算模糊是主要掉帧来源，也是「文字重影」的成因）。 */
     transition: transform 220ms var(--ease-fluid);
     max-height: none;
     box-shadow: var(--shadow);
+    /* 底部用伪元素占位（不是 padding-bottom）：
+       课程树最后几章会被悬浮 Tab 栏压住，滚到底也看不到。
+       ⚠️ 在 `overflow-y: auto` 的滚动容器里，底部 padding 在滚动末端
+       会被浏览器折叠掉一部分，实测仍然压住。高度确定的伪元素最稳。 */
+    padding-bottom: var(--sp-4);
     /* 先给一层静态模糊；动画时由 .is-animating 摘掉，减少每帧重算 */
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
     backdrop-filter: blur(var(--glass-blur)) saturate(160%);
@@ -1686,6 +1701,15 @@ select:focus-visible, summary:focus-visible {
        但元素始终停在 translateX(-100%)，抽屉永远滑不进来。
        想要的「内部滚动独立一层」用 `overscroll-behavior` 就够了。 */
     overscroll-behavior: contain;
+  }
+  /* 底部占位：课程树最后几章（L7~L9）会被悬浮 Tab 栏压住。
+     用伪元素而不是 padding-bottom —— 滚动容器末端 padding 会被折叠。
+     ⚠️ 必须写在媒体查询**内部**、`.sidebar` 规则**之后**，
+     否则桌面布局（sidebar 是普通栏，不是抽屉）会多出一块空白。 */
+  .sidebar::after {
+    content: "";
+    display: block;
+    height: calc(var(--tabbar-h) + 24px);
   }
   .sidebar.is-open { transform: translate3d(0, 0, 0); }
   /* 动画进行中：摘掉 backdrop-filter，动画结束由 JS 移除这个类。
@@ -3531,6 +3555,20 @@ html[data-theme="light"] .cover--css:hover::before { opacity: .48; }
   /* 跟手：不做 transition，JS 直接写 transform */
 }
 
+/* ⚠️ 幽灵卡里**只放一个色块占位**（见 motion.js 的 onDown）：
+   拷贝原卡 innerHTML 会让 .subject-icon / .subject-name 按 card 规则错位，
+   实测表现为「图标脱卡漂浮」「同一张卡重复出现三份」。
+   这里给占位块一点居中高光，视觉上仍是「卡片被拎起来」。 */
+.drag-ghost-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--accent) 22%, transparent),
+      transparent 55%);
+}
+
 /* 液态连接桥：一个 SVG path，JS 每帧重算。
    放在 body 级别，跨越两个元素之间。 */
 .liquid-bridge {
@@ -3574,9 +3612,13 @@ html[data-theme="light"] .cover--css:hover::before { opacity: .48; }
 }
 
 /* 拖拽时的整体提示：光标 + 轻微旋转 */
+/* ⚠️ 这里**不能写 transform**。
+   JS 每帧给幽灵卡写内联 `transform: translate(...)`，会覆盖这里的
+   rotate/scale；而 `snap-back` 动画又操作 transform —— 三方打架的结果就是
+   幽灵卡位置错乱 + 动画结束时状态清不干净（截图里「半透明残影冻住」）。
+   倾斜/缩放改由 JS 在 translate 里一并算，或交给回弹 animation。 */
 .drag-ghost.is-dragging {
   cursor: grabbing;
-  transform: rotate(-1.2deg) scale(1.02);
 }
 
 /* ---- 折线图补充：数值标签 + 坐标轴 ---- */

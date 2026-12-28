@@ -1018,23 +1018,46 @@
   function initLiquidDrag() {
     if (reduced()) return;
 
-    const sources = $$('[data-drag]');
+    const sources = Array.from($$('[data-drag]'));
     if (!sources.length) return;
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     let svg = null;
     let path = null;
 
+    /* ⚠️ 整页只允许**一根手指**在拖。
+       原来监听器写在 sources.forEach 里，N 张卡就往 window 挂 N 组
+       pointermove/up/cancel；多指触摸时 A 抬起会触发所有处理器，把 B 的
+       ghost 删掉、状态错位 —— 截图里那种「虚线框 + 半透明残影 + 脱卡漂浮
+       图标」冻在屏幕上就是这个原因。 */
+    let active = null;   // { src, ghost, startX, startY, moved, frame, last }
+    let uid = 0;
+
+    const clearActive = () => {
+      if (!active) return;
+      const a = active;
+      active = null;
+      if (a.frame) { cancelAnimationFrame(a.frame); a.frame = 0; }
+      if (a.ghost) a.ghost.remove();
+      a.src.classList.remove('is-dragging', 'is-snapping');
+      /* 内联样式必须清干净：JS 每帧写的 transform 会覆盖 CSS，
+         而 .drag-ghost.is-dragging 又给幽灵写了 rotate/scale，
+         两者叠在一起就是「幽灵卡位置不对 + 残留」。 */
+      a.src.style.transform = '';
+      a.src.style.opacity = '';
+      if (path) path.setAttribute('d', '');
+      if (svg) svg.style.display = 'none';
+    };
+
     const ensureSvg = () => {
-      if (svg) return;
+      if (svg) { svg.style.display = ''; return; }
       svg = document.createElementNS(SVG_NS, 'svg');
       svg.setAttribute('class', 'liquid-bridge');
       /* ⚠️ 必须显式设 viewBox 和宽高 —— 不设置的 SVG 默认 300×150
          （CSS 规范里的替换元素默认尺寸）。
          实测后果：`inset: 0` 让 SVG 铺满屏幕，但内部坐标系还是 300×150，
          我画的坐标（屏宽 390、屏高 844）全部落在坐标系外，
-         **只有路径在 300×150 内的一小块能露出来** ——
-         表现为「桥只有一个模糊的圆斑，看不到哑铃形状」。
+         **只有路径在 300×150 内的一小块能露出来**。
          `width="100%" height="100%"` + 无 viewBox 时用户坐标 == CSS 像素，
          这才是我们要的（1:1 映射）。 */
       svg.setAttribute('width', '100%');
@@ -1046,230 +1069,177 @@
 
     const BREAK_DIST = 220;
 
+    /** 画桥。a 是源中心，b 是拖拽物中心 */
+    const drawBridge = (ax, ay, bx, by, r) => {
+      ensureSvg();
+      const dx = bx - ax;
+      const dy = by - ay;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 1) { path.setAttribute('d', ''); return; }
+
+      /* 颈宽：越远越细。系数太大会让颈宽几乎等于端半径，画出来是等宽飘带。 */
+      const neck = Math.max(2, Math.min(r * 0.55, r * 2 * (1 - dist / BREAK_DIST) * 0.42));
+      const nx = -dy / dist;
+      const ny = dx / dist;
+
+      const a2x = ax + (dx / dist) * r * 0.15;
+      const a2y = ay + (dy / dist) * r * 0.15;
+      const b2x = bx - (dx / dist) * r * 0.15;
+      const b2y = by - (dy / dist) * r * 0.15;
+
+      /* 哑铃形状的关键：两端宽、中间窄。 */
+      const endHalf = r * 0.72;
+      const c1x = lerp(a2x, b2x, 0.26) + nx * endHalf;
+      const c1y = lerp(a2y, b2y, 0.26) + ny * endHalf;
+      const c2x = lerp(a2x, b2x, 0.74) + nx * endHalf;
+      const c2y = lerp(a2y, b2y, 0.74) + ny * endHalf;
+      const c3x = lerp(a2x, b2x, 0.74) - nx * endHalf;
+      const c3y = lerp(a2y, b2y, 0.74) - ny * endHalf;
+      const c4x = lerp(a2x, b2x, 0.26) - nx * endHalf;
+      const c4y = lerp(a2y, b2y, 0.26) - ny * endHalf;
+
+      path.setAttribute('d',
+        `M ${a2x + nx * r * 0.85} ${a2y + ny * r * 0.85} ` +
+        `C ${c1x} ${c1y}, ${c2x} ${c2y}, ${b2x + nx * r * 0.85} ${b2y + ny * r * 0.85} ` +
+        `A ${r * 0.85} ${r * 0.85} 0 0 1 ${b2x - nx * r * 0.85} ${b2y - ny * r * 0.85} ` +
+        `C ${c3x} ${c3y}, ${c4x} ${c4y}, ${a2x - nx * r * 0.85} ${a2y - ny * r * 0.85} ` +
+        `A ${r * 0.85} ${r * 0.85} 0 0 1 ${a2x + nx * r * 0.85} ${a2y + ny * r * 0.85} Z`
+      );
+    };
+
+    /** 这一根手指松手。srcEl 必须还是当前 active 的那张卡。 */
+    const finish = (srcEl, broken) => {
+      const a = active;
+      if (!a || a.src !== srcEl) return;
+
+      if (a.frame) { cancelAnimationFrame(a.frame); a.frame = 0; }
+
+      if (broken) {
+        /* 回弹用 CSS animation（不碰内联 transform，避免和 JS 打架）。 */
+        a.ghost.classList.add('is-snapping');
+        a.src.classList.add('is-snapping');
+        setTimeout(() => {
+          a.ghost?.remove();
+          a.src.classList.remove('is-snapping', 'is-dragging');
+          a.src.style.transform = '';
+          a.src.style.opacity = '';
+          if (path) path.setAttribute('d', '');
+          if (svg) svg.style.display = 'none';
+        }, 420);
+      } else {
+        a.ghost?.remove();
+        a.src.classList.remove('is-dragging');
+        a.src.style.transform = '';
+        a.src.style.opacity = '';
+        if (path) path.setAttribute('d', '');
+        if (svg) svg.style.display = 'none';
+      }
+      active = null;
+      /* ⚠️ 这里**不能**重置 `moved`。click 在 pointerup 之后派发，
+         拦截靠的就是 moved。它在下一次 pointerdown 时重置。 */
+    };
+
     sources.forEach((src) => {
-      let ghost = null;
-      let startX = 0, startY = 0;
-      let dragging = false;
       let moved = false;          // 是否真的拖过（区别于点击）
-      let frame = 0;
-      let last = { x: 0, y: 0 };
-
-      /** 画桥。a 是源中心，b 是拖拽物中心 */
-      const drawBridge = (ax, ay, bx, by, r) => {
-        ensureSvg();
-        const dx = bx - ax;
-        const dy = by - ay;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 1) { path.setAttribute('d', ''); return; }
-
-        /* 颈宽：越远越细。
-           ⚠️ 系数 0.7 太大 —— 它让颈宽几乎等于端半径（28×2×0.7 = 39px），
-           实测画出来是一条「等宽的斜飘带」，完全没有收腰。
-           改成 0.42，并且取 min 限制：颈宽最多是端半径的 75%，
-           这样「两端粗、中间细」的对比才成立。
-           距离越远颈越细（线性衰减到 2px 下限），
-           到 BREAK_DIST 时彻底断开。 */
-        const neck = Math.max(2, Math.min(r * 0.55, r * 2 * (1 - dist / BREAK_DIST) * 0.42));
-        // 垂直方向的单位向量（用来偏移出颈的两侧）
-        const nx = -dy / dist;
-        const ny = dx / dist;
-
-        /* 两端各留一点半径。
-           ⚠️ 这个系数不能大。它跟调用方算的「边缘交点」是**叠加**的：
-           调用方已经把起点挪到卡片边缘了，这里再往内收 `r*0.55`，
-           等于又多缩了 15px，位移小时桥会被缩成一小段。
-           改成 `r*0.15`（只收一点点，避免端盖和卡片圆角打架）就够。 */
-        const a2x = ax + (dx / dist) * r * 0.15;
-        const a2y = ay + (dy / dist) * r * 0.15;
-        const b2x = bx - (dx / dist) * r * 0.15;
-        const b2y = by - (dy / dist) * r * 0.15;
-
-        /* ⚠️ 哑铃形状的关键：**两端宽、中间窄**。
-           第一版把控制点都放在同一条偏移线上（都用 `neck`），
-           结果是两端也被收窄了 —— 实测看起来像「一个球带两个尖角」，
-           不是哑铃。
-           正确做法：控制点的偏移量在两端取「端半径」，在中间取「颈半径」，
-           形成从 `r*0.72` → `neck` → `r*0.72` 的收腰曲线。 */
-        const endHalf = r * 0.72;          // 两端半宽
-        const c1x = lerp(a2x, b2x, 0.26) + nx * endHalf;
-        const c1y = lerp(a2y, b2y, 0.26) + ny * endHalf;
-        const c2x = lerp(a2x, b2x, 0.74) + nx * endHalf;
-        const c2y = lerp(a2y, b2y, 0.74) + ny * endHalf;
-        const c3x = lerp(a2x, b2x, 0.74) - nx * endHalf;
-        const c3y = lerp(a2y, b2y, 0.74) - ny * endHalf;
-        const c4x = lerp(a2x, b2x, 0.26) - nx * endHalf;
-        const c4y = lerp(a2y, b2y, 0.26) - ny * endHalf;
-
-        path.setAttribute('d',
-          `M ${a2x + nx * r * 0.85} ${a2y + ny * r * 0.85} ` +
-          `C ${c1x} ${c1y}, ${c2x} ${c2y}, ${b2x + nx * r * 0.85} ${b2y + ny * r * 0.85} ` +
-          `A ${r * 0.85} ${r * 0.85} 0 0 1 ${b2x - nx * r * 0.85} ${b2y - ny * r * 0.85} ` +
-          `C ${c3x} ${c3y}, ${c4x} ${c4y}, ${a2x - nx * r * 0.85} ${a2y - ny * r * 0.85} ` +
-          `A ${r * 0.85} ${r * 0.85} 0 0 1 ${a2x + nx * r * 0.85} ${a2y + ny * r * 0.85} Z`
-        );
-      };
 
       const onDown = (e) => {
         if (e.button !== undefined && e.button !== 0) return;
+        if (active) return;              // 已有一根手指在拖，忽略
 
-        /* ⚠️ 先清掉上一次残留的状态。
-           手指按下 → 页面滚动/被系统打断时，`pointerup` 可能永远不来，
-           `frame` 就永久卡在非 0，后续所有 pointermove 都在
-           `if (frame) return` 处返回 —— 表现为「第一次拖能用，
-           之后就再也拖不动，也没有液态桥」。
-           每次按下都重置，保证不会带着脏状态进入新一轮。 */
-        if (frame) { cancelAnimationFrame(frame); frame = 0; }
-        if (ghost) { ghost.remove(); ghost = null; }
-        dragging = false;
+        /* 先清掉上一次残留的状态：页面滚动/系统打断时 pointerup 可能
+           永远不来，frame 卡在非 0 会让后续 pointermove 全部被丢掉。 */
+        clearActive();
 
+        const id = ++uid;
         const r = src.getBoundingClientRect();
-        startX = e.clientX; startY = e.clientY;
-        last = { x: e.clientX, y: e.clientY };
+        const startX = e.clientX, startY = e.clientY;
+        const last = { x: e.clientX, y: e.clientY };
+
         // ⚠️ 这里**不调用 preventDefault**。
         // 元素同时是链接（`<a href>`），在 pointerdown 就 preventDefault
         // 会让 click 永远不触发 —— 表现为「卡片点不动了，只有拖动有用」。
-        // 真正的阻止放在 onMove 里、且只在位移超过阈值后做。
 
         moved = false;
 
-        ghost = document.createElement('div');
+        const ghost = document.createElement('div');
         ghost.className = 'drag-ghost';
         ghost.style.cssText =
           `left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px;` +
           `border-radius:${getComputedStyle(src).borderRadius};`;
-        ghost.innerHTML = src.innerHTML;
+        /* ⚠️ 不要把 innerHTML 整个拷过来。
+           幽灵卡的样式（.drag-ghost）只定义了背景/边框/阴影，没有排版，
+           拷贝过来的 .subject-icon/.subject-name 会按 card 的规则错位 ——
+           实测就是「图标脱卡漂浮」「同一张卡重复出现三份」。
+           只放一个色块占位即可，视觉上仍是「卡片被拎起来」。 */
+        ghost.innerHTML = '<span class="drag-ghost-fill"></span>';
         document.body.appendChild(ghost);
 
         src.classList.add('is-dragging');
-        dragging = true;
+
+        active = { src, ghost, startX, startY, moved, frame: 0, last, id };
 
         /* ⚠️ setPointerCapture 必须 try/catch。
-           对**合成事件**（测试里 dispatchEvent 造的 PointerEvent，
-           或系统取消后残留的 pointerId）调用会抛 NotFoundError：
-           `No active pointer with the given id is found`。
-           这行在 onDown 末尾，一抛就把整个 handler 打断 ——
-           `dragging` 是 true 了，但 `ghost` 刚建好就没人管，
-           后续 pointermove 全在 `if (!ghost) return` 处返回，
-           表现是「手指按下了、幽灵出现了、但拖不动也没有液态桥」。 */
+           对**合成事件**或已失效的 pointerId 调用会抛 NotFoundError，
+           打断整个 handler —— dragging 已置 true 却没人收尾。 */
         try {
           src.setPointerCapture?.(e.pointerId);
-        } catch (_) { /* 合成事件/已失效的 pointerId，忽略 */ }
+        } catch (_) { /* 忽略 */ }
       };
 
       const onMove = (e) => {
-        if (!dragging || !ghost) return;
-        /* ⚠️ 只记录最新坐标，不要在这里 return。
-           原来写 `if (frame) return` —— 高采样率下（触屏 pointermove 能到 120Hz）
-           大部分事件会被丢掉，只有恰好落在帧间隙的那些才更新 `last`，
-           拖起来一顿一顿的（用户感觉「卡」）。
-           正确做法：每次事件都更新 `last`，rAF 里读**最新**的值画一帧。 */
-        last = { x: e.clientX, y: e.clientY };
-        if (frame) return;
-        frame = raf(() => {
-          frame = 0;
-          const dx = last.x - startX;
-          const dy = last.y - startY;
+        const a = active;
+        if (!a || a.src !== src) return;
+        /* ⚠️ 每次事件都更新 last，不要 `if (frame) return` ——
+           触屏 pointermove 能到 120Hz，那样大部分事件会被丢掉，拖起来一顿一顿。 */
+        a.last = { x: e.clientX, y: e.clientY };
+        if (a.frame) return;
+        a.frame = raf(() => {
+          a.frame = 0;
+          const dx = a.last.x - a.startX;
+          const dy = a.last.y - a.startY;
           const dist = Math.hypot(dx, dy);
 
-          /* 位移阈值：小于 6px 当作「点击」，不进入拖拽。
-             没有这个阈值，手指轻微抖动就会被判定成拖拽，
-             然后 click 被吞掉 —— 用户会觉得「卡片点不动了」。 */
+          /* 位移阈值：小于 6px 当作「点击」，不进入拖拽。 */
           if (dist < 6) return;
+          a.moved = true;
           moved = true;
 
-          // 断开
           if (dist > BREAK_DIST) {
-            finish(true);
+            finish(src, true);
             return;
           }
 
-          ghost.style.transform = `translate(${dx}px, ${dy}px)`;
+          a.ghost.style.transform = `translate(${dx}px, ${dy}px)`;
 
-          /* ⚠️ 两个关键的几何修正（都踩过坑）：
-
-             1. 端半径用**固定小值**（28px），不是卡片的半高。
-                第一版传 `min(w,h)/2`（卡片 164px → 半径 82px），
-                两端就是两个 164px 直径的圆，彼此重叠盖住大半屏幕，
-                真正该看见的「收腰」完全被吞掉，实测只是「一团圆形光晕」。
-
-             2. 桥的**起点不是卡片中心**，而是「卡片边缘朝拖拽方向的那个点」。
-                卡片 358×164，中心到边缘最近只有 82px。
-                第一版从中心出发，位移 100px 时桥的长度只有 18px ——
-                整条桥挤在卡片内部，等于没画。
-                现在先算卡片边界与「朝拖拽方向的射线」的交点，从这里出发，
-                桥才真的跨在卡片外面。 */
+          /* 端半径固定 28px（不是卡片半高，否则两端圆互相吞掉）。
+             起点取卡片边界与拖拽射线的交点，桥才真的跨在卡片外面。 */
           const r = src.getBoundingClientRect();
           const ox = r.x + r.width / 2;
           const oy = r.y + r.height / 2;
-          const vx = last.x - ox;
-          const vy = last.y - oy;
+          const vx = a.last.x - ox;
+          const vy = a.last.y - oy;
           const vlen = Math.hypot(vx, vy) || 1;
-          // 射线与矩形边界的交点参数 t（0<t<=1 表示边在射线方向上）
           const tx = vx === 0 ? Infinity : (r.width / 2) / Math.abs(vx);
           const ty = vy === 0 ? Infinity : (r.height / 2) / Math.abs(vy);
           const tEdge = Math.min(tx, ty);
           const ex = ox + vx * tEdge;
           const ey = oy + vy * tEdge;
 
-          // 拖拽点朝反方向也退一点，让桥的两个端点都在可见区域
-          const bx2 = last.x - (vx / vlen) * 20;
-          const by2 = last.y - (vy / vlen) * 20;
+          const bx2 = a.last.x - (vx / vlen) * 20;
+          const by2 = a.last.y - (vy / vlen) * 20;
 
           drawBridge(ex, ey, bx2, by2, 28);
         });
       };
 
-      const finish = (broken) => {
-        if (frame) { cancelAnimationFrame(frame); frame = 0; }
-        dragging = false;
-
-        if (ghost) {
-          if (broken) {
-            ghost.classList.add('is-snapping');
-            src.classList.add('is-snapping');
-            setTimeout(() => {
-              ghost?.remove();
-              src.classList.remove('is-snapping', 'is-dragging');
-              if (path) path.setAttribute('d', '');
-            }, 400);
-          } else {
-            ghost.remove();
-            src.classList.remove('is-dragging');
-            if (path) path.setAttribute('d', '');
-          }
-          ghost = null;
-        } else {
-          /* 兜底：ghost 不存在时也要清干净状态。
-             原来这里什么都不做 —— 如果 pointerup 在 ghost 创建前到达
-             （快速点击、或 onDown 中途异常），`is-dragging` 的虚线框
-             会永久留在卡片上，桥也不会清。 */
-          src.classList.remove('is-dragging', 'is-snapping');
-          if (path) path.setAttribute('d', '');
-        }
-        /* ⚠️ 这里**不能**重置 `moved`。
-           `click` 在 `pointerup` 之后才派发，click 拦截靠的就是 `moved`。
-           在这里清掉会让「拖完松手」变成一次点击 → 卡片跳转。
-           `moved` 在下次 `pointerdown` 时会重置（见 onDown）。 */
-      };
+      /* ⚠️ 绑到 window，且**按 src 过滤**（配合 active）。
+         挂在 src 上时真机 WebView 的 capture 不生效就会永久冻结。 */
+      window.addEventListener('pointermove', onMove, { passive: true });
 
       src.addEventListener('pointerdown', onDown);
 
-      /* ⚠️ move/up 必须挂在 **window** 上，不能挂在 src 上。
-         第一版挂在 src：`setPointerCapture` 在真机 WebView 上并不总是生效
-         （touch 指针被系统手势接管、或 capture 抛 NotFoundError 被吞掉），
-         一旦手指移出卡片边界就再也收不到 pointermove ——
-         **幽灵卡片和液态桥永久冻结在半空，怎么动都不动**。
-         挂 window 后，无论手指拖到屏幕哪里都收得到事件。
-
-         另一个收益：拖到卡片外面松手也能正常结束（不会卡在 dragging=true）。 */
-      window.addEventListener('pointermove', onMove, { passive: true });
-      window.addEventListener('pointerup', () => finish(false));
-      window.addEventListener('pointercancel', () => finish(false));
-
-      /* 拖过之后拦截 click。
-         注意用 **capture** 阶段 + 一次性：`click` 在 pointerup 之后派发，
-         这时 `moved` 还是 true。不用 capture 的话，链接的默认导航
-         可能已经在冒泡阶段被处理了。 */
+      /* 拖过之后拦截 click。用 capture 阶段：click 在 pointerup 之后派发，
+         这时 moved 还是 true。 */
       src.addEventListener('click', (e) => {
         if (moved) {
           e.preventDefault();
@@ -1277,7 +1247,25 @@
         }
       }, true);
     });
+
+    /* up/cancel 整页只注册一次（原来在 forEach 里，多指互相误删）。 */
+    window.addEventListener('pointerup', () => {
+      if (!active) return;
+      finish(active.src, false);
+    });
+    window.addEventListener('pointercancel', () => {
+      if (!active) return;
+      finish(active.src, false);
+    });
+
+    /* 页面切后台 / 来电打断：pointerup 可能永远不来。
+       不清就是「幽灵卡 + 虚线框冻在屏幕上」。 */
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearActive();
+    });
+    window.addEventListener('blur', clearActive);
   }
+
 
   /* ======================================================================
      启动

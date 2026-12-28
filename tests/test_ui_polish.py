@@ -237,3 +237,82 @@ def test_all_13_motion_effects_still_mounted():
     ):
         assert f"function {init}()" in MOTION_JS
         assert f"    {init}();" in MOTION_JS
+
+
+# ---------------------------------------------------------------- 拖拽残留（0.2.2）
+
+def test_drag_listener_registered_once():
+    """pointerup / pointercancel 必须整页只注册一次。
+
+    ⚠️ 原来写在 sources.forEach 里，N 张卡往 window 挂 N 组监听器。
+    多指触摸时 A 手指抬起会触发**所有**处理器，把 B 正在拖的 ghost
+    删掉、状态错位 —— 实测就是「虚线框 + 半透明残影 + 脱卡漂浮图标」
+    冻在屏幕上不动。
+    """
+    js = Path("pylearn/static/motion.js").read_text()
+    assert js.count("window.addEventListener('pointerup'") == 1,         "pointerup 必须只注册一次"
+    assert js.count("window.addEventListener('pointercancel'") == 1,         "pointercancel 必须只注册一次"
+
+
+def test_drag_single_active_guard():
+    """必须用 `active` 跟踪当前手指，并在 onDown 里挡住第二根手指。"""
+    js = Path("pylearn/static/motion.js").read_text()
+    assert "let active = null" in js
+    assert "if (active) return;" in js, "onDown 必须忽略已在拖时的第二次按下"
+    # finish 必须校验 src 还是当前那张卡
+    assert "if (!a || a.src !== srcEl) return;" in js
+
+
+def test_drag_clears_inline_styles():
+    """收尾必须清掉内联 transform/opacity。
+
+    不清的话：JS 每帧写的 transform 是内联的，会把 CSS 规则顶掉；
+    下一次拖拽时旧值还在 → 幽灵卡位置错乱。
+    """
+    js = Path("pylearn/static/motion.js").read_text()
+    for stmt in ("a.src.style.transform = ''", "a.src.style.opacity = ''"):
+        assert stmt in js, f"收尾缺少 {stmt}"
+
+
+def test_drag_ghost_is_placeholder_only():
+    """幽灵卡只能放占位块，不能拷贝原卡 innerHTML。
+
+    ⚠️ `innerHTML = src.innerHTML` 会把 .subject-icon/.subject-name 一起搬过来，
+    而这些类是按 .subject-card 的规则排版的 —— 到了 .drag-ghost 里就错位，
+    实测表现为「图标脱卡漂浮」「同一张卡重复出现三份」。
+    """
+    js = Path("pylearn/static/motion.js").read_text()
+    assert "ghost.innerHTML = src.innerHTML" not in js,         "幽灵卡不能直接拷贝原卡内容"
+    assert "drag-ghost-fill" in js, "幽灵卡应使用占位块"
+
+
+def test_drag_ghost_has_no_conflicting_transform():
+    """.drag-ghost.is-dragging 不能写 transform。
+
+    JS 每帧写内联 translate 会覆盖它；snap-back 动画又操作 transform ——
+    三方打架导致位置错乱且收尾不干净。
+    """
+    css = Path("pylearn/static/app.css").read_text()
+    i = css.index(".drag-ghost.is-dragging")
+    block = css[i:i + 400]
+    # 取到下一个规则结束（下一个 '}' 之后）
+    end = block.index("}") + 1
+    rule = block[:end]
+    assert "transform" not in rule,         f".drag-ghost.is-dragging 不应有 transform: {rule}"
+
+
+def test_drag_handles_interrupted_gesture():
+    """页面切后台 / 窗口失焦时必须清状态。
+
+    否则 pointerup 永远不来，幽灵卡和虚线框就冻在屏幕上。
+    """
+    js = Path("pylearn/static/motion.js").read_text()
+    assert "visibilitychange" in js
+    assert "window.addEventListener('blur', clearActive)" in js
+
+
+def test_drag_finish_removes_all_state_classes():
+    """finish 两条分支都要摘掉 is-dragging / is-snapping。"""
+    js = Path("pylearn/static/motion.js").read_text()
+    assert "a.src.classList.remove('is-snapping', 'is-dragging')" in js
+    assert "a.src.classList.remove('is-dragging')" in js
