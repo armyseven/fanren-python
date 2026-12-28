@@ -659,15 +659,17 @@ body::before {
    ⚠️ 手机端 backdrop-filter 有性能代价：只在 topbar/tabbar 这类常驻元素和
    按钮上用，不在长列表的每一项上用 —— 否则滚动会掉帧。 */
 .btn {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  /* 原 background: var(--glass-bg); —— 已由下面的实色取代 */
+  /* 毛玻璃已移除：本元素随列表滚动、背后无移动内容，
+     blur 纯属白烧一层合成，动画时还会每帧重算 → 掉帧。
+     改为等效实色 alpha，视觉几乎无差。 */
+  background-color: color-mix(in srgb, var(--panel) 62%, transparent);
   box-shadow: var(--glass-shadow);
   border-color: var(--glass-border);
 }
 /* 排除主按钮：否则 hover 时 .btn-primary 的暖橙渐变会被玻璃灰底覆盖 */
 .btn:not(.btn-primary):not(.btn-danger):hover {
-  background: var(--glass-bg-hover);
+  /* 原 background: var(--glass-bg-hover); —— 已由下面的实色取代 */
   box-shadow: var(--glass-shadow-hover);
 }
 /* 按下时轻微缩一小下：触感反馈，比纯换色更像「按到了」 */
@@ -688,8 +690,10 @@ body::before {
     color-mix(in srgb, var(--accent-2) 30%, transparent) 100%);
   border: 1px solid color-mix(in srgb, var(--accent) 42%, #fff);
   color: var(--accent-fg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  /* 毛玻璃已移除：本元素随列表滚动、背后无移动内容，
+     blur 纯属白烧一层合成，动画时还会每帧重算 → 掉帧。
+     改为等效实色 alpha，视觉几乎无差。 */
+  background-color: color-mix(in srgb, var(--panel) 62%, transparent);
   /* 主按钮不要彩色外发光：18% 的 accent 光晕在深底上会晕出一圈橙雾，
      是「花花绿绿」的残留来源之一。改用中性黑投影托住按钮。 */
   box-shadow:
@@ -963,9 +967,11 @@ select:focus-visible, summary:focus-visible {
 }
 .card {
   /* 玻璃卡片：低染色半透明 + 模糊 + 上缘高光（会被后面的动效层细化填充） */
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  /* 原 background: var(--glass-bg); —— 已由下面的实色取代 */
+  /* 毛玻璃已移除：本元素随列表滚动、背后无移动内容，
+     blur 纯属白烧一层合成，动画时还会每帧重算 → 掉帧。
+     改为等效实色 alpha，视觉几乎无差。 */
+  background-color: color-mix(in srgb, var(--panel) 62%, transparent);
   border: 1px solid var(--glass-border);
   border-top-color: color-mix(in srgb, #fff 12%, transparent);
   border-radius: var(--r-card);
@@ -1447,9 +1453,11 @@ select:focus-visible, summary:focus-visible {
 /* ---- 搜索 ---- */
 .search-box {
   display: flex; gap: var(--sp-2); align-items: center;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  /* 原 background: var(--glass-bg); —— 已由下面的实色取代 */
+  /* 毛玻璃已移除：本元素随列表滚动、背后无移动内容，
+     blur 纯属白烧一层合成，动画时还会每帧重算 → 掉帧。
+     改为等效实色 alpha，视觉几乎无差。 */
+  background-color: color-mix(in srgb, var(--panel) 62%, transparent);
   border: 1px solid var(--glass-border);
   border-top-color: color-mix(in srgb, #fff 14%, transparent);
   border-radius: var(--r-card);
@@ -1970,9 +1978,10 @@ html[data-theme="light"] {
 .heat-layout { display: block; }
 
 .heat-card {
-  background: color-mix(in srgb, var(--card) 45%, transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  /* 原 `background: color-mix(... var(--card) 45%)` + `backdrop-filter: blur()`。
+     毛玻璃已移除：本元素随列表滚动、背后无移动内容，blur 纯属白烧一层合成，
+     动画时还会每帧重算 → 掉帧。改成等效实色，视觉几乎无差。 */
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
   border: 1px solid var(--glass-border);
   border-top-color: color-mix(in srgb, #fff 12%, transparent);
   border-radius: var(--r-card);
@@ -2064,9 +2073,10 @@ html[data-theme="light"] {
 
 /* ---- 签到卡片 ---- */
 .checkin-card {
-  background: color-mix(in srgb, var(--card) 45%, transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  /* 原 `background: color-mix(... var(--card) 45%)` + `backdrop-filter: blur()`。
+     毛玻璃已移除：本元素随列表滚动、背后无移动内容，blur 纯属白烧一层合成，
+     动画时还会每帧重算 → 掉帧。改成等效实色，视觉几乎无差。 */
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
   border: 1px solid var(--glass-border);
   border-top-color: color-mix(in srgb, #fff 12%, transparent);
   border-radius: var(--r-card);
@@ -2934,9 +2944,11 @@ html[data-theme="light"] {
   /* ⚠️ relative 不能少：里面 .chart-yscale 是 absolute 定位，
      没有相对定位的祖先会挂到 body 上，跑到页面左上角。 */
   position: relative;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  /* 原 background: var(--glass-bg); —— 已由下面的实色取代 */
+  /* 毛玻璃已移除：本元素随列表滚动、背后无移动内容，
+     blur 纯属白烧一层合成，动画时还会每帧重算 → 掉帧。
+     改为等效实色 alpha，视觉几乎无差。 */
+  background-color: color-mix(in srgb, var(--panel) 62%, transparent);
   border: 1px solid var(--glass-border);
   border-radius: var(--r-card);
   padding: var(--sp-4);
@@ -3507,9 +3519,11 @@ html[data-theme="light"] .cover--css:hover::before { opacity: .48; }
   padding: var(--sp-4);
   border: 1px solid var(--glass-border);
   border-radius: var(--r-card);
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  /* 原 background: var(--glass-bg); —— 已由下面的实色取代 */
+  /* 毛玻璃已移除：本元素随列表滚动、背后无移动内容，
+     blur 纯属白烧一层合成，动画时还会每帧重算 → 掉帧。
+     改为等效实色 alpha，视觉几乎无差。 */
+  background-color: color-mix(in srgb, var(--panel) 62%, transparent);
   box-shadow: var(--glass-shadow);
 }
 .update-head {
