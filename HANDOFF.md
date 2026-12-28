@@ -1,72 +1,110 @@
 # HANDOFF — PyLearn / 凡人修仙传
 
-> **给接手 AI 的一句话**：这是个离线刷题 App（Python + Briefcase 打 APK）。
-> **0.1.6 已完成**：修好三个「点了没反应」（文件选择 / 导出下载 / 返回键）、
-> 全站字号 px → rem 并整体放大、界面按 UI UX Pro Max 重排。
-> **已构建、已真机逐项验证、已提交、已推送、已发 Release（含 APK）**。
-> 0.1.5 保留在 `dist/archive/` 和 git tag `v0.1.5`。
+> **给接手 AI 的一句话**：这是个**离线刷题 App**（Python + Toga + Briefcase 打 Android APK），
+> 当前版本 **0.1.9**，**324 项测试全绿**，**已构建 / 已真机逐项验证 / 已推送 / 已发 Release**。
+>
+> **接手先做三件事**（30 秒）：
+> ```bash
+> cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
+> uv run pytest -q          # 应 324 passed
+> git log --oneline -3      # 最新应是 bc30f9b feat: 0.1.9
+> git status --short        # 应无输出
+> ```
+>
+> 0.1.5 / 0.1.6 / 0.1.8 / 0.1.9 的 APK 都在 `dist/archive/`，git tag 从 `v0.1.5` 到 `v0.1.9` 全在。
 
 **项目路径**：`/Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk`
 **文档语言**：中文（用户要求）
-**最后更新**：2026-12-27 16:20
+**最后更新**：2026-12-28 03:30
 
 ---
 
-## 0. 0.1.6 做了什么（**接手先读这段**）
+## 0. 最近三个版本做了什么（**接手先读这段**）
 
-### 三个原生功能：Toga 的 WebView 缺三样东西
+### 0.1.7 — 在线教程（2026-12-27）
 
-| 缺什么 | 症状 | 补法 |
-|---|---|---|
-| `WebChromeClient` | `<input type="file">` 点了不弹选择器 | `android_bridge/chrome.py` |
-| `DownloadListener` | 导出 PDF 点了毫无反应 | `android_bridge/download.py` + 前端改走 `/api/notes/save` |
-| `OnBackPressedCallback`（enabled） | 返回键直接退出 App | `android_bridge/native.py` |
+在 App 内嵌两个站的**只读代理**：`菜鸟教程 runoob.com` + `鸟哥私房菜 linux.vbird.org`。
 
-### 踩过的坑（**每条都是真机验证出来的，别重复踩**）
-
-1. **`WebChromeClient` 是抽象类**，`dynamic_proxy` 继承不了
-   （`is not a Java interface`）。必须 `static_proxy` + `pyproject.toml`
-   的 `build_gradle_extra_content` 声明。
-2. **`@Override` 参数必须是 Java 类型**。写 `object`/`str` 报
-   `cannot resolve 'object' (binding not found)`；写 `Object` 能过检查但
-   生成的方法签名对不上父类 → 「方法不会覆盖或实现超类型的方法」。
-   要写精确的 `WebView`。
-3. **原始类型用 `jlong` 不是 `java.lang.Long`**（后者是装箱类型）。
-4. **`onReceiveValue` 必须主线程调用**，否则 WebView 静默丢弃
-   （不抛异常、不打日志，JS 永远收不到 change）。
-5. **`<input type="file">` 不能加 `hidden`**（`display:none`）。Android WebView
-   里这种 input 回传 Uri 后**不触发 `change`**。用 off-screen + 1×1 + `opacity:0`。
-6. **`btoa(String.fromCharCode(...new Uint8Array(buf)))` 对 1MB+ 文件栈溢出**
-   （`Maximum call stack size exceeded`）。改用 `FileReader.readAsDataURL()`。
-7. **WebView 的下载管线三条路都不通**（见下），最终绕开：前端 base64 →
-   `POST /api/notes/save` → Python 落盘。
-8. **`briefcase package` 不会重新拷贝 `sources/`**。改了源码但 APK 里是旧代码，
-   构建还「成功」。`build_apk.sh` 里加了 `rsync`，**不能删**。
-9. **WebView 包装层级**：`toga.WebView` → `._impl`（Toga 后端）→ `.native`
-   （`android.webkit.WebView`）。只跟 `.native` 会停在 Toga 后端对象上。
-
-### WebView 下载管线为什么不通（三条路都试过）
-
-| 做法 | 结果 |
+| 项 | 内容 |
 |---|---|
-| 直接导航到导出 URL | WebView 读进内存 → 给原生层 `blob:` URL → 原生层抓不到 → **0 字节文件** |
-| `fetch` + `URL.createObjectURL()` + `<a download>` | blob URL 走内部通道，**不触发 DownloadListener** |
-| `fetch` + `FileReader` → data URL + `<a download>` | WebView 又把 data URL 转成 blob URL，回到第一种 |
+| 新增 | `pylearn/engine/webproxy.py`（1304 行）、`pylearn/routes/web_routes.py`、`tests/test_webproxy.py` |
+| 入口 | 「我的 → 在线教程」 |
+| 路由 | `/web`（索引）、`/web/<site>`（站点目录）、`/web/<site>/<path>`（正文/资源） |
+| 覆盖 | 菜鸟 152 篇教程；鸟哥 79 篇分 5 类（基礎學習 CentOS7 29 / 基礎訓練 Rocky9 16 / 伺服器架設 Rocky9 10 / 伺服器架設 CentOS6 23 / 環工與空品 1） |
+| 缓存 | 页面 1 天、资源 7 天 |
+| 白名单 | `ALLOWED_HOSTS`，不做任意 SSRF 跳板 |
+| 不加载 | 原站 `script`、`onclick`、广告位一律剥离 |
 
-**唯一可行**：前端 `fetch` → base64 → `POST /api/notes/save` → Python 写
-`getExternalFilesDir(DIRECTORY_DOWNLOADS)`（不需要存储权限）。
+**为什么不是直接嵌 iframe**：① 两端站有 CSP/X-Frame-Options；② 原站 CSS 是桌面三栏，手机上一个字只能看两行；③ 原站 JS 会自己跳转。代理 + 重写是可控的。
+
+### 0.1.8 — 教程补全 + 代码高亮修复（2026-12-27）
+
+用户报三个问题，全部是真 bug：
+
+| # | 问题 | 根因 | 修法 |
+|---|---|---|---|
+| 1 | 菜鸟内容不全 | 只抓正文，没抓左侧章节目录 —— 一个教程 30~80 篇子页，看完一篇就断线 | 新增 `extract_toc()`，正文页顶部渲染可折叠目录卡片 |
+| 2 | Java 等代码错乱 | ① 代码块缺 `white-space: pre`，换行全丢、token 中间硬断；② 高亮 CSS 权重不够，全被刷成灰白 | ① `pre` + 横向滚动 + 滑动提示；② 高亮规则加父容器前缀 |
+| 3 | 鸟哥目录出现 `.....` | 目录是表格，第二列描述里也有链接（文字是 `.....`），被一起抓进来 | `:first-child` 真的生效，只取每行第一列 |
+
+**这版的三个技术要点（改代理必看）**：
+
+1. **`white-space: pre` 是代码块的生命线**。菜鸟的代码块是 `<div class="example_code">` 里塞 47 个 `<span>`，不是 `<pre>`。缺这条属性时它们被当普通文本流式排列，换行全丢、在 `String[]` / `args` 这种 token 中间硬断。
+   **不要用 `pre-wrap`** —— 试过，`System.out.println("Hello World")` 会折成 `"Hello` / `World")`，读者会以为字符串里有换行。横向滚动是正确取舍（GitHub / MDN 移动端也这么干）。
+   手机上横向滚动不可发现 → 加右侧渐变遮罩 + 底部提示「← 可左右滑动查看完整代码 →」。
+
+2. **CSS 选择器权重**：`div.example_code span`（类1+标签2）比 `.hl-reserved`（类1）**更具体**，会把所有高亮刷成同一个灰白。症状是「span 都在、类名也对、颜色全是 #ABB2BF」。每条高亮规则都要带父容器前缀 `div.example_code .hl-xxx`。
+
+3. **`:first-child` 在自写的选择器匹配器里**：vbird 目录是表格，每行两列 —— 第一列章节名，第二列描述（里面有指向同一章的链接，文字是 `.....`）。`_all_by_selector` 把 `:first-child` 当普通标签处理，返回了**所有** `td`。要真的按「每行第一个 td」取。
+
+### 0.1.9 — 13 组交互动效（2026-12-28，当前版本）
+
+用户给了 8 组需求 + 追加 5 组，全部实现，**不引入任何动画库**。
+
+| # | 效果 | 位置 |
+|---|---|---|
+| 1 | Card 3D 透视倾斜 + 径向反射流光 + 松手弹簧回正 | 全部卡片 |
+| 2 | 胶囊按钮 → 弹窗面板的流体形态变换（Fluid Morph） | 「我的」页右下角 |
+| 3 | 按钮按压 `scale(0.96)` + 深度内阴影 + 释放超调回弹 | 全部按钮 |
+| 4 | 折线图横向滑动 + 数据点磁吸 + 顶部滚动计数器 | 打卡页 |
+| 5 | 底部抽屉：阻尼橡皮筋 + 按速度吸附锚点 | 「我的」页 |
+| 6 | Card 旋转渐变描边 + 底部呼吸弥散背光 | 全部卡片 |
+| 7 | 列表交错入场（Stagger）+ 弹性向上滑入 | 课程/工具列表 |
+| 8 | Card → 详情页共享元素转场 | 科目卡 |
+| 9 | 液态玻璃栏：模糊 + 折射高光随滚动位移 + 文字色自适应 | 顶栏 / Tab 栏 |
+| 10 | 封面取色光晕：提取主色 + 补色，色值连续插值 | 科目卡 |
+| 11 | 景深分层滚动：不同层速 + 模糊/亮度由滚动驱动 | 打卡页热力图 |
+| 12 | 圆柱卷收列表：按视区位置做 `rotateY`/`scale`/渐隐 | 打卡页活动列表 |
+| 13 | 液滴粘连拖拽：SVG 连接桥，颈宽随距离变细，超阈值断开回弹 | 科目卡 |
+
+新增文件：
+
+```
+pylearn/static/motion.js     1278 行 —— 动效引擎（单一 rAF 循环）
+tests/test_checkin.py        从 39 项增到 54 项（含 9 项「可读性红线」回归测试）
+```
+
+改动：`app.css` 加第 9~13 节（+1100 行）、`base.html` 引入 motion.js、
+`index.html`（stagger / data-se / data-drag / cover 光晕）、
+`me.html`（morph 触发器 + sheet 抽屉）、`checkin.html`（折线图 + 圆柱 + 景深）、
+`checkin.py`（新增 `monthly_trend()`）、`checkin_routes.py`（传 `checkin_trend`）。
+
+**为什么不用动画库**：13 个效果里只有「松手回弹」需要真弹簧，CSS 的 `cubic-bezier` 已能近似。引入弹簧库要多 15KB + 一个依赖，离线 App 里不值得。
 
 ---
 
-## 1. 时间线
+## 1. 时间线（完整）
 
 | 时间 | 提交 | 内容 |
 |---|---|---|
 | 17:47–18:15 | `8f22b4f` 等 | **0.1.0 基线**：29 课时 Python 自学系统、86 测试、真机验证、图标注入 |
 | 18:15–21:15 | `d766c41` | **0.1.3**：新 logo、UI 玻璃拟态、笔记板块、搜索、四门副科、作者署名、开源三件套 |
-| 21:15–22:14 | `3097e14` | **0.1.4**：四门副科各扩到 2 万题 |
+| 21:15–22:14 | `3097e14` | **0.1.4**：四门副科各扩到 2 万题（**题库核心工作**） |
 | 22:20–23:25 | `2c2b247` | **0.1.5**：学习打卡（签到/签退 + 年度热力图 + 学习活动） |
-| 12:00–16:20 | `b00ed85` | **0.1.6**：三个原生功能 + 字号系统，**本次核心工作** |
+| 00:20–04:30 | `b00ed85` `dbb03e2` `f82a10b` | **0.1.6**：三个原生功能（文件选择/导出/返回键）+ 字号系统 + 自带中文字体子集 |
+| 12:00–16:20 | `977ced6` | **0.1.7**：在线教程（菜鸟 + 鸟哥代理） |
+| 17:20–20:10 | `4bec7f8` | **0.1.8**：教程内容补全 + 代码高亮修复 |
+| 01:00–03:20 | `bc30f9b` | **0.1.9**：13 组交互动效（**本次核心工作**） |
 
 ### 用户需求（原话）
 
@@ -74,13 +112,21 @@
 2. **0.1.3 轮**：优化 0.1.2 → 0.1.3，保留 0.1.2；新增科目要「最新、准确」
 3. **0.1.4 轮**：Linux / Docker / K8s / 驾照**各要几万道题**
 4. **0.1.5 轮**：增加签到页面，类似 GitHub Contributions 热力图
-5. **0.1.6 轮**（最新）：
+5. **0.1.6 轮**：
    > 1-增加屏幕内划第一次返回到上一步，内划第二次退出程序；如果没办法实现就增加按钮
    > 2-新版本上传到github新版本标签
    > 3-用UI UX Pro Maxskill优化界面、排版、优化质感
    > 4-笔记点击插入图片/文件按钮没办法选择文件
    > 5-笔记点击导出也没反应
    > 字体太小不太方便看，别忘了也优化下
+6. **0.1.7 轮**：
+   > https://www.runoob.com/菜鸟教程，https://linux.vbird.org/鸟哥私房菜，
+   > 这两个网站里面的所有内容都可以在app内访问，注意适配app界面
+7. **0.1.8 轮**：
+   > 1、菜鸟的内容不太全，需要补全，完整查看
+   > 2、java等语言实例代码是错乱的
+   > 3、鸟哥那个好像很多内容变成了...不太全
+8. **0.1.9 轮**（8 组动效需求 + 追加 5 组，原文见 `RELEASE_NOTES_019.md`）
 
 ---
 
@@ -88,124 +134,203 @@
 
 | 项 | 状态 | 证据 |
 |---|---|---|
-| 版本 | **0.1.6** | `pyproject.toml:3,26` |
-| 测试 | **215 passed** | `uv run pytest` |
-| APK | 已构建、**已真机验证** | `dist/PyLearn-0.1.6-arm64-v8a-debug.apk`（30,780,874 字节，`build_id=0.1.6-20261227161151`） |
-| 0.1.5 保留 | ✅ | `dist/archive/PyLearn-0.1.5-arm64-v8a-debug.apk` + tag `v0.1.5` |
-| 0.1.6 归档 | ✅ | `dist/archive/PyLearn-0.1.6-arm64-v8a-debug.apk` |
-| GitHub | ✅ 已推送 | `armyseven/fanren-python` main = `b00ed85` |
-| Release | ✅ 已发布 | https://github.com/armyseven/fanren-python/releases/tag/v0.1.6（含 APK） |
-| CI | ✅ success | run `52079917608` |
+| 版本 | **0.1.9** | `pyproject.toml:3,26` |
+| 测试 | **324 passed in 54.12s** | `uv run pytest` |
+| APK | 已构建、**已真机逐项验证** | `dist/PyLearn-0.1.9-arm64-v8a-debug.apk`（30,846,246 字节，`build_id=0.1.9-20261228031741`） |
+| APK 一致性 | ✅ 三处一致 | 本地 / `dist/archive/` / GitHub Release 均 30,846,246 字节，MD5 `6ea82e62708b22b869441df06427b434` |
+| GitHub | ✅ 已推送 | `armyseven/fanren-python` main = `bc30f9b` |
+| Release | ✅ 已发布 | https://github.com/armyseven/fanren-python/releases/tag/v0.1.9（含 APK） |
+| CI | ✅ success | run `52159301743` |
 | 工作区 | 干净 | `git status --short` 无输出 |
-| 题库总量 | **144,668** | 0.1.6 未动题库 |
-| 0.1.4 保留 | ✅ | `dist/archive/PyLearn-0.1.4-arm64-v8a-debug.apk` + git `3097e14` |
-| 0.1.3 保留 | ✅ | `dist/archive/PyLearn-0.1.3-arm64-v8a-debug.apk` + git `d766c41` |
-| 0.1.2 保留 | ⚠️ **仅 APK** | git 历史里没有 0.1.2 独立提交，代码随 `d766c41` 一起演进 |
+| `dist/` | ✅ 已 gitignore | 未被误提交 |
+| 题库总量 | **144,668** | 0.1.7~0.1.9 均未动题库 |
+| 归档 | ✅ | `dist/archive/` 有 0.1.8 / 0.1.9 的 APK |
+| git tag | ✅ | `v0.1.5` `v0.1.6` `v0.1.7` `v0.1.8` `v0.1.9` |
 | 作者署名 | ✅ | `pyproject.toml:29`、`config.py:15-17`、关于页、报告导出、LICENSE |
+| 0.1.2 保留 | ⚠️ **仅 APK** | git 历史里没有 0.1.2 独立提交，代码随 `d766c41` 一起演进 |
+
+### 代码规模（`wc -l`）
+
+```
+pylearn/engine/webproxy.py        1304   在线教程代理
+pylearn/static/motion.js          1278   交互动效引擎（0.1.9）
+pylearn/static/app.css            3095   全部样式
+pylearn/static/app.js             1025   业务逻辑
+```
 
 ---
 
-## 3. 0.1.5 做了什么（历史记录）
+## 3. 项目全景（**改动前必读**）
 
-### 3.1 新增文件
+### 3.1 技术栈
 
 ```
-pylearn/engine/checkin.py          签到引擎（表结构 + 签到/签退 + 所有聚合查询）
-pylearn/routes/checkin_routes.py   页面 + JSON 接口
-pylearn/templates/checkin.html     签到页（SSR）
-tests/test_checkin.py              39 项测试
-RELEASE_NOTES.md                   0.1.5 发布说明
+Python 3.12  +  Toga（GUI）  +  Briefcase（打 APK）
+  └─ 内嵌 HTTP 服务（127.0.0.1:8770）→ Toga.WebView 加载
+       ├─ 页面：SSR（Jinja2 风格手搓模板）
+       ├─ 接口：JSON over HTTP
+       └─ 存储：SQLite（progress.db）+ 文件系统（笔记附件）
+打包：Chaquopy（APK 里的 Python 运行时），产出 assets/chaquopy/app.imy
 ```
 
-改动文件：`server.py`（4 条路由 + init）、`templates/base.html`（第 6 个 Tab）、
-`static/app.css`（+370 行）、`static/app.js`（+140 行）、`pyproject.toml`、`README.md`。
+**为什么是「内嵌 HTTP + WebView」而不是纯 Toga 控件**：题库渲染、Markdown 笔记、
+热力图、折线图这类富内容用 HTML/CSS 写比 Toga 的原生控件快一个数量级，
+而且样式可复用桌面浏览器调试。
 
-### 3.2 数据模型
+### 3.2 目录结构
 
-一张 `checkin_session` 表，一次签到到一次签退 = 一行：
+```
+pylearn/
+├── __main__.py             入口
+├── config.py               路径 / 作者信息 / 端口
+├── build_info.py           BUILD_ID（构建时写入，必须在 create 前）
+├── server.py               HTTP 服务 + ROUTES 路由表（★ 加路由改这里）
+├── engine/                 ← 业务引擎（无 HTTP 依赖，可单测）
+│   ├── progress.py         课时进度 / 错题本（sqlite3 + WAL）
+│   ├── checkin.py          签到引擎（表结构 + 签到/签退 + 全部聚合）
+│   ├── notes.py            笔记
+│   ├── webproxy.py         在线教程代理（站点配置 + 通用管线）★
+│   ├── grader.py           判题
+│   ├── coach.py            学习建议
+│   ├── report.py           学习报告
+│   ├── ttf_subset.py       TTF 子集化（PDF 中文）
+│   └── pdf_writer.py       Type0/CIDFontType2 嵌入
+├── bank/                   题库生成
+│   ├── genbase.py          生成器基础设施（读这个先）
+│   ├── concept.py          ConceptBank，条目+生成题统一入口
+│   ├── subjects.py         科目注册表
+│   ├── search.py           跨科目搜索
+│   └── gen_*_dyn.py        四门副科的族定义（linux 90 族 / docker 25 / k8s 31 / driving 43）
+├── routes/                 HTTP 处理器（只做参数解析 + 调 engine + 渲染）
+│   ├── pages.py            页面路由
+│   ├── api.py              JSON 接口
+│   ├── checkin_routes.py   打卡页面 + 接口
+│   ├── notes_api.py        笔记 CRUD + 附件 + 导出
+│   └── web_routes.py       在线教程
+├── templates/              SSR 模板（15 个 .html，含 _macros.html）
+├── static/
+│   ├── app.css             3095 行（第 9~13 节是动效）
+│   ├── app.js              1025 行业务逻辑
+│   ├── motion.js           1278 行动效引擎（0.1.9 新增）★
+│   └── icons.svg
+├── assets/
+│   ├── cjk-subset.ttf      1.11MB 中文字体子集（PDF 用，3929 字形）
+│   └── README.md           字体来源/许可/重新生成方法
+└── android_bridge/         Android 原生桥接（0.1.6）
+    ├── native.py           返回键接管 + 桥接安装
+    ├── chrome.py           FileChooserClient（WebChromeClient）
+    └── download.py         SavingDownloadListener
+```
 
-| 字段 | 含义 |
-|---|---|
-| `day` | 本地日期 `YYYY-MM-DD` |
-| `start_at` / `end_at` | 签到 / 签退时刻；`end_at IS NULL` = 仍在学习中 |
-| `subject` / `subject_name` | 科目 key 与显示名（冗余一份免得联表） |
-| `content` | 学了什么（用户自己写） |
-| `mastery` | 学习情况：没懂 / 有点懵 / 一般 / 基本掌握 / 很熟练 |
-| `minutes` | 本次时长；未签退时为 0 |
+### 3.3 路由表（`pylearn/server.py:24`）
 
-**为什么不维护计数表**：热力图、连续天数、科目分布全部从这张明细表聚合。
-计数表一旦和明细不一致，就没法修了。
+加新页面/接口**只改这一个表**：
 
-### 3.3 页面结构（从上到下）
+```python
+ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
+    ("GET",  re.compile(r"^/$"), pages.index),
+    ("GET",  re.compile(r"^/learn/(?P<lesson_id>[\w\-]+)$"), pages.lesson),
+    ("GET",  re.compile(r"^/practice$"), pages.practice),
+    ("GET",  re.compile(r"^/console$"), pages.console),
+    ("GET",  re.compile(r"^/me$"), pages.me),
+    ("GET",  re.compile(r"^/search$"), pages.search_page),
+    ("GET",  re.compile(r"^/notes$"), pages.notes),
+    ("GET",  re.compile(r"^/notes/(?P<note_id>[\w\-]+)$"), pages.note_detail),
+    ("GET",  re.compile(r"^/report$"), pages.report),
+    ("GET",  re.compile(r"^/drill$"), pages.drill),
+    ("GET",  re.compile(r"^/static/(?P<path>[\w./\-]+)$"), pages.static_file),
+    ("GET",  re.compile(r"^/favicon\.ico$"), pages.favicon),
+    # API...
+    # 签到（checkin_routes）
+    ("GET",  re.compile(r"^/checkin$"), checkin_routes.page),
+    ("GET",  re.compile(r"^/api/checkin$"), checkin_routes.state),
+    ("POST", re.compile(r"^/api/checkin/start$"), checkin_routes.start),
+    ("POST", re.compile(r"^/api/checkin/end$"), checkin_routes.end),
+    # 笔记（notes_api）
+    # 在线教程（web_routes）
+    ("GET",  re.compile(r"^/web$"), web_routes.index),
+    ("GET",  re.compile(r"^/web/(?P<site>runoob|vbird)$"), web_routes.site_index),
+    ("GET",  re.compile(r"^/web/(?P<site>runoob|vbird)/(?P<path>.+)$"), web_routes.page),
+]
+```
 
-1. **签到卡片**（两个状态）
-   - 未签到：科目 chip（默认选中第一项）→ 学习内容输入 → 掌握程度 chip（默认「一般」）→ 签到按钮
-   - 学习中：脉冲绿点 + 秒表 `00:23:24` + 事实表（签到时间/科目/学习内容/学习情况）
-     + 可补记的输入框 + 签退按钮
-2. **热力图**：标题行（累计时长 + 连续天数 + 有记录天数 + 年份 chip 横排）
-   → 月份标签 → 7 行 × 53 列格子 → 页脚（点方块提示 + 少→多图例）
-3. **学习数据**：连续天数 / 最长连续 / 今年签到 / 本月时长 / 累计时长
-4. **科目分布**：按年度的科目时长条形图
-5. **学习活动**：按月分组的时间线，每条带日期、时间区间、科目、掌握程度、时长、内容
+**注意**：正则里的命名组会作为 **kwargs 传给 handler。`/web/<site>/<path>` 的 `path`
+用 `.+` 是因为路径可能带多层目录和 `.php` 后缀。
 
-### 3.4 热力图布局的三条硬约束（**踩过的坑，改这里前必读**）
+### 3.4 五门科目
 
-三条都写进 README 的「开发约定 → 签到页的布局」了。
+| 科目 | key | 题量 | 生成器 |
+|---|---|---|---|
+| Python 修仙编程 | `py` | 64,000 | `gen_stage01..10.py` |
+| Linux 运维 | `linux` | 20,154 | `gen_linux.py` + `gen_linux_dyn.py` |
+| Docker 容器 | `docker` | 20,122 | `gen_docker.py` + `gen_docker_dyn.py` |
+| K8s 编排 | `k8s` | 20,154 | `gen_k8s.py` + `gen_k8s_dyn.py` |
+| 驾照刷题 | `driving` | 20,238 | `gen_driving.py` + `gen_driving_dyn.py` |
+| **合计** | | **144,668** | |
 
-**① 月份标签、星期标签、格子必须共用同一份 `grid-template-columns`**
+题库设计详见第 5 节（要扩充题库必读）。
 
-任何一边靠手算 `margin-left` / `padding-left` 去对齐，都会在某个月份或某个字号下
-错开半格。第一版就是「月份用 `margin-left: calc(...)` 算偏移」，结果月份和格子
-差了 1 个格宽。
+---
 
-**② 星期标签字号必须小于格子**
+## 4. 0.1.6 的三个原生功能（改 Android 相关前必读）
 
-这是「一二三行对齐、五六行错位」的唯一根因：11px 的字放在 10px 的格子里，
-会把 `grid-template-rows: repeat(7, auto)` 的行撑高，于是标签逐行往下漂。
-改成 `font-size: 9px` + `align-self: center` 后完全对齐。
+### 4.1 Toga 的 WebView 缺三样东西
 
-**③ 格子宽度用 `minmax(下限, 1fr)`，不要写死像素**
-
-写死 11px 的话：1440 窗口下内容区只有 692px（53 列 × 11 + 52 × 3 = 739 > 692），
-要横向滚动；而 1920 窗口下又空一大片。**热力图一滚动，「全年」这个整体就没了** ——
-这是热力图存在的意义。
-
-改成 `minmax(8px, 1fr)` 后，格子随窗口自动分配宽度，窄屏降到下限 4px（手机上
-53 列 × 4 + 52 × 2 = 316px，塞得进 332px 的内容区）。
-
-配套：单元格高度靠 `aspect-ratio: 1` 跟随宽度，否则窗口变宽会变成扁方块。
-
-### 3.5 秒表为什么以服务端时刻为基准
-
-`initCheckin()` 里不用「页面打开后每秒 +1」，而是拿 `data-started-at`（服务端
-写入的签到时刻）算 `(Date.now() - startedAt) / 1000`。原因：
-
-- 手机锁屏时 `setInterval` 会停，回来时本地累加的值就少了一段
-- 系统休眠会让 `Date.now()` 直接跳一大截 —— 但**这正是我们想要的**「真实过去的时间」
-- 还做一次服务端对时：偏差超 1 分钟就以服务端时刻为锚重算
-
-### 3.6 接口
-
-| 方法 | 路径 | 说明 |
+| 缺什么 | 症状 | 补法 |
 |---|---|---|
-| GET | `/checkin` | 页面（SSR）。`?year=2025` 切换年份 |
-| GET | `/api/checkin` | 当前状态：`{open, session, today_minutes, server_now}` |
-| POST | `/api/checkin/start` | 签到。已有进行中的 → **409** |
-| POST | `/api/checkin/end` | 签退。没有进行中的 → **409** |
+| `WebChromeClient` | `<input type="file">` 点了不弹选择器 | `android_bridge/chrome.py` |
+| `DownloadListener` | 导出 PDF 点了毫无反应 | `android_bridge/download.py` |
+| `OnBackPressedCallback`（enabled） | 返回键直接退出 App | `android_bridge/native.py` |
 
-时长计算：签退 − 签到，**向上取整到分钟**；0 秒记 0（不凭空造 1 分钟）。
+### 4.2 踩过的坑（**每条都是真机验证出来的，别重复踩**）
+
+1. **`WebChromeClient` 是抽象类**，`dynamic_proxy` 继承不了（`is not a Java interface`）。
+   必须 `static_proxy` + `pyproject.toml` 的 `build_gradle_extra_content` 声明。
+2. **`@Override` 参数必须是 Java 类型**。写 `object`/`str` 报
+   `cannot resolve 'object' (binding not found)`；写 `Object` 能过检查但
+   生成的方法签名对不上父类 → 「方法不会覆盖或实现超类型的方法」。
+   要写精确的 `WebView`。
+3. **原始类型用 `jlong` 不是 `java.lang.Long`**（后者是装箱类型）。
+   Chaquopy 映射：`jboolean/jbyte/jshort/jint/jlong/jfloat/jdouble/jchar`。
+4. **`onReceiveValue` 必须主线程调用**，否则 WebView 静默丢弃
+   （不抛异常、不打日志，JS 永远收不到 change）。
+5. **`<input type="file">` 不能加 `hidden`**（`display:none`）。Android WebView
+   里这种 input 回传 Uri 后**不触发 `change`**。用 off-screen + 1×1 + `opacity:0`。
+6. **`btoa(String.fromCharCode(...new Uint8Array(buf)))` 对 1MB+ 文件栈溢出**
+   （`Maximum call stack size exceeded`）。改用 `FileReader.readAsDataURL()`。
+7. **文件选择回调必须注册进 `app._impl.running_intents[code]`**：
+   `toga_app().start_activity(intent, on_complete=cb)` 的 `cb` 会被丢掉
+   （Toga 只打印日志、不调回调）。要自己 `activity.startActivityForResult()`
+   + 注册 `running_intents`。
+8. **`'App' object has no attribute '_impl'`** → 用 `app._impl.native` 拿真 Activity。
+9. **WebView 包装层级**：`toga.WebView` → `._impl`（Toga 后端）→ `.native`
+   （`android.webkit.WebView`）。只跟 `.native` 会停在 Toga 后端对象上。
+   要剥到 `.native.native`。
+10. **`briefcase package` 不会重新拷贝 `sources/`**。改了源码但 APK 里是旧代码，
+    构建还「成功」。`build_apk.sh` 里加了 `rsync`，**不能删**。
+
+### 4.3 WebView 下载管线为什么不通（三条路都试过）
+
+| 做法 | 结果 |
+|---|---|
+| 直接导航到导出 URL | WebView 读进内存 → 给原生层 `blob:` URL → 原生层抓不到 → **0 字节文件** |
+| `fetch` + `URL.createObjectURL()` + `<a download>` | blob URL 走内部通道，**不触发 DownloadListener** |
+| `fetch` + `FileReader` → data URL + `<a download>` | WebView 又把 data URL 转成 blob URL，回到第一种 |
+
+**最终方案**：前端 `fetch` → base64 → `POST /api/notes/save` → Python 写
+`getExternalFilesDir(DIRECTORY_DOWNLOADS)`（不需要存储权限）。
 
 ---
 
-## 4. 题库设计（0.1.4 的核心，本轮未改）
+## 5. 题库设计（要扩充题库必读）
 
-### 4.1 为什么不能靠模板凑数
+### 5.1 为什么不能靠模板凑数
 
 概念题没有可替换的数字。「`--no-cache` 有什么作用」翻来覆去只有一个正确答案。
 硬套模板凑到 2 万道只会得到大量**重复题**，而重复题在刷题时表现为「刚做过一模一样的」——
 比少而精更糟。
 
-### 4.2 解法：答案由代码算出来
+### 5.2 解法：答案由代码算出来
 
 | 科目 | 可计算的题 | 例子 |
 |---|---|---|
@@ -214,16 +339,7 @@ RELEASE_NOTES.md                   0.1.5 发布说明
 | K8s | QoS 判定、调度可行性、HPA 副本数、探针耗时、DNS 拼接 | requests == limits → Guaranteed |
 | 驾照 | 记分累加、超速百分比、停车距离、酒精浓度、续航 | 停车距离 = 反应距离 + 制动距离 |
 
-### 4.3 题量与代码结构
-
-| 科目 | key | 题量 | 模块 |
-|---|---|---|---|
-| Python 修仙编程 | `py` | 64,000 | `gen_stage01..10.py` |
-| Linux 运维 | `linux` | 20,154 | `gen_linux.py` + `gen_linux_dyn.py` |
-| Docker 容器 | `docker` | 20,122 | `gen_docker.py` + `gen_docker_dyn.py` |
-| K8s 编排 | `k8s` | 20,154 | `gen_k8s.py` + `gen_k8s_dyn.py` |
-| 驾照刷题 | `driving` | 20,238 | `gen_driving.py` + `gen_driving_dyn.py` |
-| **合计** | | **144,668** | |
+### 5.3 代码结构
 
 ```
 pylearn/bank/
@@ -235,17 +351,13 @@ pylearn/bank/
 │   ├── build_item()        按题号生成题目，处理外壳变体
 │   ├── decompose()         把 idx 拆成各维度下标（确定性枚举的核心）
 │   └── check_capacity()    校验容量诚实性
-├── gen_linux_dyn.py        90 族
-├── gen_docker_dyn.py       25 族
-├── gen_k8s_dyn.py          31 族
-├── gen_driving_dyn.py      43 族
-└── concept.py              ConceptBank：条目和生成题统一入口
+└── gen_*_dyn.py            各族的定义
 ```
 
 `ConceptBank` 靠题号前缀区分：`1.g_chmod_num_sym.0042` 是生成题（`g_` 前缀），
 `1.linux_perm_01.0` 是 JSON 条目。生成题走 `build_item()`，条目走 `_build()`。
 
-### 4.4 五个踩过的坑（**都已写进代码注释，但一定要知道**）
+### 5.4 五个踩过的坑（**都已写进代码注释，但一定要知道**）
 
 **① 随机采样会碰撞**
 第一版用 `rng.randint` 造数值，声明容量 512 的族实测只能产出 81 道唯一题——
@@ -277,7 +389,7 @@ Linux 第 9 章曾只有 18 道，而第 2 章有 1.1 万道。刷到第 9 章�
 → **`allocate(floor_per_stage=300)` 保底** + 给弱章补族。
 现在最少章 174 道（docker L6）。
 
-各章题量（0.1.4，最少章也要 ≥174，不能失衡）：
+各章题量（最少章也要 ≥174，不能失衡）：
 
 ```
 linux  : L1:3100 L2:6190 L3:2076 L4:1698 L5:1629 L6:2294 L7:1717 L8:1082 L9:368
@@ -286,7 +398,7 @@ k8s    : L1:223  L2:1770 L3:427  L4:3266 L5:1771 L6:8011 L7:1633 L8:608 L9:394 L
 driving: L1:270  L2:8743 L3:1053 L4:5270 L5:320  L6:4268 L7:314
 ```
 
-### 4.5 低变体族的外壳机制（`variant_dim`）
+### 5.5 低变体族的外壳机制（`variant_dim`）
 
 有些知识点变体确实很少（「9 号信号是什么」只有 8 个信号）。
 这类族用 `variant_dim` 加一个**不影响答案的外壳**——换文件名/用户名/服务名：
@@ -304,226 +416,398 @@ GenFamily(6, "kill_signal", "进程管理", "记住常见信号编号",
 
 ---
 
-## 5. 怎么跑（命令清单，可直接复制）
+## 6. 在线教程代理（改这个必读）
+
+### 6.1 架构
+
+```
+/web/<site>/<path>
+   ↓
+web_routes.page()  ← 路由
+   ↓
+webproxy.fetch_page(site, path)
+   ├─ 缓存查（页面 1 天 / 资源 7 天）
+   ├─ _fetch() 抓原页
+   ├─ 站点配置：content_selectors / toc_selector / path_pattern
+   ├─ _slice_by_selector() 提取正文
+   ├─ _drop() 删导航/广告/脚本
+   ├─ _rewrite_urls() 把相对链接改写成 /web/<site>/...
+   ├─ extract_toc() 抓左侧章节目录（0.1.8 新增）
+   └─ _wrap() 套手机适配壳
+```
+
+### 6.2 站点配置（`ALLOWED_HOSTS`）
+
+```python
+ALLOWED_HOSTS = {
+    "www.runoob.com": {
+        "key": "runoob",
+        "name": "菜鸟教程",
+        "base": "https://www.runoob.com",
+        "content_selectors": ["div.article-body", "div#content"],
+        "toc_selector": "div#leftcolumn",          # 0.1.8
+        "toc_title_selector": "div.left-column div.tab span",
+        "path_pattern": r"[\w\-/]+\.html$",
+    },
+    "linux.vbird.org": {
+        "key": "vbird",
+        "name": "鸟哥私房菜",
+        "base": "https://linux.vbird.org",
+        "section_selector": "div.col-lg-9",
+        "path_pattern": r"[\w\-]+\.php$",
+        "toc_row_selector": "td:first-child",      # 0.1.8 关键
+        "toc_label_min_len": 3,
+    },
+}
+```
+
+**加新站只需加一个配置项**，提取/改写/缓存共用一套管线。
+
+### 6.3 页面壳的关键 CSS
+
+```css
+/* ⚠️ white-space: pre 是代码块的生命线（0.1.8 修） */
+pre, div.example_code {
+  white-space: pre;              /* 不要 pre-wrap，会在字符串中间折行 */
+  word-break: normal;
+  overflow-wrap: normal;
+  tab-size: 4;
+  overflow-x: auto;              /* 长行横向滚动 */
+}
+
+/* ⚠️ 高亮规则必须带父容器，否则被 div.example_code span 的权重压掉 */
+div.example_code .hl-reserved { color: #C678DD; font-weight: 700; }
+div.example_code .hl-string   { color: #98C379; }
+div.example_code .hl-comment  { color: #7F848E; font-style: italic; }
+/* ... 全套 One Dark，见 webproxy.py */
+```
+
+### 6.4 三个已知限制
+
+1. 原站的交互式演示（「运行实例」按钮）不工作 —— 那些是 `javascript:` 链接
+2. 菜鸟没有 K8s 教程（站内只有 Docker / Linux）
+3. vbird 目录里有的条目文字就是 `.....`，那是**原站文案**（作者拿省略号当链接文字，
+   正文里出现 9 次），不是我们抓错了
+
+---
+
+## 7. 动效层（0.1.9，改动画必读）
+
+### 7.1 代码组织
+
+```
+pylearn/static/motion.js      1278 行 —— 11 个 init* 函数，统一在 boot() 里启动
+pylearn/static/app.css        第 9~13 节 —— 全部动效样式
+```
+
+`initTilt / initMorph / initSheet / initChart / initCascade / initSharedElement /
+initLiquidBar / initCoverGlow / initDepth / initCylinder / initLiquidDrag`
+
+### 7.2 性能纪律（写在 motion.js 开头，改动时务必遵守）
+
+1. **只动画 `transform` / `opacity` / `filter`** —— 前两者走合成器（GPU），
+   `width`/`height`/`top`/`left` 触发重排重绘，Android WebView 上差一个数量级
+2. **指针移动用 rAF 节流** —— 触屏 `pointermove` 能到 120Hz
+3. **所有 `pointermove`/`scroll` 监听加 `{passive: true}`**
+4. **滚动驱动的动效统一在一个 rAF 循环**，不要每个效果各起一个
+5. **`will-change` 用完撤掉** —— 长期挂着占显存
+6. **尊重 `prefers-reduced-motion`** —— 关动效但保留 1ms 过渡
+   （完全移除会让按压反馈消失，看起来像按钮坏了）
+
+实测：打卡页整屏滚动 8 次，`PerformanceObserver` 的 long task（>50ms）为 0。
+
+### 7.3 三条弹簧曲线
+
+```css
+--ease-spring:   cubic-bezier(.34, 1.56, .64, 1);   /* 轻微超调 4% —— 按下去弹回来 */
+--ease-fluid:    cubic-bezier(.22, 1, .36, 1);      /* 高阻尼无超调 —— morph 专用，
+                                                       超调会让圆角「抖」一下 */
+--ease-out-expo: cubic-bezier(.16, 1, .3, 1);       /* 入场：快起步长尾巴 */
+```
+
+### 7.4 真机调出来的 6 个坑（**每条都写进了测试**）
+
+| 坑 | 症状 | 修法 |
+|---|---|---|
+| `setPointerCapture` 对合成事件抛 `NotFoundError` | **打断整个 pointerdown handler** → `dragging=true`、幽灵已插入，但后续 `pointermove` 全在 `if (!ghost) return` 处返回。表现：「幽灵出现了、卡片高亮了，但拖不动、也没有连线」 | 必须 `try/catch` |
+| 缺 `touch-action: none` | Android WebView 把触摸当滚动，**甚至不派发 `pointermove`** | `[data-drag] { touch-action: none; }` |
+| `@property {inherits: false}` | 模板设了 5 种科目色相，渲染出来全是同一个蓝紫（因为光晕画在 `::before`，伪元素读不到宿主变量） | `inherits: true` |
+| SVG 不设 `width`/`height` | 内部坐标系锁死在 **300×150**（替换元素默认尺寸），画在屏幕坐标上的路径只有一小块能显示 → 「连线只有一个模糊圆斑」 | 显式设 `100%`，**不要设 viewBox**（用户坐标需与 CSS 像素 1:1） |
+| `perspective` 太小 | 900px 配 358px 宽卡片（2.5 倍），7° 倾斜就明显变形，真机上像「卡片在翻」 | ≥ 元素宽度的 5~8 倍（现 2400/2600px） |
+| 景深模糊 > 1.5px | 3.2px 套在含多个 section 的容器上，真机实测「页面下半屏突然花了，文字全部不可读」 | 上限 1.4px，且只作用于热力图这一小块 |
+
+### 7.5 折线图的三个细节
+
+**① 磁吸用 CSS `scroll-snap`，不用 JS**
+JS 设 `scrollLeft` 会和浏览器惯性滚动打架（表现为抖）。用
+`scroll-snap-type: x proximity` + `scroll-snap-align: center`。
+**`proximity` 不是 `mandatory`** —— mandatory 会让用户稍微一滑就被强行吸走。
+
+**② 滚动计数器**
+每位数字竖排 0-9，`translateY` 滚过去。**位数按最大值定**（按第一个值定会在数值变大时截断）。
+**前导零淡化到 5%**（直接补零会显示成「0900 分钟」，不补零会让宽度抖动）。
+`digits` 数组存 `{scroll, wrap}` 两层 —— 内层做滚动、外层做透明度
+（第一版只 push 内层，导致设 opacity 时整列变淡）。
+
+**③ 初始化分两步**
+设 `scrollLeft` 后要**等一个宏任务**再 `activate`。否则 `scroll` 事件异步触发，
+里面的「找最近点」按当时的 `scrollLeft` 重算，把选中项改回去
+（真机实测停在 4 月，而数据是 12 月）。
+
+### 7.6 液滴桥的几何（三个参数都调过）
+
+| 参数 | 错 | 对 | 原因 |
+|---|---|---|---|
+| 端半径 | 卡片半高 `min(w,h)/2` | 固定 28px | 端半径接近位移时两端大圆互相覆盖，看不出收腰 |
+| 起点 | 卡片中心 | 卡片边缘与拖拽方向射线的交点 | 中心到边缘只有 ~82px，桥全挤在卡片内部 |
+| 颈宽系数 | `r*2*(1-d/320)*0.7` | `min(r*0.55, r*2*(1-d/320)*0.42)` | 0.7 让颈宽 ≈ 端半径，画出来是等宽飘带 |
+
+收腰曲线用「两端宽、中间窄」的控制点：两端取端半径，中间取颈半径，
+不能所有控制点用同一偏移量。
+
+### 7.7 数据传递：JSON 别放 `data-*` 属性
+
+```html
+<!-- ✗ |tojson 输出的双引号会提前终结 HTML 属性，JS 只拿到 `[{"` -->
+<div data-points="{{ data|tojson }}">
+
+<!-- ✓ script 内容不参与属性解析 -->
+<script type="application/json" class="chart-data">{{ data|tojson }}</script>
+```
+
+---
+
+## 8. 怎么跑（命令清单，可直接复制）
 
 ```bash
 cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
 
-# 环境：uv 虚拟环境（.venv 已存在）
-# 若缺失：uv venv --python 3.12 .venv && uv sync
+# ---------- 测试 ----------
+uv run pytest -q                              # 324 项，约 55 秒
+uv run pytest tests/test_checkin.py -q        # 打卡 + 动效挂载点（54 项，最快发现打卡问题）
+uv run pytest tests/test_webproxy.py -q       # 教程代理（70 项，不打网络）
+uv run pytest tests/test_gen_dyn.py -q        # 生成器（9 项）
 
-# 测试（214 项，约 65 秒）
-uv run pytest -q
+# ---------- 本地跑 ----------
+./start.sh                                    # → http://127.0.0.1:8770
+# 或后台 + 独立数据目录（调试时别污染真库）
+#   terminal(background=true): XDG_DATA_HOME=/tmp/pylearn-preview uv run python -m pylearn
 
-# 只跑签到专项（39 项，最快发现打卡问题）
-uv run pytest tests/test_checkin.py -q
-
-# 只跑生成器专项（30 项）
-uv run pytest tests/test_gen_dyn.py -q
-
-# 查看题库数字
-uv run python -c "
-from pylearn.bank import subjects
-for s in subjects.subjects(): print(f\"{s['icon']} {s['name']}: {s['total']:,}\")
-"
-
-# 桌面启动 → http://127.0.0.1:8770
-./start.sh
-# 或后台跑 + 直接看打卡页
-(XDG_DATA_HOME=/tmp/pylearn-preview uv run python -m pylearn &)
-curl -s http://127.0.0.1:8770/api/checkin
-
-# 构建 APK（必须 macOS arm64 或 Linux x86_64；需要 JDK 17）
-export JAVA_HOME=$(ls -d ~/.local/share/mise/installs/java/17*/ | head -1)
-export PATH="$JAVA_HOME/bin:$PATH"
+# ---------- 构建 APK（必须 macOS arm64 或 Linux x86_64，需 JDK 17）----------
+export JAVA_HOME=$(ls -d ~/.local/share/mise/installs/java/17*/ 2>/dev/null | head -1)
+export PATH="$HOME/.local/share/mise/installs/python/3.12.16/bin:$JAVA_HOME/bin:$PATH"
+export ANDROID_HOME="$HOME/Library/Caches/org.beeware.briefcase/tools/android_sdk"
 bash build_apk.sh
 
-# 装到真机 / 模拟器
+# ⚠️ 改了 static/*.js 或 *.css 之后必须清 Chaquopy 的 app 缓存，否则 APK 里是旧文件
+rm -rf build/pylearn/android/gradle/app/build/python/assets/app
+bash build_apk.sh
+
+# ---------- 装机 + 调试 ----------
 ADB=~/Library/Caches/org.beeware.briefcase/tools/android_sdk/platform-tools/adb
-$ADB install -r dist/PyLearn-0.1.5-arm64-v8a-debug.apk
-$ADB shell monkey -p com.pylearn.pylearn -c android.intent.category.LAUNCHER 1
-$ADB logcat -s python.stdout python.stderr
+$ADB devices                                  # 多设备时要加 -s emulator-5554
+$ADB -s emulator-5554 install -r dist/PyLearn-0.1.9-arm64-v8a-debug.apk
+$ADB -s emulator-5554 shell am start -n com.pylearn.pylearn/org.beeware.android.MainActivity
+$ADB -s emulator-5554 logcat -s python.stdout python.stderr
 
-# ⭐ 调试真机后端：端口转发后就能用 curl 打 App 里的服务
-$ADB forward tcp:8799 tcp:8770
-curl -s http://127.0.0.1:8799/api/health          # 应看到 platform=android
-curl -s -X POST http://127.0.0.1:8799/api/checkin/start -H 'Content-Type: application/json' \
-     -d '{"subject":"linux","content":"chmod"}'
-$ADB forward --remove-all
+# ⭐ 调试真机后端：端口转发后就能 curl
+$ADB -s emulator-5554 forward tcp:8799 tcp:8770
+curl -s http://127.0.0.1:8799/api/health          # 应看到 platform=android + build_id
+$ADB -s emulator-5554 forward --remove-all
+```
 
-# ⭐ 往真机塞测试数据（pull → 改 → push）
-$ADB shell "run-as com.pylearn.pylearn cat /data/user/0/com.pylearn.pylearn/files/pylearn/progress.db" > /tmp/db
-# ... 用 sqlite3 改 ...
-cat /tmp/db | $ADB shell "run-as com.pylearn.pylearn sh -c 'cat > /data/user/0/com.pylearn.pylearn/files/pylearn/progress.db'"
+### 模拟器坐标（1080×2400，`input tap X Y`）
+
+| 位置 | 坐标 |
+|---|---|
+| 底部 5 Tab | y≈2255，x = 108 / 324 / 540 / 756 / 972（课程/刷题/打卡/笔记/我的） |
+| 笔记列表首条 | (540, 1045) |
+| 笔记编辑页「插入图片/文件」 | (413, 1952) |
+| 笔记 PDF 导出 | (443, 1063) |
+
+### 真机塞测试数据
+
+```bash
+ADB=~/Library/Caches/org.beeware.briefcase/tools/android_sdk/platform-tools/adb
+P=/data/user/0/com.pylearn.pylearn/files/pylearn/progress.db
+
+$ADB pull 用 run-as 读出来：
+$ADB shell "run-as com.pylearn.pylearn cat $P" > /tmp/db
+sqlite3 /tmp/db "INSERT INTO checkin_session (day,start_at,end_at,subject,subject_name,content,mastery,minutes,note,created_at) VALUES ('2026-12-20','2026-12-20 20:00:00','2026-12-20 21:00:00','py','Python','练习','熟练',60,'','2026-12-20 20:00:00')"
+$ADB push /tmp/db /data/local/tmp/db
+$ADB shell "run-as com.pylearn.pylearn sh -c 'cat /data/local/tmp/db > $P'"
 $ADB shell am force-stop com.pylearn.pylearn && $ADB shell am start -n com.pylearn.pylearn/org.beeware.android.MainActivity
 ```
 
+**打卡表结构** `checkin_session`：`id / day / start_at / end_at / subject /
+subject_name / content / mastery / minutes / note / created_at`。
+`end_at IS NULL` = 仍在学习中（聚合查询会跳过这些行）。
+
 ### 构建顺序（**顺序错了 build_id 会是 "dev"**）
 
-Briefcase 的 `create` 阶段会把 `sources` 整份拷贝，之后再写 `build_info.py` 不会重新拷贝。
-`build_apk.sh` 已处理，顺序是：**写 build_id → create → 注入图标 → package**。
+Briefcase 的 `create` 阶段会把 `sources` **整份拷贝**，之后再写 `build_info.py`
+不会重新拷贝。`build_apk.sh` 已处理：**写 build_id → create → 注入图标 → package**。
 
-### 怎么验证 APK 里真的有新代码
+`build_apk.sh` 有 4 道闸门（别删）：① 架构检查 ② JDK 17 ③ briefcase 存在
+④ build_id 写入时机 + SDK 许可。
+
+### ⭐ 怎么验证 APK 里真的有新代码（**最容易踩的坑**）
 
 ```bash
-uv run python -c "
-import zipfile, io, re
-z = zipfile.ZipFile('dist/PyLearn-0.1.5-arm64-v8a-debug.apk')
-inner = zipfile.ZipFile(io.BytesIO(z.read('assets/chaquopy/app.imy')))
-print([n for n in inner.namelist() if 'checkin' in n])       # 应有 3 个
-print(re.findall(rb'0\.1\.5-\d{14}', inner.read('pylearn/build_info.pyc')))
+# 解包 app.imy（它自己也是个 zip）
+unzip -p dist/PyLearn-0.1.9-arm64-v8a-debug.apk assets/chaquopy/app.imy > /tmp/app.imy
+python3 -c "
+import zipfile
+z = zipfile.ZipFile('/tmp/app.imy')
+d = z.read('pylearn/static/motion.js').decode('utf-8','replace')
+print('firstSig:', 'firstSig' in d)              # 换个你刚加的标识符
+print('src 大小:', len(d))
 "
 ```
 
+**⚠️ Chaquopy 的 `.imy` 是增量打包的**。只改 `static/*.js` / `*.css` 时，
+构建可能「成功」但包里还是旧文件。所以要 `rm -rf build/pylearn/android/gradle/app/build/python/assets/app`
+再构建。这是本次 0.1.9 踩了两次的坑。
+
 ---
 
-## 6. 已知限制（写进 README 了，别当 bug 修）
+## 9. 已知限制（写进 README 了，别当 bug 修）
 
 1. **APK 是 debug 签名**，不是 release。上架需要 keystore。
-2. **题库是确定性生成**，不是从权威题库抓取。「最新、准确」靠的是：答案由代码算（可验证）、
-   条目经人工核对。不是数据源同步。
-3. **低变体族靠外壳机制扩量**（见 4.5）。这是设计选择，不是缺陷。
-4. **PDF 中文靠自研字体子集化**（`ttf_subset.py` + `pdf_writer.py`），
-   只支持 glyf 型 TTF，CFF/OTF 会降级。
-5. **`gen_*_dyn.py` 的 `TARGET = 20000` 是声明值**，实际以 `finalize()` 实测容量为准。
-6. **热力图格子在小屏上很小**（手机约 4px）。这是「全年 53 周不横向滚动」的代价 ——
-   想要更大就只能滚动，或改成按月分段。当前选择是不滚动。
+2. **仅 arm64-v8a**。Python 3.12+ 不提供 32 位 ABI。
+3. **题库是确定性生成**，不是从权威题库抓取。「最新、准确」靠的是：答案由代码算
+   （可验证）、条目经人工核对。不是数据源同步。
+4. **低变体族靠外壳机制扩量**（见 5.5）。这是设计选择，不是缺陷。
+5. **PDF 中文靠自研字体子集化**（`ttf_subset.py` + `pdf_writer.py`），
+   只支持 glyf 型 TTF，CFF/CFF2/OTF 会降级。
+   Android 14+ 的 `NotoSansCJK-Regular.ttc` 正是 CFF2 → 所以自带 1.11MB 子集。
+6. **`gen_*_dyn.py` 的 `TARGET = 20000` 是声明值**，实际以 `finalize()` 实测容量为准。
+7. **热力图格子在小屏上很小**（手机约 4px）。这是「全年 53 周不横向滚动」的代价。
+8. **代码块长行要横向滑动**（0.1.8 的取舍）。用 `pre-wrap` 会在字符串中间折行，
+   破坏代码语义。
+9. **景深只做暗示**，不做「虚化背景」。要做到那种效果需要给背景单独一个元素加滤镜，
+   而不是给内容容器加（会给文字也糊上）。
+10. **共享元素转场是「视觉连续」不是真连续** —— 跨页面无法真正连续，
+    做的是旧页淡出 + 幽灵放大 → 新页从幽灵位置淡入。
+11. **笔记附件单文件上限 8MB**。
+12. **代码执行是教学沙箱，不是安全沙箱**。
 
 ---
 
-## 7. GitHub 发布（**已完成**）
+## 10. 交给你（下一个 AI）的活
 
-仓库：https://github.com/armyseven/fanren-python
+### P0：无（0.1.9 全部完成）
 
-```bash
-export PATH="/opt/homebrew/bin:$PATH"
-cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
+### P1：真机细验未覆盖的路径
 
-# 推送
-git push -u origin main
-
-# 打 tag + Release（附 APK）
-git tag -a v0.1.6 -m "0.1.6 — 原生能力补齐 + 字号系统"
-git push origin v0.1.6
-gh release create v0.1.6 dist/PyLearn-0.1.6-arm64-v8a-debug.apk \
-   --title "0.1.6 — 原生能力补齐 + 字号系统" --notes-file RELEASE_NOTES.md
-```
-
-已发布的 tag：`v0.1.5`、`v0.1.6`（0.1.5 的 Release 未发，APK 在 `dist/archive/`）
-
-### 提交前检查清单
-
-```bash
-git status --short                                    # 确认无调试残留
-git log --oneline -1                                  # b00ed85
-grep -rn "password\|token\|secret\|\.pem\|\.key" --include="*.py" pylearn/ | head
-# 上面这条要人工看，确认没有硬编码凭证（当前只有题库里的示例字符串）
-```
-
----
-
-## 8. 交给下一个 AI 的活（按优先级）
-
-### P0：无（0.1.6 全部完成）
-
-### P1：0.1.6 真机细验（可选，核心路径已验）
-
-**已验**：文件选择器能弹出并选中文件、附件上传落盘、导出 PDF 中文正常、
-返回键第一次回上一页 / 第二次退出、5 个 Tab、字号切换。
+**已验**（0.1.9）：首页/打卡/我的三页的 13 组动效全部挂载正常；折线图数字无前导零、
+12 月数据点完整；页面无模糊不可读区域；`liquid bridge` 哑铃形可见、原位置虚线框可见；
+抽屉三锚点、morph 展开尺寸正确；滚动无 long task。
 
 **未验**：
-- 浅色模式（只在深色下测过）
-- 超宽屏（>1120px）布局
+- **浅色模式**（`data-theme="light"`）下所有动效/光晕是否正常 —— 光晕用的是
+  `mix-blend-mode: screen`，浅色底上可能过曝
+- **超宽屏（>1120px）** 下 morph 面板/perspective/热力图布局
+- **`prefers-reduced-motion` 在真机上的实际表现**（CSS 写了，但没在系统里开过）
 - 笔记 ZIP 导出（含附件）
 - 字号「特大」档在长笔记下的排版
+- **真机长按拖拽**：`adb shell input swipe` 不生成 `pointermove`（实测确认），
+  液滴拖拽只在浏览器里用手工构造的 drag 态验证过渲染，**真实触摸路径未在真机跑通**
 
-还可以验：
-- 真机上点「签退并记录」后，时间线是否立刻出现新条目
-- 点热力图方块，「点方块看当天记录」是否变成具体日期和时长
-- 切到 2025 年（`?year=2025`），热力图应全灰、年份 chip 高亮正确
-- 真机打卡页首屏，热力图本体在折叠线以下（月份标签刚好在首屏底部）——
-  这是「先签到、再看图」的预期顺序，不算 bug；但若用户反馈「看不到图」就加个锚点
+### P2：0.1.7~0.1.9 的功能补全
 
-### P2：APK 体积（可选）
-30MB 偏大（Python 运行时）。若要减小：查 `build/` 里是否有重复资源、
+- **菜鸟 K8s 教程缺失**：站内只有 Docker / Linux。要补就换站（如 kubernetes.io 中文）
+  或加第三个 `ALLOWED_HOSTS` 配置项
+- **教程页没有站内搜索**：现在只能一层层点目录。加个客户端过滤不难
+- **在线教程没有收藏/继续阅读**：用户看完一篇关掉 App，下次要重新点进去
+- **代理无离线缓存**：断网时教程全不可用（页面缓存 1 天，但重启 App 后内存缓存没了）
+
+### P3：APK 体积（可选）
+
+30.8MB 偏大（Python 运行时）。若要减小：查 `build/` 里是否有重复资源、
 考虑 `--release` + ProGuard（Briefcase 支持有限）。
 
-### P3：题库再扩充（可选）
+### P4：题库再扩充（可选）
+
 当前四科各 2 万。若要更多：
 1. 在 `gen_*_dyn.py` 加新的 `GenFamily` + `_build_xxx` 函数
 2. 每族必须：① 答案由代码算 ② 容量能被 `check_capacity` 跑满 ③ 题干唯一
 3. 跑 `uv run pytest tests/test_gen_dyn.py -q` 验证
-4. **不要**手写容量数字——`finalize()` 会实测修正
+4. **不要**手写容量数字 —— `finalize()` 会实测修正
 
 ---
 
-## 9. 常见坑（给下一个 AI 的预警）
+## 11. 常见坑（给下一个 AI 的预警）
 
 | 坑 | 症状 | 解法 |
 |---|---|---|
-| Gradle 报 `UP-TO-DATE` | 以为代码没打进去 | 用 `uv run python` 解包 `assets/chaquopy/app.imy` 核对 `.pyc` 和 `build_id`（第 5 节有现成命令） |
-| `patch` 报 `file was modified since last read` | 文件被外部改过 | 先 `read_file` 全量读，再 `write_file` 重写 |
-| 正则批量改代码 | 改坏语法 | 改完立刻 `python3 -c "import ast; ast.parse(...)"` 验语法 |
+| **改了 static/\*.js 但 APK 里是旧的** | 构建成功、装机无变化 | `rm -rf build/pylearn/android/gradle/app/build/python/assets/app` 再构建（第 8 节有验证命令） |
+| Gradle 报 `UP-TO-DATE` | 以为代码没打进去 | 解包 `app.imy` 核对（第 8 节） |
+| Chaquopy 报 `Couldn't find Python 3.12` | `generateDebugPythonProxies` 失败 | PATH 加 `$HOME/.local/share/mise/installs/python/3.12.16/bin` |
+| `patch` 报 `file was modified since last read` | 文件被外部改过 | 先 `read_file` 全量读，再 `write_file` |
+| 正则批量改代码 | 改坏语法 | 改完立刻 `node --check xxx.js` 或 `python3 -c "import ast; ast.parse(...)"` |
+| **f-string 里的 CSS 注释含花括号** | `NameError` / SyntaxError | CSS 注释里不能出现 `{` `}` —— f-string 会把它们当占位符 |
 | 内置 `hash()` | 跨进程不稳定 | 用 `sum(ord(c))` 或 `hashlib` |
 | 概念题硬凑模板 | 重复题 | 只扩「能算答案」的族；低变体用 `variant_dim` 外壳 |
 | 每章题量悬殊 | 刷题体验差 | `allocate(floor_per_stage=300)` + 补弱章族 |
-| **热力图月份/星期标签错位** | 标签和格子差半格 | 三者必须共用同一份 `grid-template-columns`；星期字号必须小于格子（见 3.4） |
-| **Jinja `loop.parent`** | `'LoopContext' object has no attribute 'parent'` | Jinja 的 loop 没有 `.parent`。嵌套循环要在后端算好索引（`checkin.calendar()` 给每个格子算了 `row`/`col`） |
-| **`browser_exec` 的 `page_info()`** | 返回 dict，不能切片 | `page_info()` 返回 dict，要 `str(info)[:1500]` |
-| **`browser_exec` + `location.reload()`** | 页面变 `about:blank` | reload 后要重新 `new_tab(url)`，或直接 `new_tab` 一次 |
+| **热力图月份/星期标签错位** | 标签和格子差半格 | 三者必须共用同一份 `grid-template-columns`；星期字号必须小于格子 |
+| **Jinja `loop.parent`** | `'LoopContext' object has no attribute 'parent'` | Jinja 的 loop 没有 `.parent`。嵌套循环要在后端算好索引 |
+| **Jinja `\|tojson` 塞进 HTML 属性** | JS 只拿到残缺 JSON | 用 `<script type="application/json">` |
+| **CSS 变量设了不生效** | `getComputedStyle` 返回回退值 | 查 `@property` 的 `inherits` 是否是 `false`；查选择器权重 |
+| **`calc()` 里 `%` 乘除** | CSS 静默忽略整条声明 | CSS 不允许 `%` 参与乘除，只有 `+ -` |
+| **`scroll-snap-align` 不生效** | 点吸附不住 | 容器要有 `scroll-snap-type`，且不能用 JS 抢 `scrollLeft` |
+| **`browser_exec` 合成 PointerEvent** | 测不出拖拽 | 合成事件不派发 `pointermove`；`setPointerCapture` 抛 `NotFoundError` |
+| **`browser_exec` headless rAF 时序** | 初始化逻辑等于没执行 | 真机验证；或用 `setTimeout(0)` 替代 `requestAnimationFrame` |
+| **`browser_exec` 反复超时/IPC 卡死** | daemon 无响应 | 换 `new_tab()` 重开；必要时 `ensure_real_tab()` |
+| `browser_exec` 的 `page_info()` | 返回 dict，不能切片 | `str(info)[:1500]` |
+| `browser_exec` + `location.reload()` | 页面变 `about:blank` | 用 `new_tab(url)` |
 | **`vision_analyze` 图片太大** | `Image width exceeds maximum allowed size (5120px)` | `sips -Z 2800 <in> --out <out>` 先缩 |
-| **`terminal` 里 `nohup ... &`** | 被工具拒绝（`uses shell-level background wrappers`） | 改用 `terminal(background=true)` |
-| 模拟器看不到 UI | `monkey` 起不来 / 停在桌面 | 用 `am start -n com.pylearn.pylearn/org.beeware.android.MainActivity` |
-| **测试夹具 `client` 污染** | 前一个用例的「进行中签到」让后一个 409 | 有状态的功能不能共用全局 `client`，要写 `client(data_dir)` 的局部夹具 |
+| **截图时动画还在跑** | 数字重影、位置不对，误判为 bug | 等 2.5 秒（transition 620ms + 余量）再截 |
+| **`terminal` 里 `nohup ... &`** | 被工具拒绝 | 改用 `terminal(background=true)` |
+| 模拟器看不到 UI | `monkey` 起不来 | 用 `am start -n com.pylearn.pylearn/org.beeware.android.MainActivity` |
+| **测试夹具 `client` 污染** | 前一个用例的「进行中签到」让后一个 409 | 有状态的功能不能共用全局 `client`，要写 `client(data_dir)` 局部夹具 |
+| **测试库空数据导致模板不渲染** | 断言假失败（测的是「有没有数据」不是「有没有挂类名」） | 先造数据再断言；`{% if xxx %}` 包起来的整段要特别注意 |
+| **`js.index("setPointerCapture")` 命中注释** | 断言失去意义 | 匹配调用（`src.setPointerCapture`），不是注释里的提及 |
 | `@url:` 前缀 | 用户粘的 URL 会带 `@url:\`...\`` 进 shell | 执行前去掉前缀和反引号 |
 | 用户纠正过：别凭截图断言「抄错」 | 长字符串 OCR 不可靠 | 让用户从服务端打印真值 |
 
 ---
 
-## 10. 关键文件速查
+## 12. 关键文件速查
 
 ```
-pylearn/engine/checkin.py          ← 签到引擎（0.1.5 新增，改打卡先读）
-pylearn/routes/checkin_routes.py   ← 打卡页面 + 接口
-pylearn/templates/checkin.html     ← 签到页模板
-tests/test_checkin.py              ← 签到测试（39 项）
-pylearn/bank/genbase.py            ← 生成器基础设施
-pylearn/bank/concept.py            ← ConceptBank，条目+生成题统一入口
-pylearn/bank/gen_linux_dyn.py      ← 90 族
-pylearn/bank/gen_docker_dyn.py     ← 25 族
-pylearn/bank/gen_k8s_dyn.py        ← 31 族
-pylearn/bank/gen_driving_dyn.py    ← 43 族
-pylearn/bank/subjects.py           ← 科目注册表
-pylearn/bank/search.py             ← 跨科目搜索
-pylearn/engine/progress.py         ← 课时进度 / 错题本（sqlite3 + WAL）
-pylearn/engine/notes.py            ← 笔记
-pylearn/engine/ttf_subset.py       ← TTF 子集化（PDF 中文）
-pylearn/engine/pdf_writer.py       ← Type0/CIDFontType2 嵌入
-pylearn/static/app.css             ← 全部样式（含热力图，约 1500 行）
-pylearn/static/app.js              ← 全部前端逻辑（含 initCheckin）
-tests/test_gen_dyn.py              ← 生成器专项测试（30 项）
-tests/test_subjects_notes.py       ← 多科目+笔记测试
-scripts/check_bank.py              ← 题库校验
-scripts/make_icons_art.py          ← 图标生成（256px 源）
-build_apk.sh                       ← 构建入口（含 4 道闸门）
-RELEASE_NOTES.md                   ← 0.1.5 发布说明
-DELIVERY.md                        ← 0.1.0 的交付报告（**内容已过期**，看本文档）
-```
+★ pylearn/static/motion.js          1278 行 —— 13 组动效引擎（0.1.9 核心）
+★ pylearn/engine/webproxy.py        1304 行 —— 在线教程代理
+★ pylearn/server.py                         —— ROUTES 路由表（加页面/接口只改这里）
+★ pylearn/engine/checkin.py                 —— 签到引擎
+★ pylearn/bank/genbase.py                   —— 题库生成器基础设施
 
-### 造测试数据的脚本（`/tmp/seed_checkin.py`）
-
-```python
-import os, random
-from datetime import datetime, timedelta
-os.environ["XDG_DATA_HOME"] = "/tmp/pylearn-preview"   # 指到临时目录，别污染真库
-from pylearn.engine import checkin, progress
-checkin.init()
-today = datetime.now().date()
-# 循环 back in range(0, 200)，按概率插入 checkin_session 行
-# WITH_OPEN=1 时额外插一条 end_at IS NULL 的「学习中」
+pylearn/routes/                             —— HTTP 处理器
+  pages.py / api.py / checkin_routes.py / notes_api.py / web_routes.py
+pylearn/templates/                          —— 15 个 SSR 模板（含 _macros.html）
+  base.html（Tab 栏 + 引 motion.js）/ index.html / checkin.html / me.html / ...
+pylearn/static/app.css              3095 行 —— 全部样式（第 9~13 节是动效）
+pylearn/static/app.js               1025 行 —— 业务逻辑
+pylearn/android_bridge/                     —— Android 原生桥接（0.1.6）
+  native.py / chrome.py / download.py
+pylearn/assets/cjk-subset.ttf       1.11MB  —— 中文字体子集（PDF 用）
+tests/                                      —— 324 项测试
+  test_checkin.py（54）/ test_webproxy.py（70）/ test_runner.py（25）
+  test_subjects_notes.py（25）/ test_search_pdf.py（25）/ test_grader.py（18）
+  test_security.py（14）/ test_smoke.py（14）/ test_progress.py（11）
+  test_gen_dyn.py（9）/ test_bank_meta.py（7）
+scripts/check_bank.py                       —— 题库校验
+scripts/make_icons_art.py                   —— 图标生成（256px 源）
+build_apk.sh                                —— 构建入口（4 道闸门 + rsync 同步）
+README.md                                   —— 有「动效」章节（13 组效果表 + 性能纪律）
+RELEASE_NOTES.md / _017.md / _018.md / _019.md  —— 各版发布说明
+HANDOFF.md                                  —— 本文档
+DELIVERY.md                                 —— 0.1.0 的交付报告（**已过期**，看本文档）
 ```
 
 ---
 
-**接手时第一件事**：跑 `uv run pytest -q` 确认 214 项全绿，再看 `git log --oneline -3`
-确认在 `2c2b247`。
+**接手时第一件事**：跑 `uv run pytest -q` 确认 **324 项全绿**，
+再看 `git log --oneline -3` 确认在 `bc30f9b`。
+
+**改任何东西之前**：读本文档第 3 节（项目全景）+ 对应的第 4/5/6/7 节（你要改的那个模块）。
