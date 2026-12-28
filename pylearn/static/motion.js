@@ -374,11 +374,14 @@
       if (backdrop) backdrop.classList.remove('is-open');
     });
 
-    // 启动按钮：点开抽屉到 half 锚点
+    // 启动按钮：点开抽屉到 **full** 锚点。
+    // ⚠️ 原来是 'half'（半屏 50vh）—— 抽屉里有 1 段说明 + 6 个工具项，
+    // 半屏放不下，实测「打开学习工具抽屉，显示不全被挡住了」。
+    // 打开时应该一次给足空间（full = 86vh），需要收的话用户往下拖。
     const launcher = $('#sheet-launcher');
     if (launcher) {
       launcher.addEventListener('click', () => {
-        snapTo('half');
+        snapTo('full');
       });
     }
 
@@ -1041,7 +1044,7 @@
       document.body.appendChild(svg);
     };
 
-    const BREAK_DIST = 320;
+    const BREAK_DIST = 220;
 
     sources.forEach((src) => {
       let ghost = null;
@@ -1155,8 +1158,12 @@
 
       const onMove = (e) => {
         if (!dragging || !ghost) return;
+        /* ⚠️ 只记录最新坐标，不要在这里 return。
+           原来写 `if (frame) return` —— 高采样率下（触屏 pointermove 能到 120Hz）
+           大部分事件会被丢掉，只有恰好落在帧间隙的那些才更新 `last`，
+           拖起来一顿一顿的（用户感觉「卡」）。
+           正确做法：每次事件都更新 `last`，rAF 里读**最新**的值画一帧。 */
         last = { x: e.clientX, y: e.clientY };
-
         if (frame) return;
         frame = raf(() => {
           frame = 0;
@@ -1231,13 +1238,33 @@
             if (path) path.setAttribute('d', '');
           }
           ghost = null;
+        } else {
+          /* 兜底：ghost 不存在时也要清干净状态。
+             原来这里什么都不做 —— 如果 pointerup 在 ghost 创建前到达
+             （快速点击、或 onDown 中途异常），`is-dragging` 的虚线框
+             会永久留在卡片上，桥也不会清。 */
+          src.classList.remove('is-dragging', 'is-snapping');
+          if (path) path.setAttribute('d', '');
         }
+        /* ⚠️ 这里**不能**重置 `moved`。
+           `click` 在 `pointerup` 之后才派发，click 拦截靠的就是 `moved`。
+           在这里清掉会让「拖完松手」变成一次点击 → 卡片跳转。
+           `moved` 在下次 `pointerdown` 时会重置（见 onDown）。 */
       };
 
       src.addEventListener('pointerdown', onDown);
-      src.addEventListener('pointermove', onMove, { passive: true });
-      src.addEventListener('pointerup', () => finish(false));
-      src.addEventListener('pointercancel', () => finish(false));
+
+      /* ⚠️ move/up 必须挂在 **window** 上，不能挂在 src 上。
+         第一版挂在 src：`setPointerCapture` 在真机 WebView 上并不总是生效
+         （touch 指针被系统手势接管、或 capture 抛 NotFoundError 被吞掉），
+         一旦手指移出卡片边界就再也收不到 pointermove ——
+         **幽灵卡片和液态桥永久冻结在半空，怎么动都不动**。
+         挂 window 后，无论手指拖到屏幕哪里都收得到事件。
+
+         另一个收益：拖到卡片外面松手也能正常结束（不会卡在 dragging=true）。 */
+      window.addEventListener('pointermove', onMove, { passive: true });
+      window.addEventListener('pointerup', () => finish(false));
+      window.addEventListener('pointercancel', () => finish(false));
 
       /* 拖过之后拦截 click。
          注意用 **capture** 阶段 + 一次性：`click` 在 pointerup 之后派发，

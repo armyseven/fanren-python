@@ -1657,11 +1657,40 @@ select:focus-visible, summary:focus-visible {
     width: 280px;
     z-index: 30;
     transform: translateX(-100%);
-    transition: transform var(--dur) ease;
+    /* ⚠️ 三条一起改，否则「点开反应太慢 + 文字乱码/重影」：
+
+       ① `will-change: transform`：让浏览器**提前**把 sidebar 提升为独立合成层。
+          没有它，动画第一帧才开始建层，会先卡一下（用户感知「点了没反应」）。
+          用完不必撤 —— 这个元素常驻，且只有一条 transform 在动。
+
+       ② 动画期间关掉 `backdrop-filter`：毛玻璃要在每一帧重算背景模糊，
+          在 280px 宽、内部还有几百行课程树的容器上，是主要的掉帧来源。
+          实测表现为「慢 + 文字边缘发虚/重影」（模糊层与文字层不同步）。
+          用 `transition-behavior` 不行（不能过渡 filter 的开销），
+          所以改成「静态模糊 + 动画时不重算」—— 见下面的 `.is-animating`。
+
+       ③ `transform: translate3d` 而不是 `translateX`：强制走 GPU 合成，
+          避免 CPU 光栅化大图层。 */
+    transform: translate3d(-100%, 0, 0);
+    will-change: transform;
+    transition: transform 220ms var(--ease-fluid);
     max-height: none;
     box-shadow: var(--shadow);
+    /* 先给一层静态模糊；动画时由 .is-animating 摘掉，减少每帧重算 */
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    /* 内部滚动独立一层，避免动画时整棵树跟着重绘 */
+    contain: layout paint;
   }
-  .sidebar.is-open { transform: none; }
+  .sidebar.is-open { transform: translate3d(0, 0, 0); }
+  /* 动画进行中：摘掉 backdrop-filter，动画结束由 JS 移除这个类。
+     这一条是「文字不乱码」的关键 —— 模糊层与内容层在动画中不同步，
+     就会看到文字重影/撕裂。 */
+  .sidebar.is-animating {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--panel);
+  }
   .only-narrow { display: inline-flex; }
   .panel {
     border-left: none;
@@ -2645,9 +2674,14 @@ html[data-theme="light"] {
 
 /* 图标按钮同样处理 */
 .icon-btn {
-  transition: transform var(--dur-spring) var(--ease-spring),
+  transition: transform var(--dur) ease,
               background var(--dur) ease, color var(--dur) ease;
 }
+/* ⚠️ 图标按钮不要用 420ms 的 spring。
+   原来这里写的是 `var(--dur-spring) var(--ease-spring)`（420ms + 超调曲线），
+   结果每点一次汉堡菜单/主题/报告，图标都要先弹 420ms —— 用户感知
+   「点开反应太慢」。弹簧曲线适合「按下反馈」，不适合「触发动作」。
+   150ms ease 才是点击反馈该有的速度。 */
 .icon-btn:active {
   transform: scale(.9);
   box-shadow: 0 6px 14px rgba(0, 0, 0, .3) inset;
@@ -2795,7 +2829,16 @@ html[data-theme="light"] {
   will-change: transform;
   display: flex;
   flex-direction: column;
-  touch-action: none;               /* 手势由 JS 接管，浏览器不要抢 */
+  /* ⚠️ 只在**把手**上禁用触摸默认行为，不要在整个 sheet 上设 `touch-action: none`。
+     设在 sheet 上会连带禁掉 `.sheet-body` 的内部滚动 —— 内容比抽屉高时
+     根本滚不动，实测「显示不全被挡住了」。
+     手势由 JS 在把手上接管（见 .sheet-handle）。 */
+  touch-action: auto;
+}
+
+/* 把手：手势区。只有这里需要接管触摸，避免与 body 的滚动打架。 */
+.sheet-handle {
+  touch-action: none;
 }
 
 /* 展开态。JS 会内联写 transform，这里只给一个默认值。 */
@@ -3432,6 +3475,11 @@ html[data-theme="light"] .cover--css:hover::before { opacity: .48; }
 [data-drag].is-dragging {
   outline: 2px dashed color-mix(in srgb, var(--accent) 68%, transparent);
   outline-offset: 4px;
+  /* ⚠️ 拖拽时原卡要淡出，否则「原卡 + 幽灵卡」同时可见，
+     实测看起来像「一摞卡片被拖起来」（原卡在虚线框里，幽灵跟着手指）。
+     淡到 18% 保留位置感，但视觉上明确只有幽灵是被拖的那个。 */
+  opacity: .18;
+  transition: opacity 120ms ease;
 }
 
 .drop-origin {

@@ -250,13 +250,56 @@ function initSidebar() {
   const toggle = $('#nav-toggle');
   const sidebar = $('#sidebar');
   if (!toggle || !sidebar) return;
-  toggle.addEventListener('click', () => sidebar.classList.toggle('is-open'));
+
+  /* ⚠️ 两个坑，一起修：
+
+     ① 「点一下没反应 / 开了又关」：
+        原来 toggle 上挂 click 切 is-open，同时 document 上也挂了 click
+        做「点外部关闭」。toggle 的 click 会冒泡到 document，
+        而 `e.target !== toggle` 只排除了 target 恰好是 button 本身的情况 ——
+        如果点的是按钮里的 svg/line，`e.target` 是 svg，判断失效，
+        sidebar 刚被打开就立刻被关掉。
+        改成在 document 监听里用 `toggle.contains(e.target)` 判断。
+
+     ② 「点开反应太慢 + 文字乱码」：
+        sidebar 带 backdrop-filter（毛玻璃），动画时每帧都要重算模糊，
+        且模糊层与文字层不同步 → 文字重影。
+        加 `is-animating` 类在动画期间摘掉 backdrop-filter（见 app.css），
+        动画结束再恢复。 */
+  const openSidebar = () => {
+    sidebar.classList.add('is-animating');
+    sidebar.classList.add('is-open');
+    clearTimeout(sidebar._animTimer);
+    sidebar._animTimer = setTimeout(() => {
+      sidebar.classList.remove('is-animating');
+    }, 240);
+  };
+  const closeSidebar = () => {
+    sidebar.classList.add('is-animating');
+    sidebar.classList.remove('is-open');
+    clearTimeout(sidebar._animTimer);
+    sidebar._animTimer = setTimeout(() => {
+      sidebar.classList.remove('is-animating');
+    }, 240);
+  };
+
+  toggle.addEventListener('click', (e) => {
+    e.stopPropagation();          // 别让这次点击冒泡到 document 的「点外部关闭」
+    if (sidebar.classList.contains('is-open')) closeSidebar();
+    else openSidebar();
+  });
+
   document.addEventListener('click', (e) => {
     if (window.innerWidth >= 1024) return;
-    if (sidebar.classList.contains('is-open')
-        && !sidebar.contains(e.target) && e.target !== toggle) {
-      sidebar.classList.remove('is-open');
-    }
+    if (!sidebar.classList.contains('is-open')) return;
+    // 用 contains 判断，覆盖点到按钮内 svg 的情况
+    if (sidebar.contains(e.target) || toggle.contains(e.target)) return;
+    closeSidebar();
+  });
+
+  // 课程树里点了一节课后自动收起（否则抽屉一直挡着内容）
+  sidebar.addEventListener('click', (e) => {
+    if (e.target.closest('a')) closeSidebar();
   });
 }
 
