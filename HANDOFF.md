@@ -1,15 +1,15 @@
 # HANDOFF — PyLearn / 凡人修仙传
 
 > **给接手 AI 的一句话**：这是个**离线刷题 App**（Python + Toga + Briefcase 打 Android APK），
-> 已发布版本 **0.1.12**；工作区有**未提交、未打包、未发版的 0.1.13 改动**（首页文字裁切修复 + App 内「检查更新 → 下载 → 安装」闭环），
-> **413 项测试全绿**。用户本次只说了「更新 handoff」，**没有说打包发布**，所以代码停在完成态。
+> 最新已发布版本 **0.2.0**（iOS 26 液态玻璃 + 中性配色 + 切换提速），**413 项测试全绿**，
+> APK 已构建 / 真机验证 / Release 已发（含 APK 资产）。工作区干净。
 >
 > **接手先做三件事**（30 秒）：
 > ```bash
 > cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
 > uv run pytest -q          # 应 413 passed（含逐题验证 110 万道语言题的唯一性，约 95 秒）
-> git log --oneline -3      # 最新是 e1cb7e5 = 0.1.12（0.1.13 尚未提交）
-> git status --short        # 13 个 M（含 uv.lock）+ 4 个 ??（updater.py / update_api.py / test_update.py / RELEASE_NOTES_0213.md）
+> git log --oneline -3      # 最新是 88c5fa7 = 0.2.0
+> git status --short        # 应无输出
 > ```
 >
 > **然后按 `## 10` 的 P0 决定要不要发版**：用户说「打包发布 / 发 0.1.13」才走 `### 8.5` 的发布 SOP；
@@ -23,13 +23,40 @@
 
 **项目路径**：`/Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk`
 **文档语言**：中文（用户要求）
-**最后更新**：2026-12-28 22:10
+**最后更新**：2026-12-29 00:20
 
 ---
 
 ## 0. 最近几个版本做了什么（**接手先读这段**）
 
-### 0.1.13（待发布，工作区未提交）— 文字裁切修复 + App 内升级闭环（2026-12-28）
+### 0.2.0 — iOS 26 液态玻璃 · 中性配色 · 切换提速（2026-12-28，**已发布**）
+
+| 项 | 内容 |
+|---|---|
+| 圆角体系 | 卡片 8→20px、按钮 6→999px（胶囊）、输入 14px、标签 8px |
+| 玻璃材质 | 新增 `--glass-sheen` 镜面渐变；specular rim 46→72%；补第 4 层内描边 |
+| Tab 栏 | 改**悬浮玻璃胶囊**（左右 12px / 底 8px / 圆角 26px），`--tabbar-h` 56→70 |
+| Tab 选中态 | 顶部 3px 下划线 → 图标玻璃药丸（染色 16%） |
+| 顶栏按钮 | 窄屏图标化（40×40 圆形玻璃钮 + SVG mask），宽屏保留文字 |
+| 分区标题 | 去掉左侧竖条（Material 写法），靠字号 15→17 + 字重分层 |
+| 主按钮 | 实心渐变（86% 染色 + 30% 光晕）→ 染色玻璃（52/34/30% + backdrop-filter） |
+| 背景 | **改中性**：清掉 5 处彩色（背景光斑 / 卡片封面 / 图标底座 / 题数徽章 / 主按钮外投影） |
+| 静态资源缓存 | `no-cache` → 带 `?v=` 给 `immutable, max-age=1年`；修 `_send` 无条件写 `no-store` 顶掉缓存头 |
+| init 分批 | 26 个 init 分三批（首屏必需 / 首帧后 / `requestIdleCallback`） |
+| 主题闪烁 | `base.html` 硬编码 `data-theme="dark"` → SSR 从 Cookie 读 `pylearn.theme` 直接渲染 |
+| 滚动归零 | `initScrollTop` 从「只在 rAF」改成同步先执行（rAF 晚于首帧） |
+| lesson-nav | 吸底按钮被 Tab 栏压住 → sticky bottom 补上浮间距 + backdrop-filter + mask 渐隐 |
+
+**实测收益**：切 Tab 传输量 **~200KB → 621 字节**（CSS/JS/motion.js 全走缓存）。
+
+**⚠️ 改这块前必读的三条**：
+1. **背景必须中性**：`test_liquid_glass_neon_palette` 会遍历 `body::before` 里所有 hex，
+   断言 r/g/b 差值 < 12。加彩色光斑会直接测试失败。
+2. **`_send()` 的 `Cache-Control` 必须允许被覆盖**：写死 `no-store` 会让所有缓存策略失效
+   （同时发两个头，浏览器取第一个）。
+3. **主题必须在 SSR 阶段确定**：只在 JS 里改会造成「先渲染旧主题、再跳一下」的闪烁。
+
+### 0.1.13 — 文字裁切修复 + App 内升级闭环（2026-12-28，随 0.2.0 一起发布）
 
 用户反馈两条：**「字显示不完整」**、**「没有升级按钮检测更新安装」**。
 
@@ -245,8 +272,10 @@ tests/test_checkin.py        从 39 项增到 54 项（含 9 项「可读性红�
 | 01:00–03:20 | `bc30f9b` | **0.1.9**：13 组交互动效 |
 | 12:00–13:30 | `5eb948b` | **0.1.10**：四套主题一键替换 + 墨玉暖金配色；修 APK 缓存真 bug |
 | 13:30–20:30 | `4cdb940` | **0.1.11**：语言 11 类铺满 110 万题 + 主题控件与英语音标修复 |
-| 20:30–21:12 | `e1cb7e5` | **0.1.12**：暮紫暖橙液态玻璃重做配色 + 石墨玻璃主题（**当前 HEAD / 最新 tag**） |
-| 21:30–22:10 | *未提交* | **0.1.13（待发布）**：文字裁切修复 + App 内升级闭环，413 项测试全绿 |
+| 20:30–21:12 | `e1cb7e5` | **0.1.12**：暮紫暖橙液态玻璃重做配色 + 石墨玻璃主题 |
+| 21:30–22:10 | `9f4662b` | **0.1.13**：文字裁切修复 + App 内升级闭环（随 0.2.0 一起发布） |
+| 22:40–00:00 | `5facc0c` `afeff8d` `9c92503` | **0.2.0 主体**：iOS 26 液态玻璃改造 / 中性配色 / 切换提速与主题闪烁修复 |
+| 00:00–00:20 | `88c5fa7` | **0.2.0 发布**：lesson-nav 吸底修复、APK 构建、真机验证、Release |
 
 ### 用户需求（原话）
 
@@ -284,14 +313,14 @@ tests/test_checkin.py        从 39 项增到 54 项（含 9 项「可读性红�
 
 | 项 | 状态 | 证据 / 注意 |
 |---|---|---|
-| **代码版本** | **0.1.12** | `pyproject.toml:3,26`、`pylearn/build_info.py` 的 `VERSION` |
-| **工作区** | ⚠️ **不干净：0.1.13 改动未提交** | `git status --short` 有 13 个 M + 3 个 `??` + `uv.lock`（详见 `## 0` 的文件职责表） |
+| **代码版本** | **0.2.0** | `pyproject.toml:3,26`、`pylearn/build_info.py` 的 `VERSION` |
+| **工作区** | ✅ 干净 | `git status --short` 无输出 |
 | **测试** | **413 passed** | `uv run pytest -q`；`pytest --collect-only` = 413 tests collected |
-| **HEAD** | `e1cb7e5` = `v0.1.12` | `origin/main` 与本地一致；0.1.13 尚未 commit / tag / push |
-| **最新 APK** | 0.1.12 | `dist/PyLearn-0.1.12-arm64-v8a-debug.apk`（31,599,974 字节，MD5 `6b2804047c4fc2cf3b9db6a766f65441`） |
-| **Release** | ✅ `v0.1.12` | https://github.com/armyseven/fanren-python/releases/tag/v0.1.12 （含 APK 资产） |
+| **HEAD** | `88c5fa7` = `v0.2.0` | `origin/main` 与本地一致 |
+| **最新 APK** | 0.2.0 | `dist/PyLearn-0.2.0-arm64-v8a-debug.apk`（31,632,834 字节，MD5 `8ebcecb322b8c9408afb2f52d2cca38f`） |
+| **Release** | ✅ `v0.2.0` | https://github.com/armyseven/fanren-python/releases/tag/v0.2.0 （APK 资产 state=uploaded） |
 | **CI** | ✅ success | `.github/workflows/test.yml` |
-| **版本标识** | `versionCode 11200` / `versionName 0.1.12` | `build/pylearn/android/gradle/app/build.gradle:13-14`（Briefcase create 生成，发新版要手改） |
+| **版本标识** | `versionCode 20000` / `versionName 0.2.0` | `build/pylearn/android/gradle/app/build.gradle:13-14`（Briefcase create 会重建，构建后要复核） |
 | **题库** | **9 门科目 / 1,244,668 题** | 144,668（原五科）+ 1,100,000（语言 11 类 × 10 万）；`/api/health` 的 `bank_total` 只统计当前科目 `py` 的 64,000，**不是全站总量** |
 | **课程** | 550 语言课 + 29 原课时 | 语言 11 类 × 50 课 |
 | **主题** | 5 套 | 暮紫暖橙 `dark` / 宣纸暖白 `light` / 青瓷墨绿 `celadon` / 星夜靛蓝 `indigo` / 石墨玻璃 `graphite` |
@@ -828,9 +857,8 @@ subject_name / content / mastery / minutes / note / created_at`。
 
 ### 8.5 发布一个新版的标准流程（0.1.13 适用，**只有用户明确说「打包发布」才执行**）
 
-> 这是接手 AI 最可能要做的第一件事。按顺序走，每步都有验收点，别跳。
-> 当前 0.1.13 已具备：代码、413 测试、`RELEASE_NOTES_0213.md`、本地预览验证。
-> **缺的只有：版本号、APK、commit、tag、push、Release。**
+> 这是发新版时的标准流程。按顺序走，每步都有验收点，别跳。
+> 0.2.0 已完整走过一遍，可直接照抄命令（把版本号换掉即可）。
 
 **Step 1 — 版本号同步（4 处，漏一处就会出「检查更新」永远说没新版）**
 
@@ -990,14 +1018,13 @@ print('src 大小:', len(d))
 
 ## 10. 交给你（下一个 AI）的活
 
-### P0：**发布 0.1.13（当前唯一必做，且需用户确认）**
+### P0：**无（0.2.0 已全部完成并发布）**
 
-用户本次只要求「更新详细 handoff.md」，**未授权发版**。所以：
+0.2.0 的代码 / 413 测试 / APK / 真机验证 / commit / tag / push / Release **全部完成**。
 
-- **若用户说「打包发布 / 发 0.1.13 / 出个新版」** → 直接按 `### 8.5` 的 6 步 SOP 执行，验收标准在那里。
 - **若用户提新需求** → 按 `### 3.5` 对照表定位文件，改完补测试并跑 `uv run pytest -q`，
   保持 ≥413 passed；改了 `app.css`/`app.js` 记得重启 `./start.sh` 再看效果。
-- **若用户只是继续聊** → 什么都别发，别自作主张 `git commit` / `git tag` / `gh release create`。
+- **若要发新版** → 按 `### 8.5` 的 6 步 SOP 执行（**只有用户明确说「打包发布」才走**）。
 
 **开工前的 60 秒自检**（避免拿错状态）：
 ```bash
