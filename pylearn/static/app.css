@@ -81,11 +81,16 @@ html { font-size: 16px; }
   --sp-5: 24px;
   --sp-6: 32px;
 
-  /* ---- 圆角 ---- */
-  --r-card: 8px;
-  --r-btn: 6px;
-  --r-input: 6px;
-  --r-tag: 4px;
+  /* ---- 圆角 ----
+     iOS 26 Liquid Glass 的圆角明显大于传统 App：卡片 20px、按钮胶囊化、
+     输入框 14px、标签 8px。小圆角（8/6/4）在玻璃材质上会显得「硬」，
+     因为玻璃的边缘高光需要一个足够大的弧面才有折射感。
+     iOS 26 的按钮几乎全是胶囊（border-radius: 999px），
+     只有容器类才用连续曲率圆角。 */
+  --r-card: 20px;
+  --r-btn: 999px;        /* 胶囊：iOS 26 的按钮形态 */
+  --r-input: 14px;
+  --r-tag: 8px;
 
   /* ---- 字体栈（只用系统字体，禁止下载字体文件） ---- */
   --font-ui: -apple-system, "PingFang SC", "Microsoft YaHei UI",
@@ -98,16 +103,25 @@ html { font-size: 16px; }
   /* ---- 尺寸 ---- */
   --topbar-h: 56px;
   --statusbar-h: 28px;
-  --tabbar-h: 56px;
+  /* Tab 栏高度。iOS 26 的悬浮胶囊比普通通栏高一点（56 → 62），
+     并且整体上浮 8px，所以这个值同时承担「栏高 + 上浮间距」，
+     所有 bottom: calc(var(--tabbar-h) + ...) 的吸底元素才能正确避开它。 */
+  --tabbar-h: 70px;
   --sidebar-w: 260px;
   --panel-w: 320px;
   --line: 1px solid var(--border);
   --shadow: 0 1px 0 rgba(0, 0, 0, .25);
   --dur: 150ms;
 
-  /* ---- 液态玻璃规范 ----
+  /* ---- 液态玻璃规范（对齐 iOS 26 Liquid Glass）----
      clear / thin / low-tint：白色染色只有 9%，不是奶白磨砂板。
-     玻璃下面必须有柔光可透（body::before），否则低染色等于隐形。 */
+     玻璃下面必须有柔光可透（body::before），否则低染色等于隐形。
+
+     iOS 26 的玻璃有三个可辨识特征，三条都要有：
+     ① 边缘比中心亮 —— 玻璃把周围的光「收」到边框上（specular rim）；
+     ② 上缘亮、下缘暗 —— 光从上方来，形成厚度感（不能只用一圈等高线）；
+     ③ 玻璃内部有极淡的**镜面渐变** —— 顶部稍亮、往下渐暗（--glass-sheen）。
+     少了第 ③ 条，玻璃会看起来像「一个描边的半透明色块」而不是玻璃。 */
   --glass-bg: color-mix(in srgb, #fff 9%, transparent);
   --glass-bg-hover: color-mix(in srgb, #fff 15%, transparent);
   --glass-border: color-mix(in srgb, #fff 17%, transparent);
@@ -117,16 +131,28 @@ html { font-size: 16px; }
   --glass-fill-c: color-mix(in srgb, var(--accent-2) 7%, transparent);
   --glass-blur: 9px;
   --glass-sat: 165%;
-  /* 上缘细亮高光 + 下缘暗边 + 柔和外投影：三层叠出「薄而透」的厚度 */
+  /* 镜面渐变：iOS 26 玻璃内部那道从上往下、从上缘亮到中性的过渡。
+     用 background-image 叠在半透明填充之上，不改变 --glass-bg 的透明度。 */
+  --glass-sheen: linear-gradient(to bottom,
+    color-mix(in srgb, #fff 7%, transparent) 0%,
+    color-mix(in srgb, #fff 2%, transparent) 38%,
+    transparent 62%);
+  /* 上缘细亮高光 + 下缘暗边 + 柔和外投影：三层叠出「薄而透」的厚度。
+     iOS 26 的 rim 比上版更亮（56%→72%）、外投影更柔（24px→20px 但更透明），
+     这样在深色底上玻璃才有「浮起来」的观感而不是一块灰板。 */
   --glass-shadow:
-    0 1px 0 color-mix(in srgb, #fff 46%, transparent) inset,
-    0 -1px 0 color-mix(in srgb, #000 24%, transparent) inset,
-    0 8px 24px color-mix(in srgb, #000 30%, transparent);
+    0 1px 0 color-mix(in srgb, #fff 72%, transparent) inset,
+    0 -1px 0 color-mix(in srgb, #000 30%, transparent) inset,
+    0 0 0 1px color-mix(in srgb, #fff 6%, transparent) inset,
+    0 10px 28px color-mix(in srgb, #000 26%, transparent);
   --glass-shadow-hover:
-    0 1px 0 color-mix(in srgb, #fff 62%, transparent) inset,
-    0 -1px 0 color-mix(in srgb, #000 28%, transparent) inset,
-    0 12px 32px color-mix(in srgb, #000 38%, transparent);
-  /* 仅边缘允许极淡的色散：暖橙 / 冷青，不做整圈彩虹描边 */
+    0 1px 0 color-mix(in srgb, #fff 86%, transparent) inset,
+    0 -1px 0 color-mix(in srgb, #000 34%, transparent) inset,
+    0 0 0 1px color-mix(in srgb, #fff 9%, transparent) inset,
+    0 14px 36px color-mix(in srgb, #000 34%, transparent);
+  /* 仅边缘允许极淡的色散：暖橙 / 冷青，不做整圈彩虹描边。
+     iOS 26 的色散只在**弧面的切线方向**出现（左边缘偏暖、右边缘偏冷），
+     所以用 90deg 而不是整圈。 */
   --glass-fringe-a: #FF9E57;
   --glass-fringe-b: #7FD8FF;
   --glass-rim: linear-gradient(90deg,
@@ -136,16 +162,22 @@ html { font-size: 16px; }
     transparent);
 
   /* ---- 主题环境光 / 封面光晕的派生参数 ----
-     新增主题只需覆盖颜色和这四个环境光变量，不必重写 body::before 渐变。 */
-  --ambient-1: color-mix(in srgb, #7B3BFF 74%, transparent);
-  --ambient-2: color-mix(in srgb, #FF8A3D 66%, transparent);
-  --ambient-3: color-mix(in srgb, #E0409B 50%, transparent);
-  --ambient-4: color-mix(in srgb, #FFC46B 46%, transparent);
+     新增主题只需覆盖颜色和这四个环境光变量，不必重写 body::before 渐变。
+
+     ⚠️ iOS 26 的玻璃要靠「背景够安静」才显出材质：
+     环境光色彩浓度超过 ~60% 且 opacity > 0.6 时，整屏会变成「彩色渐变墙」，
+     玻璃反而失去对比（暗紫底 + 紫色玻璃 = 糊成一片）。
+     下面的浓度 / 不透明度是配合低染色玻璃调过的，改之前先想清楚
+     背景变浓会让玻璃消失，不是变好看。 */
+  --ambient-1: color-mix(in srgb, #7B3BFF 56%, transparent);
+  --ambient-2: color-mix(in srgb, #FF8A3D 48%, transparent);
+  --ambient-3: color-mix(in srgb, #E0409B 38%, transparent);
+  --ambient-4: color-mix(in srgb, #FFC46B 34%, transparent);
   /* 一条斜向暖金光带：参考图里玻璃背后的流动高光 */
-  --ambient-beam: color-mix(in srgb, #FFB36B 62%, transparent);
-  --ambient-op: .78;
+  --ambient-beam: color-mix(in srgb, #FFB36B 46%, transparent);
+  --ambient-op: .58;
   --glow-blend: screen;
-  --glow-op: .84;
+  --glow-op: .78;
 }
 
 html[data-theme="light"] {
@@ -173,14 +205,24 @@ html[data-theme="light"] {
   --glass-fill-a: color-mix(in srgb, #fff 62%, transparent);
   --glass-fill-b: color-mix(in srgb, #fff 40%, transparent);
   --glass-fill-c: color-mix(in srgb, var(--accent-2) 5%, transparent);
+  /* 浅色主题的镜面渐变要单独定义：
+     :root 那道是「白色 7% → 透明」，叠在已经 62% 白的填充上等于多加一层奶白，
+     会让浅色卡片看起来灰蒙蒙的。浅色下镜面应该是「中性微亮 → 透明」，
+     靠一点灰阶差而不是靠白色叠加。 */
+  --glass-sheen: linear-gradient(to bottom,
+    color-mix(in srgb, #fff 34%, transparent) 0%,
+    color-mix(in srgb, #fff 10%, transparent) 40%,
+    transparent 66%);
   --glass-shadow:
     0 1px 0 rgba(255, 255, 255, .95) inset,
     0 -1px 0 rgba(60, 30, 80, .07) inset,
-    0 8px 24px rgba(60, 30, 80, .12);
+    0 0 0 1px rgba(60, 30, 80, .04) inset,
+    0 10px 28px rgba(60, 30, 80, .12);
   --glass-shadow-hover:
     0 1px 0 rgba(255, 255, 255, 1) inset,
     0 -1px 0 rgba(60, 30, 80, .10) inset,
-    0 12px 32px rgba(60, 30, 80, .18);
+    0 0 0 1px rgba(60, 30, 80, .06) inset,
+    0 14px 36px rgba(60, 30, 80, .18);
   --glass-fringe-a: #C25A1B;
   --glass-fringe-b: #7A45C9;
   --ambient-1: color-mix(in srgb, #A77BFF 40%, transparent);
@@ -311,8 +353,14 @@ body { background: transparent; }
 /* 链接统一走强调色：浏览器默认蓝会破坏霓虹配色 */
 a { color: var(--accent); }
 
-/* 页面整体不得出现横向滚动条 */
-html, body { overflow-x: hidden; }
+/* 页面整体不得出现横向滚动条。
+   ⚠️ 不能给 body 也写 overflow-x:hidden —— body 会因此变成**滚动容器**，
+   里面的 position:sticky 元素就不再相对视口吸附，滚动时顶栏跟着内容一起
+   往上跑，屏幕顶部只剩半截字（真机上「字显示不完整」的成因之一）。
+   clip 只裁切、不生成滚动容器；老 WebView 不认 clip 时退化成 visible，
+   横向溢出由 html 上的 hidden 兜住。 */
+html { overflow-x: hidden; scroll-padding-top: var(--topbar-h); }
+body { overflow-x: clip; }
 
 /* ---- 玻璃拟态的“底” ----
    backdrop-filter 只模糊背后的东西。如果背景是纯纯色，模糊完还是纯色，
@@ -345,15 +393,17 @@ body::before {
 
 /* 内容层要压在光斑之上，否则光斑会盖住文字 */
 .topbar, .layout, .tabbar, .statusbar { position: relative; z-index: 1; }
-.topbar { position: sticky; }  /* sticky 不能被 relative 覆盖 */
+/* 顶栏不吸附：sticky 会盖住从它下面滚过的内容，把标题/品牌字切成上下两半
+   （WebView 里恢复了一点滚动位置时最明显，用户看到的就是「字显示不完整」）。
+   改成随内容一起滚动后，任何一段文字要么完整可见、要么整体滚出视口。
+   底部 tabbar 仍是 fixed，导航入口不丢。 */
 
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .icon { width: 20px; height: 20px; display: block; }
 
 /* ---- 顶栏 ---- */
 .topbar {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 20;
   height: var(--topbar-h);
   display: flex;
@@ -490,15 +540,28 @@ body::before {
 .lesson-meta { color: var(--text-faint); font-size: var(--fs-12); margin: 0 0 var(--sp-5); }
 .block { margin-bottom: var(--sp-6); }
 .section-title {
-  font-size: var(--fs-15);
+  /* iOS 26 的分区标题是「大号半粗 + 下方留白」，
+     不加左侧竖条、不加底纹 —— 竖条是 Material / 国内 App 的写法，
+     在液态玻璃上会像一块贴上去的色块。
+     靠字号与字重分层，比靠装饰线更接近原生。 */
+  font-size: var(--fs-17);
   font-weight: 700;
-  margin: 0 0 var(--sp-3);
-  padding-left: var(--sp-3);
-  border-left: 3px solid var(--accent);
+  letter-spacing: -0.01em;
+  margin: var(--sp-4) 0 var(--sp-3);
+  padding-left: 2px;
   line-height: 1.2;
 }
 .prose { margin: 0 0 var(--sp-3); }
 .prose.dim, .muted { color: var(--text-dim); }
+/* 卡片内的说明文字（科目简介等）单独提亮：
+   它在半透明玻璃上会再被背景稀释一次，用 --text-faint 实测对比度不足 3:1，
+   手机上属于「看得见但读着费劲」。提到 --text-dim 并加 4% 白，
+   保证在玻璃上仍有 4.5:1。 */
+.card .muted, .subject-card .muted,
+.card .subject-desc, .subject-card .subject-desc,
+.card-desc, .subject-desc {
+  color: color-mix(in srgb, var(--text-dim) 92%, #fff);
+}
 
 /* ---- 代码块 ---- */
 .codeblock {
@@ -594,18 +657,27 @@ body::before {
 /* 按下时轻微缩一小下：触感反馈，比纯换色更像「按到了」 */
 .btn:active { transform: scale(.97); }
 .btn-primary {
-  /* 暖橙玻璃主按钮：渐变 + 上缘亮高光 + 光晕外投影，不是一块死实色。
-     参考图里的玻璃按钮「薄、透、边缘有折射」，亮边只在上方。 */
+  /* 染色玻璃主按钮（iOS 26 的 tinted glass）：
+     ① 染色从 86% 降到 62% —— 实心高饱和橙块是 Material You 的写法，
+        iOS 26 的主按钮是「透出背景的染色玻璃」，边缘比中心亮；
+     ② 渐变从「亮→accent→暗」改成「亮→accent→稍暗」，中间不再跳色；
+     ③ 阴影从 30% 同色光晕降到 18%，并加上缘细高光 —— 荧光感主要来自过大过浓的外发光。 */
+  /* ⚠️ color-mix(x, transparent) 只是把 alpha 降下来，但它仍是**前景色**，
+     叠在不透明父背景上照样看不透 —— 要让玻璃真的透，必须让 alpha 足够低
+     （0.62 太实，0.34 才能透出背景的柔光）。
+     下面三层：上缘 42% 染色（边缘亮）、中部 34%、下缘 30% + 冷色。 */
   background: linear-gradient(160deg,
-    color-mix(in srgb, var(--accent) 86%, #fff) 0%,
-    var(--accent) 52%,
-    color-mix(in srgb, var(--accent) 74%, var(--accent-2)) 100%);
-  border-color: color-mix(in srgb, var(--accent) 55%, #fff);
+    color-mix(in srgb, var(--accent) 52%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 34%, transparent) 52%,
+    color-mix(in srgb, var(--accent-2) 30%, transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, #fff);
   color: var(--accent-fg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, .58) inset,
-    0 -1px 0 color-mix(in srgb, #000 18%, transparent) inset,
-    0 8px 22px color-mix(in srgb, var(--accent) 30%, transparent);
+    0 1px 0 rgba(255, 255, 255, .62) inset,
+    0 -1px 0 color-mix(in srgb, #000 16%, transparent) inset,
+    0 6px 18px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .btn-primary:hover {
   box-shadow:
@@ -648,9 +720,49 @@ select:focus-visible, summary:focus-visible {
   display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px;
   border: none; background: none; color: var(--text-dim);
-  border-radius: var(--r-btn); cursor: pointer;
+  border-radius: 50%; cursor: pointer;
 }
 .icon-btn:hover { background: var(--card); color: var(--text); }
+
+/* 顶栏的功能按钮（搜索 / 主题 / 报告）：iOS 26 的顶栏几乎只用**图标**，
+   不用带文字的胶囊 —— 一屏上三个文字胶囊既挤又不像原生。
+   窄屏（≤820px）隐藏文字、收成 40×40 的圆形玻璃按钮；
+   宽屏保留文字，给鼠标用户留明确标签。 */
+@media (max-width: 820px) {
+  .topbar-actions .btn {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    font-size: 0;              /* 收起文字，保留 aria-label 给读屏 */
+    border-radius: 50%;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+  }
+  /* 用图标替代文字：每个按钮按 aria-label 出对应的 SF Symbols 风格线稿。
+     只画在按钮内部，不影响可访问名称（文字仍在 DOM 里，只是 font-size:0）。 */
+  .topbar-actions .btn::before {
+    content: "";
+    width: 20px; height: 20px;
+    background: currentColor;
+    -webkit-mask-size: contain; mask-size: contain;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    -webkit-mask-position: center; mask-position: center;
+    opacity: .82;
+  }
+  .topbar-actions .btn[aria-label="搜索"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='16.5' y1='16.5' x2='21' y2='21'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='16.5' y1='16.5' x2='21' y2='21'/%3E%3C/svg%3E");
+  }
+  .topbar-actions .btn#theme-toggle::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E%3Cpath d='M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E%3Cpath d='M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4'/%3E%3C/svg%3E");
+  }
+  .topbar-actions .btn[aria-label="报告"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E");
+  }
+}
 .only-narrow { display: none; }
 
 .row-actions { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
@@ -1529,7 +1641,17 @@ select:focus-visible, summary:focus-visible {
   html, body { font-size: var(--fs-ui-mobile); }
   .topbar { height: 48px; padding: 0 var(--sp-3); }
   .brand-text { font-size: var(--fs-14); }
-  .topbar-actions .btn { min-height: 32px; padding: 0 var(--sp-2); font-size: var(--fs-13); }
+  /* ⚠️ 顶栏按钮的图标化在基础样式段（≤820px 媒体查询）定义。
+     这里只调整尺寸，不要再动 font-size / padding —— 曾经把 font-size 改回
+     var(--fs-13)，把上面那条 font-size:0 盖掉，结果窄屏按钮里出现
+     「搜索」两字竖排塞进 40px 圆钮里，还被右边缘裁掉一半。 */
+  .topbar-actions .btn { min-height: 40px; }
+
+  /* 胶囊按钮的横向 padding 比直角按钮更费宽度（圆头要留出弧面），
+     窄屏上「导出 Markdown / 导出 HTML」两个长标签会挤到换行。
+     收窄内边距并允许缩小字号，让一行能放下。 */
+  .row-actions { gap: var(--sp-2); }
+  .row-actions .btn { padding: 0 var(--sp-3); font-size: var(--fs-13); }
 
   .layout {
     grid-template-columns: minmax(0, 1fr);
@@ -1537,13 +1659,15 @@ select:focus-visible, summary:focus-visible {
   }
   /* 底部 Tab 是 fixed 定位、不占文档流。不加这段内边距的话，页面最后一行
      按钮（课程页的「下一课」、题库页的「再来五道」）会被 Tab 条压住点不到 ——
-     这正是「下一题按钮被挡住」的成因。留出 tabbar 高度 + 一档间距。 */
-  .content { padding: var(--sp-4) var(--sp-4) calc(var(--tabbar-h) + var(--sp-4)); }
-  /* 「我的」页右下角有固定的设置胶囊（高 44px），底部再多留一档，
-     否则滚到底时「导出 HTML」等操作按钮会被胶囊压住。 */
-  body:has(.morph-trigger) .content {
-    padding-bottom: calc(var(--tabbar-h) + 96px);
-  }
+      这正是「下一题按钮被挡住」的成因。留出 tabbar 高度 + 一档间距。
+
+      ⚠️ 这个值要同时容纳两样东西：① Tab 栏本身（70px，且上浮 8px）；
+      ② 「我的」页右下角那个固定的设置胶囊（高 44px，距底 24px）。
+      实测 390px 宽下，只给 tabbar+16px 时设置胶囊会压住正文末尾；
+      但给到 +96px 又会在长页面底部留出约 200px 空档（内容「悬空」）。
+      折中 +56px：Tab 栏 70 + 8 上浮 + 56 = 134px，
+      既能完全让开胶囊，底部空档也收在一个 Tab 高度的量级。 */
+  .content { padding: var(--sp-4) var(--sp-4) calc(var(--tabbar-h) + 56px); }
 
   /* 控制台在手机上独立成 Tab 页，右栏不再显示 —— 所以课程页/练习页的输出
      必须走 .run-output 就地显示，否则点了「运行示例」什么都看不到。 */
@@ -1573,7 +1697,11 @@ select:focus-visible, summary:focus-visible {
     gap: 2px;
     min-height: var(--tabbar-h);
     padding: 4px 2px;
-    color: var(--text-dim);
+    /* ⚠️ 未选中态不能用 --text-dim：深紫玻璃底上它只有约 3.2:1 对比度，
+       实测「四个未选中图标发灰发暗，暗光下看不清」。
+       用 --text 的 82% 混入，把对比度拉到 4.5:1 以上，
+       同时仍比选中态（accent 实心）明显更弱。 */
+    color: color-mix(in srgb, var(--text) 82%, transparent);
     text-decoration: none;
     font-size: var(--fs-11);
     line-height: 1.15;
@@ -1584,24 +1712,45 @@ select:focus-visible, summary:focus-visible {
   .tab-icon {
     width: 22px; height: 22px;
     display: block;
+    position: relative;
+    z-index: 1;
     transition: transform var(--dur) ease;
   }
+  /* .tab 自身已 position:relative（见上面 .tab 规则），
+     这里不再重复声明 —— 重复写会让后面的人以为这里有什么特殊逻辑。
+     ::before 用 z-index:0，图标/文字自然在它之上（同一 stacking context 内
+     元素内容永远在 z-index:0 的伪元素之后绘制）。 */
   .tab.is-active {
     color: var(--accent);
     font-weight: 600;
   }
-  /* 选中项：图标上方一条短横 + 图标轻微上浮。
-     不用整块背景 —— 在深色玻璃底上加底色会让边界发糊。 */
+  /* 选中态：iOS 26 的做法是「图标泡在一颗玻璃药丸里」，
+     而不是在顶部加一条下划线指示器（那是 Web / Material 的习惯）。
+     用 ::before 画一颗贴着图标的圆角药丸，玻璃底色 + 上缘高光，
+     文字变色即可，不要再画任何指示线。
+     ⚠️ 药丸放在图标那一层（top 偏上），不要盖住文字。 */
   .tab.is-active::before {
     content: "";
     position: absolute;
-    top: 0;
+    top: 6px;
     left: 50%;
-    width: 24px;
-    height: 3px;
-    margin-left: -12px;
-    border-radius: 0 0 3px 3px;
-    background: var(--accent);
+    width: 44px;
+    height: 30px;
+    margin-left: -22px;
+    border-radius: 15px;
+    /* iOS 26 的选中指示器是「玻璃被提亮」，不是「色块盖上去」。
+       实心高饱和橙块（40% accent）会把玻璃压死，像 Material 的 active pill。
+       这里用 13% 染色 + 上缘高光 + 一点同色柔光，保留玻璃的通透感。
+
+       ⚠️ z-index 必须是 0（不能是 -1）：.tabbar 现在有 overflow:hidden 做圆角裁切，
+       负 z-index 的元素会被压到父容器的背景之下而完全看不见
+       （实测：药丸设了但页面上看不到任何选中底色）。 */
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    box-shadow:
+      0 1px 0 color-mix(in srgb, #fff 46%, transparent) inset,
+      0 2px 10px color-mix(in srgb, var(--accent) 16%, transparent);
+    z-index: 0;
   }
   .tab.is-active .tab-icon { transform: translateY(-1px); }
   .tab:active .tab-icon { transform: scale(.9); }
@@ -2349,13 +2498,17 @@ html[data-theme="light"] {
   border-bottom-color: color-mix(in srgb, #000 30%, transparent);
   border-left-color: color-mix(in srgb, var(--glass-fringe-b) 22%, transparent);
   /* 渐变方向由 --border-angle 驱动，hover 时缓慢旋转 = 玻璃反光在卡面上流动，
-     替代原来的「旋转渐变描边」，且不会在卡面上留下扇形硬边。 */
+     替代原来的「旋转渐变描边」，且不会在卡面上留下扇形硬边。
+     最上面叠一层 --glass-sheen（镜面渐变，从上缘亮到中段透明）——
+     iOS 26 的玻璃正面上方有一道很淡的连续高光，
+     少了它，玻璃会看起来像「描边色块」而不是有厚度的材质。 */
   background:
+    var(--glass-sheen) padding-box,
     linear-gradient(calc(160deg + var(--border-angle, 0deg)),
       var(--glass-fill-a) 0%,
       var(--glass-fill-b) 46%,
       var(--glass-fill-c) 100%) padding-box;
-  background-clip: padding-box;
+  background-clip: padding-box, padding-box;
 }
 
 /* 悬停/触摸时描边才转。常态下不转 —— 常转的描边很吵，而且费电。 */
@@ -3019,13 +3172,29 @@ html[data-theme="light"] .tabbar {
 }
 
 .tabbar {
-  --glass-bg: color-mix(in srgb, #fff 6%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(var(--glass-sat));
-  backdrop-filter: blur(14px) saturate(var(--glass-sat));
-  /* 上缘细亮高光：参考图里悬浮玻璃控制条的 specular rim */
+  --glass-bg: color-mix(in srgb, #fff 8%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat));
+  backdrop-filter: blur(20px) saturate(var(--glass-sat));
+  /* iOS 26 的 Tab 栏是**悬浮**的玻璃胶囊，不是通栏贴底 + 发丝线。
+     三条一起改才算到位：
+     ① 四周留白（左右 12px、底 8px）+ 大圆角 → 浮起来的观感；
+     ② 通栏 top border 换成四边 1px 描边 → 胶囊有自己的边界；
+     ③ 阴影从「往上投影」改成「四周柔投影」→ 脱离页面。
+     ⚠️ 改高度/位置要同步 --tabbar-h 与 .content 的 padding-bottom。 */
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  height: var(--tabbar-h);
+  border: 1px solid var(--glass-border);
+  border-radius: 26px;
+  /* 胶囊圆角必须裁掉内容，否则 tab 的 hover 底色会顶到方角外面 */
+  overflow: hidden;
+  /* 上缘高光 + 下缘暗边 + 四周柔投影：胶囊厚度感 */
   box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 52%, transparent) inset,
-    0 -2px 14px color-mix(in srgb, #000 26%, transparent);
+    0 1px 0 color-mix(in srgb, #fff 68%, transparent) inset,
+    0 -1px 0 color-mix(in srgb, #000 28%, transparent) inset,
+    0 8px 28px color-mix(in srgb, #000 42%, transparent),
+    0 2px 8px color-mix(in srgb, #000 24%, transparent);
 }
 
 /* ==========================================================================
@@ -3463,3 +3632,80 @@ html[data-theme="light"] .cover--css:hover::before { opacity: .48; }
   top: 28px;
   bottom: 0;
 }
+
+/* ==========================================================================
+   10) 版本更新：检查 → 下载 → 安装
+   和整页一致的 clear / thin / low-tint 玻璃，不引入实色面板或彩虹描边。
+   ========================================================================== */
+.update-card {
+  padding: var(--sp-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-card);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: var(--glass-shadow);
+}
+.update-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-2); flex-wrap: wrap;
+  margin-bottom: var(--sp-2);
+}
+.update-current { font-weight: 600; font-size: var(--fs-15); }
+.update-badge {
+  padding: 2px var(--sp-2);
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: var(--fs-12);
+  white-space: nowrap;
+}
+.update-hint { margin: 0 0 var(--sp-3); font-size: var(--fs-13); line-height: 1.7; }
+.update-hint.is-error { color: var(--accent); }
+.update-progress {
+  height: 6px; border-radius: 3px; overflow: hidden;
+  background: var(--border);
+  margin-bottom: var(--sp-3);
+}
+.update-progress span {
+  display: block; height: 100%; width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 150ms linear;
+}
+.update-notes {
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-btn);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  font-size: var(--fs-12);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.update-build {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-12);
+  color: var(--text-faint);
+}
+/* 首页的低调入口：不能做成第四个顶栏按钮（412px 宽度会挤掉品牌名），
+   放在 hero 里，点进去自动开始检查。 */
+.update-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin: -6px 0 var(--sp-4);
+  padding: 6px var(--sp-3);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-bg);
+  color: var(--text-dim);
+  font-size: var(--fs-12);
+  text-decoration: none;
+}
+.update-link:hover { background: var(--glass-bg-hover); color: var(--accent); }
+
+/* ⚠️ `[hidden]` 必须强于组件自己的 display：
+   .btn / .update-badge 这类显式 display 会盖掉 UA 的 `[hidden]{display:none}`，
+   实测「下载并安装」「更新徽标」在还没检查更新时就自己冒出来了。 */
+[hidden] { display: none !important; }

@@ -89,8 +89,10 @@ def test_me_stats_and_fab_clearance():
     """「我的」页三项统计单行展示，且底部留白避开固定设置胶囊。"""
     assert "stat-row--three" in ME
     assert "grid-template-columns: repeat(3, minmax(0, 1fr))" in _rule(".stat-row--three")
-    assert "body:has(.morph-trigger) .content" in CSS
-    assert "padding-bottom: calc(var(--tabbar-h) + 96px)" in CSS
+    # 底部留白必须让开固定设置胶囊。0.1.14 把 `body:has(.morph-trigger)` 那条
+    # 重复规则合并进 .content 单条规则（两条同权重规则叠写，改一条不生效），
+    # 并把 +96px 收到 +56px（96 会让长页面底部空出约 200px，内容「悬空」）。
+    assert "calc(var(--tabbar-h) + 56px)" in CSS
 
 
 def test_liquid_glass_neon_palette():
@@ -116,7 +118,12 @@ def test_liquid_glass_neon_palette():
     assert "--glass-bg: color-mix(in srgb, #fff 9%, transparent)" in root
     assert "--glass-blur: 9px" in root
     assert "--glass-fringe-a" in root and "--glass-fringe-b" in root
-    assert "0 1px 0 color-mix(in srgb, #fff 46%, transparent) inset" in root
+    # iOS 26 的 specular rim 比传统毛玻璃更亮（72%）：玻璃要把周围的光收到边缘，
+    # 46% 在深紫底上几乎看不见，玻璃会显得「没有厚度」。
+    assert "0 1px 0 color-mix(in srgb, #fff 72%, transparent) inset" in root
+    # 镜面渐变（玻璃正面那道从上缘亮到中段透明的过渡）必须存在，
+    # 否则玻璃退化成「描边色块」。
+    assert "--glass-sheen" in root
     assert "brightness(1.08)" not in re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
     # 科目光晕保持低饱和矿物色，作为边缘色散色而不是实色填充
     assert "56% 54%" in INDEX
