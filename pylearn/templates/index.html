@@ -43,6 +43,8 @@
 <div class="hero">
   <h1 class="hero-title">{{ app_name }}</h1>
   <p class="hero-sub">离线自学 · {{ subjects_list|length }} 门科目 · 不联网也能用</p>
+  {# 升级入口不必占顶栏位置：首页给一条低染色的入口，点进去自动开始检查 #}
+  <a class="update-link" href="/me#update-block">检测更新 / 升级安装</a>
   <div class="row-actions">
     <a class="btn btn-primary" href="/practice">开始刷题</a>
     <a class="btn btn-ghost" href="/notes">写笔记</a>

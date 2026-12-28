@@ -4,6 +4,18 @@
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
+/* ---------- 页面起始位置 ---------- */
+/* WebView 会恢复上次的滚动位置。首页被恢复到几十 px 时，顶栏下面第一行
+   大标题正好卡在视口边缘，看起来像「字被切掉一半」。App 是页面式导航，
+   每次打开都应从顶部开始。带锚点的链接（如 /me#update）不干预。 */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+function initScrollTop() {
+  if (location.hash) return;
+  window.scrollTo(0, 0);
+  // 图片/字体布局完成后再归一次零，避免二次布局把页面顶下去
+  requestAnimationFrame(() => { if (!location.hash) window.scrollTo(0, 0); });
+}
+
 /* ---------- 主题：五套液态玻璃配色，一键替换 ---------- */
 const THEMES = [
   { key: 'dark',     name: '暮紫暖橙' },
@@ -806,7 +818,128 @@ function initSearch() {
   input.focus();
 }
 
+/* ---------- 版本更新：检查 → 下载 → 安装 ---------- */
+/* 页面只跟本地服务打交道，GitHub 请求全在后端；下载是后台线程，
+   这里按 600ms 轮询进度，避免 30MB 包把请求线程/超时掐住。 */
+function initUpdate() {
+  const block = $('#update-block');
+  if (!block) return;
+  const btnCheck = $('#update-check');
+  const btnDownload = $('#update-download');
+  const hint = $('#update-hint');
+  const badge = $('#update-badge');
+  const notes = $('#update-notes');
+  const progress = $('#update-progress');
+  const bar = $('#update-progress-bar');
+  const release = $('#update-release');
+  let timer = null;
+  let apkUrl = '';
+
+  const say = (text, isError = false) => {
+    hint.textContent = text;
+    hint.classList.toggle('is-error', !!isError);
+  };
+  const unlock = () => { btnCheck.disabled = false; btnDownload.disabled = false; };
+  const showProgress = (pct) => {
+    progress.hidden = false;
+    bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+  };
+  const stopPolling = () => { if (timer) { clearInterval(timer); timer = null; } };
+  const post = async (path, payload = {}) => {
+    const resp = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return resp.json();
+  };
+
+  async function doCheck() {
+    btnCheck.disabled = true;
+    btnDownload.hidden = true;
+    say('正在检查更新…');
+    try {
+      const info = await (await fetch('/api/update/check?force=1')).json();
+      apkUrl = info.apk_url || '';
+      notes.hidden = true;
+      badge.hidden = true;
+      if (info.release_url && release) release.href = info.release_url;
+      if (!info.ok) { say(info.error || '检查失败，请稍后重试', true); return; }
+      if (info.notes) { notes.textContent = info.notes; notes.hidden = false; }
+      if (info.has_update) {
+        badge.textContent = `新版 ${info.latest}`;
+        badge.hidden = false;
+        const size = info.apk_size ? ` · ${(info.apk_size / 1024 / 1024).toFixed(1)} MB` : '';
+        say(info.apk_url
+          ? `发现新版本 ${info.latest}${size}，点「下载并安装」升级。`
+          : `发现新版本 ${info.latest}，这次发布没有 APK 包，可去发布页查看。`);
+        btnDownload.hidden = !info.apk_url;
+      } else {
+        say(`已是最新版本 ${info.current}，无需升级。`);
+      }
+    } catch (_) {
+      say('检查更新失败，请检查网络后再试', true);
+    } finally {
+      btnCheck.disabled = false;
+    }
+  }
+
+  function pollStatus() {
+    stopPolling();
+    timer = setInterval(async () => {
+      try {
+        const st = await (await fetch('/api/update/status')).json();
+        showProgress(st.progress || 0);
+        if (st.phase === 'ready') {
+          stopPolling();
+          unlock();
+          say('下载完成，正在调起安装器…');
+          const r = await post('/api/update/install');
+          if (r.ok) say('已调起系统安装器，按弹窗提示完成安装即可。');
+          else { say(r.error || '安装器没能打开，可去发布页手动下载', true); btnDownload.hidden = false; }
+        } else if (st.phase === 'error') {
+          stopPolling();
+          unlock();
+          progress.hidden = true;
+          btnDownload.hidden = false;
+          say(st.error || '下载失败，请重试', true);
+        }
+      } catch (_) {
+        stopPolling();
+        unlock();
+        say('下载状态获取失败，请重试', true);
+      }
+    }, 600);
+  }
+
+  btnCheck.addEventListener('click', doCheck);
+  btnDownload.addEventListener('click', async () => {
+    btnDownload.disabled = true;
+    btnCheck.disabled = true;
+    showProgress(0);
+    say('正在下载安装包…');
+    try {
+      const r = await post('/api/update/download', apkUrl ? { url: apkUrl } : {});
+      if (!r.ok) {
+        unlock();
+        progress.hidden = true;
+        say(r.error || '无法开始下载', true);
+        return;
+      }
+      pollStatus();
+    } catch (_) {
+      unlock();
+      progress.hidden = true;
+      say('无法开始下载，请检查网络', true);
+    }
+  });
+
+  // 首页入口 /me#update-block：跳进来就自动检查一次，不用再点一遍
+  if (location.hash === '#update-block' || location.hash === '#update') doCheck();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  initScrollTop();
   initTheme();
   initSidebar();
   initCopy();
@@ -818,6 +951,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initNotes();
   initSearch();
   initCheckin();
+  initUpdate();
 });
 
 /* ---------- 签到 / 打卡 ----------

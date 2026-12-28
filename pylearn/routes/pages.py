@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pylearn import config
 from pylearn.curriculum import loader
-from pylearn.engine import progress
+from pylearn.engine import progress, updater
 from pylearn.templating import render
 
 #: 静态资源破缓存用的时间戳（服务启动时刻）
@@ -36,6 +36,9 @@ def _base(**extra) -> dict:
         "column_name": config.COLUMN_NAME,
         "column_subtitle": config.COLUMN_SUBTITLE,
         "static_v": STATIC_CACHE_BUST,
+        # 「我的 → 版本更新」首屏要显示当前版本与发布页链接，不能等 JS 拉数据
+        "app_version": updater.current_version(),
+        "release_url": updater.RELEASE_PAGE,
         "active": "",
     }
     ctx.update(extra)

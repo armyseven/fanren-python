@@ -146,6 +146,7 @@ PDF 导出的中文通过**嵌入子集化字体**实现——把 13MB 的系统
 ### 🎨 界面
 
 - **五套液态玻璃主题一键替换**：暮紫暖橙 / 宣纸暖白 / 青瓷墨绿 / 星夜靛蓝 / 石墨玻璃，顶栏「主题」循环切换、「我的 → 设置」直选，自动记忆（含在线教程页跟随换色）。默认采用暮紫暖橙霓虹 + clear / thin / low-tint 玻璃规范：上缘细亮高光、仅边缘微弱色散、平滑柔光渐变
+- **App 内检测更新 / 一键升级**：「我的 → 版本更新」或首页「检测更新 / 升级安装」入口，检查 GitHub 官方 Release、显示版本说明、流式下载 APK 并调起系统安装器（含进度条）；只放行 GitHub Release 资产域名，离线时给发布页链接
 - 液态玻璃风格：半透明 + 背景模糊 + 顶部高光 + 环境光斑
 - 响应式三栏布局，手机上自动收为单栏 + 底部 Tab（5 个：课程 / 刷题 / 打卡 / 笔记 / 我的）
 - 热力图格子随窗口宽度自适应（grid `1fr` + 下限 8px/4px），全年 53 周始终不横向滚动
@@ -381,6 +382,7 @@ Toga 的 Android WebView **只设了 `WebViewClient`**，缺三样东西，表�
 | `WebChromeClient` | `<input type="file">` 点了不弹选择器 | `chrome.py` 的 `FileChooserClient` |
 | `DownloadListener` | 导出 PDF 点了毫无反应 | `download.py` 的 `SavingDownloadListener` |
 | `OnBackPressedCallback`（enabled） | 返回键直接退出 App | `native.py` 的 `_install_back` |
+| `REQUEST_INSTALL_PACKAGES` + FileProvider | 应用内升级装不上新 APK | `native.py` 的 `install_apk`，权限由 `build_apk.sh` 在 create 后注入 Manifest |
 
 两条硬约束：
 

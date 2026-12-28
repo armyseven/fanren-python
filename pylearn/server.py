@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from pylearn import config
 from pylearn.engine import progress
 from pylearn.platform import paths
-from pylearn.routes import api, checkin_routes, notes_api, pages, web_routes
+from pylearn.routes import api, checkin_routes, notes_api, pages, update_api, web_routes
 
 ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("GET", re.compile(r"^/$"), pages.index),
@@ -37,6 +37,11 @@ ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("POST", re.compile(r"^/api/run$"), api.run),
     ("POST", re.compile(r"^/api/submit$"), api.submit),
     ("GET", re.compile(r"^/api/health$"), api.health),
+    # ---- App 内版本更新（检测 → 下载 → 安装）----
+    ("GET", re.compile(r"^/api/update/check$"), update_api.check),
+    ("GET", re.compile(r"^/api/update/status$"), update_api.status),
+    ("POST", re.compile(r"^/api/update/download$"), update_api.download),
+    ("POST", re.compile(r"^/api/update/install$"), update_api.install),
     ("GET", re.compile(r"^/api/progress$"), api.progress_get),
     ("POST", re.compile(r"^/api/progress$"), api.progress_post),
     ("GET", re.compile(r"^/api/settings$"), api.settings_get),

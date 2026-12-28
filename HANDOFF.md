@@ -1,25 +1,98 @@
 # HANDOFF — PyLearn / 凡人修仙传
 
 > **给接手 AI 的一句话**：这是个**离线刷题 App**（Python + Toga + Briefcase 打 Android APK），
-> 当前版本 **0.1.12**，**399 项测试全绿**（见下方 0.1.12 章节）；0.1.11 及之前已构建 / 已推送 / 已发 Release。
+> 已发布版本 **0.1.12**；工作区有**未提交、未打包、未发版的 0.1.13 改动**（首页文字裁切修复 + App 内「检查更新 → 下载 → 安装」闭环），
+> **413 项测试全绿**。用户本次只说了「更新 handoff」，**没有说打包发布**，所以代码停在完成态。
 >
 > **接手先做三件事**（30 秒）：
 > ```bash
 > cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
-> uv run pytest -q          # 应 399 passed（含逐题验证 110 万道语言题的唯一性，约 95 秒）
-> git log --oneline -3      # 最新应是 0.1.12 提交
-> git status --short        # 应无输出
+> uv run pytest -q          # 应 413 passed（含逐题验证 110 万道语言题的唯一性，约 95 秒）
+> git log --oneline -3      # 最新是 e1cb7e5 = 0.1.12（0.1.13 尚未提交）
+> git status --short        # 13 个 M（含 uv.lock）+ 4 个 ??（updater.py / update_api.py / test_update.py / RELEASE_NOTES_0213.md）
 > ```
 >
-> 0.1.5 / 0.1.6 / 0.1.8 / 0.1.9 / 0.1.10 / 0.1.11 的 APK 都在 `dist/archive/`，git tag 从 `v0.1.5` 到 `v0.1.11` 全在。
+> **然后按 `## 10` 的 P0 决定要不要发版**：用户说「打包发布 / 发 0.1.13」才走 `### 8.5` 的发布 SOP；
+> 用户提新需求就按 `## 3.5` 的「改哪里」对照表动手。**不要在没确认前自己改版本号、打 tag 或 push。**
+>
+> 0.1.9 / 0.1.10 / 0.1.11 的 APK 在 `dist/archive/`，当前 `dist/` 里是 0.1.12 的 APK；git tag 从 `v0.1.5` 到 `v0.1.12` 全在。
+> 若沙箱的 pytest 报 `/private/var/folders/.../pytest-of-root` 的 FileExistsError，加 `--basetemp=/tmp/pylearn-pytest` 绕开。
+>
+> **本地预览服务**：`./start.sh` 常驻在 `127.0.0.1:8770`（后台任务），`/me#update-block` 可直接点「检查更新」。
+> 改了 `app.css` / `app.js` 后重启服务才会生效；`start.sh` 检测到端口占用会直接报错退出。
 
 **项目路径**：`/Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk`
 **文档语言**：中文（用户要求）
-**最后更新**：2026-12-28 21:12
+**最后更新**：2026-12-28 22:10
 
 ---
 
 ## 0. 最近几个版本做了什么（**接手先读这段**）
+
+### 0.1.13（待发布，工作区未提交）— 文字裁切修复 + App 内升级闭环（2026-12-28）
+
+用户反馈两条：**「字显示不完整」**、**「没有升级按钮检测更新安装」**。
+
+| 项 | 内容 |
+|---|---|
+| 文字裁切根因 | ① `html, body { overflow-x: hidden }` 让 body 变成滚动容器，sticky 语义失效；② `.topbar` sticky 会盖住从它下面滚过的内容，把标题/品牌字切成上下两半；③ WebView 恢复上次滚动位置，首页一打开就停在「半截字」状态 |
+| 修法 | `html { overflow-x:hidden; scroll-padding-top:var(--topbar-h) }` + `body { overflow-x:clip }`（clip 不生成滚动容器）；`.topbar` 改 `position: relative`（随内容滚动，不再覆盖）；`app.js` 设 `history.scrollRestoration='manual'`、`initScrollTop()` 归零并跳过带锚点的 URL |
+| 附带修复 | `.btn` 的 `display:inline-flex` 盖掉 UA 的 `[hidden]{display:none}`，导致「下载并安装」未检查就冒出来 → 全局 `[hidden] { display:none !important }` |
+| 更新引擎 | 新增 `pylearn/engine/updater.py`：GitHub Releases `latest` 检查（8s 超时、5 分钟缓存、版本比较 `version_tuple`）、`APK_HOSTS` 域名白名单 + `.apk` 路径校验（防 SSRF）、后台线程流式下载（64KB chunk、`.part` 原子改名、进度校正）、模块级状态机 `idle/downloading/ready/error` |
+| 路由 | `pylearn/routes/update_api.py` + `server.py` 四条：`GET /api/update/check?force=1`、`GET /api/update/status`、`POST /api/update/download`、`POST /api/update/install` |
+| 前端 | `me.html` 新增 `#update-block`（当前版本 / 徽标 / 进度条 / Release 说明 / 检查更新 / 下载并安装 / 发布页）；`index.html` hero 下新增「检测更新 / 升级安装」入口（`/me#update-block` 自动检查）；`app.js initUpdate()` 600ms 轮询进度，ready 后自动调 install；`app.css` 末尾新增 `10) 版本更新` 样式块（low-tint 玻璃面板；注意与动效层 `10) 封面取色光晕` 重号，按标题名找） |
+| Android 安装 | `native.py` 新增 `update_apk_dir()`（必须落 `<cache>/shared/`，对齐 `file_paths.xml`）与 `install_apk()`（FileProvider content Uri + `ACTION_VIEW` + `FLAG_GRANT_READ_URI_PERMISSION` + `runOnUiThread`）；`build_apk.sh` 在 create 之后注入 `REQUEST_INSTALL_PACKAGES` 权限并写入 `build_info.VERSION` |
+| 页面上下文 | `pages._base()` 增加 `app_version` / `release_url`，首屏 SSR 就能显示版本与发布页链接 |
+| 测试 | 新增 `tests/test_update.py` 14 项（版本比较、白名单、检查缓存/离线/无 APK、下载状态机、桌面安装降级、4 条路由、前端控件与打包注入、裁切修复），总计 **413 passed** |
+
+**链路全景（改更新功能先看这张）**：
+
+```
+[用户] 我的 → 版本更新 / 首页「检测更新」胶囊
+   ↓ (全部请求只打本地 127.0.0.1:8770，前端不碰 GitHub)
+app.js initUpdate()  ── 600ms 轮询 /api/update/status
+   ↓
+server.py ROUTES ── 4 条 ──> routes/update_api.py（只解析参数 + send_json）
+   ↓
+engine/updater.py  ★ 唯一联网处，纯标准库
+   ├─ check()      GitHub API /releases/latest，8s 超时，5 分钟缓存
+   ├─ 状态机 _state: idle → downloading → ready / error（_lock 保护）
+   ├─ start_download()  后台 daemon 线程 → _stream() 64KB chunk → .apk.part → replace()
+   └─ install()    Android 才调 android_bridge/native.py::install_apk()
+                        → FileProvider content:// Uri + ACTION_VIEW（主线程）
+   ↓
+APK 落点：<cache>/shared/（Android）或 <data>/updates/（桌面）
+```
+
+**新增/改动文件职责**（`git status --short` 里的每一项为什么存在）：
+
+| 文件 | 作用 |
+|---|---|
+| `pylearn/engine/updater.py`（新，321 行） | 版本比较、GitHub 检查、域名白名单、下载状态机、安装入口。**唯一允许联网的模块** |
+| `pylearn/routes/update_api.py`（新，29 行） | 4 条路由的薄封装，不含网络 IO |
+| `pylearn/server.py` | import `update_api` + ROUTES 表插入 4 条（位置在 `/api/health` 后） |
+| `pylearn/engine/__init__.py` | `engine` 包导出加 `updater` |
+| `pylearn/android_bridge/native.py` | 新增 `update_apk_dir()` / `install_apk()` |
+| `build_apk.sh` | create 之后注入 `REQUEST_INSTALL_PACKAGES`；写 `build_info.VERSION` |
+| `pylearn/build_info.py` | 新增 `VERSION`（脚本写，勿手改） |
+| `pylearn/routes/pages.py` | `_base()` 加 `app_version` / `release_url`，首屏 SSR 显示 |
+| `templates/me.html` / `index.html` | 更新面板 / 首页入口 |
+| `static/app.js` | `initUpdate()` + `initScrollTop()` + `history.scrollRestoration` |
+| `static/app.css` | `.update-*` 玻璃样式 + `[hidden]` 全局规则 + 顶栏/溢出修复 |
+| `tests/test_update.py`（新，14 项） | 版本比较、白名单、缓存、状态机、4 路由、前端控件、打包注入、裁切修复 |
+| `RELEASE_NOTES_0213.md`（新） | 发布说明，发版时 `--notes-file` 用它 |
+
+**继续改这条链路前必读**：
+1. 桌面端 `install()` 只能给发布页链接；真机安装必须声明 `REQUEST_INSTALL_PACKAGES`，且 API 26+ 由用户在系统弹窗里授权「安装未知应用」，代码无法代劳。
+2. `file_paths.xml` 只声明了 `<cache-path name="shared" path="shared/"/>`，APK 落点换目录 = `FileProvider` 抛 "Failed to find configured root"。
+3. 下载 URL 只允许 `github.com` / `objects.githubusercontent.com` / `release-assets.githubusercontent.com` / `*.githubusercontent.com`，且重定向后的最终地址还要再校验一次；别把「下载更新」变成任意 URL 探测器。
+4. `updater.py` 只能用标准库（`urllib`），Android/Chaquopy 里没有 `requests` / `httpx` 的 wheel。
+5. `start_download()` 立即返回、进度靠轮询；**不要把下载放进 HTTP 请求线程**（30MB 会被 WebView 超时掐断）。测试用 `reset()` 清状态与缓存。
+6. `build_apk.sh` 的 create 阶段会覆盖 `AndroidManifest.xml`，权限注入必须在 create 之后（和图标注入同理）。
+7. 改 `check()` 的返回字段时，`app.js initUpdate()`、`me.html` 的 DOM id、`tests/test_update.py` 三处都要同步。
+
+**状态**：版本号仍是 `0.1.12`、未打 APK、未提交、未发 Release；用户未说「打包发布」前不要发版。
+实测 `curl http://127.0.0.1:8770/api/update/check?force=1` 能连 GitHub，返回 `latest: v0.1.12 / has_update: false`。
 
 ### 0.1.12 — 暮紫暖橙 · 液态玻璃重做配色（2026-12-28）
 
@@ -122,7 +195,7 @@ frosted glass with glossy highlights、clear/thin/low-tint 液态玻璃、单色
 
 3. **`:first-child` 在自写的选择器匹配器里**：vbird 目录是表格，每行两列 —— 第一列章节名，第二列描述（里面有指向同一章的链接，文字是 `.....`）。`_all_by_selector` 把 `:first-child` 当普通标签处理，返回了**所有** `td`。要真的按「每行第一个 td」取。
 
-### 0.1.9 — 13 组交互动效（2026-12-28，当前版本）
+### 0.1.9 — 13 组交互动效（2026-12-28）
 
 用户给了 8 组需求 + 追加 5 组，全部实现，**不引入任何动画库**。
 
@@ -169,7 +242,11 @@ tests/test_checkin.py        从 39 项增到 54 项（含 9 项「可读性红�
 | 00:20–04:30 | `b00ed85` `dbb03e2` `f82a10b` | **0.1.6**：三个原生功能（文件选择/导出/返回键）+ 字号系统 + 自带中文字体子集 |
 | 12:00–16:20 | `977ced6` | **0.1.7**：在线教程（菜鸟 + 鸟哥代理） |
 | 17:20–20:10 | `4bec7f8` | **0.1.8**：教程内容补全 + 代码高亮修复 |
-| 01:00–03:20 | `bc30f9b` | **0.1.9**：13 组交互动效（**本次核心工作**） |
+| 01:00–03:20 | `bc30f9b` | **0.1.9**：13 组交互动效 |
+| 12:00–13:30 | `5eb948b` | **0.1.10**：四套主题一键替换 + 墨玉暖金配色；修 APK 缓存真 bug |
+| 13:30–20:30 | `4cdb940` | **0.1.11**：语言 11 类铺满 110 万题 + 主题控件与英语音标修复 |
+| 20:30–21:12 | `e1cb7e5` | **0.1.12**：暮紫暖橙液态玻璃重做配色 + 石墨玻璃主题（**当前 HEAD / 最新 tag**） |
+| 21:30–22:10 | *未提交* | **0.1.13（待发布）**：文字裁切修复 + App 内升级闭环，413 项测试全绿 |
 
 ### 用户需求（原话）
 
@@ -192,35 +269,49 @@ tests/test_checkin.py        从 39 项增到 54 项（含 9 项「可读性红�
    > 2、java等语言实例代码是错乱的
    > 3、鸟哥那个好像很多内容变成了...不太全
 8. **0.1.9 轮**（8 组动效需求 + 追加 5 组，原文见 `RELEASE_NOTES_019.md`）
+9. **0.1.10 轮**：「颜色搭配也太丑了，颜色也改下」→「增加主题，支持一键替换」+ 13 组动效核对 →「打包发布吧」
+10. **0.1.11 轮**：「增加英语…韩语…日语…汉语学习模块，每种 50 课程；每类刷题不少于 10 万道」→
+    「按推荐来」（先做两类样板）→ 截图反馈「分隔符和字挨到一起了，英语要有音标」→
+    「可以的 把上个课程刷题，都添加全吧」
+11. **0.1.12 轮**：「这个背景和按钮颜色太丑了，下面是平台的提示词你学学」（附 4 张液态玻璃参考图：
+    deep purples + warm oranges / clear thin low-tint / 单色黑灰 tab bar / iOS 播放器）
+12. **0.1.13 轮**：「字显示不完整；没有升级按钮检测更新安装」→
+    「**更新详细handoff.md，让别的ai接着干活看得懂知道怎么做**」（当前这条）
 
 ---
 
-## 2. 当前状态（都已验证）
+## 2. 当前状态（2026-12-28 22:10 核实）
 
-| 项 | 状态 | 证据 |
+| 项 | 状态 | 证据 / 注意 |
 |---|---|---|
-| 版本 | **0.1.9** | `pyproject.toml:3,26` |
-| 测试 | **324 passed in 54.12s** | `uv run pytest` |
-| APK | 已构建、**已真机逐项验证** | `dist/archive/PyLearn-0.1.9-arm64-v8a-debug.apk`（30,846,246 字节，`build_id=0.1.9-20261228031741`） |
-| APK 一致性 | ✅ 三处一致 | 本地 / `dist/archive/` / GitHub Release 均 30,846,246 字节，MD5 `6ea82e62708b22b869441df06427b434` |
-| GitHub | ✅ 已推送 | `armyseven/fanren-python` main = `bc30f9b` |
-| Release | ✅ 已发布 | https://github.com/armyseven/fanren-python/releases/tag/v0.1.9（含 APK） |
-| CI | ✅ success | run `52159301743` |
-| 工作区 | 干净 | `git status --short` 无输出 |
-| `dist/` | ✅ 已 gitignore | 未被误提交 |
-| 题库总量 | **144,668** | 0.1.7~0.1.9 均未动题库 |
-| 归档 | ✅ | `dist/archive/` 有 0.1.8 / 0.1.9 的 APK |
-| git tag | ✅ | `v0.1.5` `v0.1.6` `v0.1.7` `v0.1.8` `v0.1.9` |
-| 作者署名 | ✅ | `pyproject.toml:29`、`config.py:15-17`、关于页、报告导出、LICENSE |
+| **代码版本** | **0.1.12** | `pyproject.toml:3,26`、`pylearn/build_info.py` 的 `VERSION` |
+| **工作区** | ⚠️ **不干净：0.1.13 改动未提交** | `git status --short` 有 13 个 M + 3 个 `??` + `uv.lock`（详见 `## 0` 的文件职责表） |
+| **测试** | **413 passed** | `uv run pytest -q`；`pytest --collect-only` = 413 tests collected |
+| **HEAD** | `e1cb7e5` = `v0.1.12` | `origin/main` 与本地一致；0.1.13 尚未 commit / tag / push |
+| **最新 APK** | 0.1.12 | `dist/PyLearn-0.1.12-arm64-v8a-debug.apk`（31,599,974 字节，MD5 `6b2804047c4fc2cf3b9db6a766f65441`） |
+| **Release** | ✅ `v0.1.12` | https://github.com/armyseven/fanren-python/releases/tag/v0.1.12 （含 APK 资产） |
+| **CI** | ✅ success | `.github/workflows/test.yml` |
+| **版本标识** | `versionCode 11200` / `versionName 0.1.12` | `build/pylearn/android/gradle/app/build.gradle:13-14`（Briefcase create 生成，发新版要手改） |
+| **题库** | **9 门科目 / 1,244,668 题** | 144,668（原五科）+ 1,100,000（语言 11 类 × 10 万）；`/api/health` 的 `bank_total` 只统计当前科目 `py` 的 64,000，**不是全站总量** |
+| **课程** | 550 语言课 + 29 原课时 | 语言 11 类 × 50 课 |
+| **主题** | 5 套 | 暮紫暖橙 `dark` / 宣纸暖白 `light` / 青瓷墨绿 `celadon` / 星夜靛蓝 `indigo` / 石墨玻璃 `graphite` |
+| **动效** | 13 组（0.1.9） | `motion.js` 单一 rAF 循环 |
+| **更新闭环** | ✅ 代码完成，未发版 | 4 条 `/api/update/*` 路由；实测 `check?force=1` 连得上 GitHub，返回 `v0.1.12 / has_update:false` |
+| **归档** | `dist/archive/` | 0.1.9 / 0.1.10 / 0.1.11 的 APK；0.1.12 还在 `dist/` 根 |
+| **git tag** | `v0.1.5`…`v0.1.12` | 共 8 个 |
+| **作者署名** | ✅ | `pyproject.toml`、`config.py`、关于页、报告导出、LICENSE |
 | 0.1.2 保留 | ⚠️ **仅 APK** | git 历史里没有 0.1.2 独立提交，代码随 `d766c41` 一起演进 |
 
-### 代码规模（`wc -l`）
+### 代码规模（`wc -l`，2026-12-28 22:07 实测）
 
 ```
-pylearn/engine/webproxy.py        1304   在线教程代理
+pylearn/static/app.css            3550   全部样式（含 0.1.13 更新面板 + 顶栏修复）
+pylearn/engine/webproxy.py        1324   在线教程代理
 pylearn/static/motion.js          1278   交互动效引擎（0.1.9）
-pylearn/static/app.css            3095   全部样式
-pylearn/static/app.js             1025   业务逻辑
+pylearn/static/app.js             1188   业务逻辑（含 initUpdate / initScrollTop）
+pylearn/bank/langbase.py           583   语言题库引擎（0.1.11）
+pylearn/engine/updater.py          321   App 内更新引擎（0.1.13 新增）★
+pylearn/routes/update_api.py        29   更新 API（0.1.13 新增）
 ```
 
 ---
@@ -247,14 +338,15 @@ Python 3.12  +  Toga（GUI）  +  Briefcase（打 APK）
 ```
 pylearn/
 ├── __main__.py             入口
-├── config.py               路径 / 作者信息 / 端口
-├── build_info.py           BUILD_ID（构建时写入，必须在 create 前）
+├── config.py               路径 / 作者信息 / 端口 / 平台判定
+├── build_info.py           BUILD_ID + VERSION（★ 由 build_apk.sh 写入，勿手改）
 ├── server.py               HTTP 服务 + ROUTES 路由表（★ 加路由改这里）
 ├── engine/                 ← 业务引擎（无 HTTP 依赖，可单测）
 │   ├── progress.py         课时进度 / 错题本（sqlite3 + WAL）
 │   ├── checkin.py          签到引擎（表结构 + 签到/签退 + 全部聚合）
 │   ├── notes.py            笔记
 │   ├── webproxy.py         在线教程代理（站点配置 + 通用管线）★
+│   ├── updater.py          ★ 0.1.13 新增：版本更新引擎（唯一联网模块）
 │   ├── grader.py           判题
 │   ├── coach.py            学习建议
 │   ├── report.py           学习报告
@@ -263,66 +355,66 @@ pylearn/
 ├── bank/                   题库生成
 │   ├── genbase.py          生成器基础设施（读这个先）
 │   ├── concept.py          ConceptBank，条目+生成题统一入口
-│   ├── subjects.py         科目注册表
+│   ├── subjects.py         ★ 科目注册表（9 门）
+│   ├── langbase.py         ★ 语言题库引擎（0.1.11，三种 mode）
+│   ├── gen_en.py / gen_zh.py / gen_ko.py / gen_ja.py   ★ 11 个语言类别注册
 │   ├── search.py           跨科目搜索
-│   └── gen_*_dyn.py        四门副科的族定义（linux 90 族 / docker 25 / k8s 31 / driving 43）
+│   └── gen_*_dyn.py        四门副科的族定义（linux 90 / docker 25 / k8s 31 / driving 43）
 ├── routes/                 HTTP 处理器（只做参数解析 + 调 engine + 渲染）
-│   ├── pages.py            页面路由
+│   ├── pages.py            页面路由（_base() 提供 app_version / release_url）
 │   ├── api.py              JSON 接口
+│   ├── update_api.py       ★ 0.1.13 新增：4 条更新路由
 │   ├── checkin_routes.py   打卡页面 + 接口
 │   ├── notes_api.py        笔记 CRUD + 附件 + 导出
-│   └── web_routes.py       在线教程
+│   └── web_routes.py       在线教程（THEME_KEYS 白名单在此）
 ├── templates/              SSR 模板（15 个 .html，含 _macros.html）
 ├── static/
-│   ├── app.css             3095 行（第 9~13 节是动效）
-│   ├── app.js              1025 行业务逻辑
+│   ├── app.css             3550 行（1~13 动效样式；末尾「版本更新」面板 + 顶栏修复）
+│   ├── app.js              1188 行业务逻辑（initUpdate / initScrollTop / initTheme）
 │   ├── motion.js           1278 行动效引擎（0.1.9 新增）★
 │   └── icons.svg
 ├── assets/
 │   ├── cjk-subset.ttf      1.11MB 中文字体子集（PDF 用，3929 字形）
 │   └── README.md           字体来源/许可/重新生成方法
 └── android_bridge/         Android 原生桥接（0.1.6）
-    ├── native.py           返回键接管 + 桥接安装
+    ├── native.py           返回键接管 + 桥接安装 + ★ update_apk_dir() / install_apk()
     ├── chrome.py           FileChooserClient（WebChromeClient）
     └── download.py         SavingDownloadListener
+
+data/lang/*.json             ★ 11 份真实语料，每份 2000 条（0.1.11），随 APK 一起打包
+build_apk.sh                 ★ 构建入口：4 道闸门 + rsync 同步 + 图标/权限注入
 ```
 
 ### 3.3 路由表（`pylearn/server.py:24`）
 
-加新页面/接口**只改这一个表**：
+加新页面/接口**只改这一个表**：`ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]]`，
+形如 `("GET", re.compile(r"^/xxx$"), handler)`。当前分组（完整表以 `server.py` 为准）：
 
 ```python
-ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
-    ("GET",  re.compile(r"^/$"), pages.index),
-    ("GET",  re.compile(r"^/learn/(?P<lesson_id>[\w\-]+)$"), pages.lesson),
-    ("GET",  re.compile(r"^/practice$"), pages.practice),
-    ("GET",  re.compile(r"^/console$"), pages.console),
-    ("GET",  re.compile(r"^/me$"), pages.me),
-    ("GET",  re.compile(r"^/search$"), pages.search_page),
-    ("GET",  re.compile(r"^/notes$"), pages.notes),
-    ("GET",  re.compile(r"^/notes/(?P<note_id>[\w\-]+)$"), pages.note_detail),
-    ("GET",  re.compile(r"^/report$"), pages.report),
-    ("GET",  re.compile(r"^/drill$"), pages.drill),
-    ("GET",  re.compile(r"^/static/(?P<path>[\w./\-]+)$"), pages.static_file),
-    ("GET",  re.compile(r"^/favicon\.ico$"), pages.favicon),
-    # API...
-    # 签到（checkin_routes）
-    ("GET",  re.compile(r"^/checkin$"), checkin_routes.page),
-    ("GET",  re.compile(r"^/api/checkin$"), checkin_routes.state),
-    ("POST", re.compile(r"^/api/checkin/start$"), checkin_routes.start),
-    ("POST", re.compile(r"^/api/checkin/end$"), checkin_routes.end),
-    # 笔记（notes_api）
-    # 在线教程（web_routes）
-    ("GET",  re.compile(r"^/web$"), web_routes.index),
-    ("GET",  re.compile(r"^/web/(?P<site>runoob|vbird)$"), web_routes.site_index),
-    ("GET",  re.compile(r"^/web/(?P<site>runoob|vbird)/(?P<path>.+)$"), web_routes.page),
-]
+# 页面：/ /learn/<id> /practice /console /me /search /notes /notes/<id>
+#       /report /report/export.<md|html> /drill /static/<path> /favicon.ico
+("POST", re.compile(r"^/api/run$"), api.run),
+("POST", re.compile(r"^/api/submit$"), api.submit),
+("GET",  re.compile(r"^/api/health$"), api.health),
+# ---- App 内版本更新（0.1.13）----
+("GET",  re.compile(r"^/api/update/check$"), update_api.check),
+("GET",  re.compile(r"^/api/update/status$"), update_api.status),
+("POST", re.compile(r"^/api/update/download$"), update_api.download),
+("POST", re.compile(r"^/api/update/install$"), update_api.install),
+# /api/progress(GET/POST) /api/settings(GET/PUT) /api/search /api/curriculum
+# /api/bank/{stats,subjects,topics,item,draw,submit}
+# 签到：/checkin + /api/checkin[/start|/end]
+# 笔记：/api/notes CRUD + /api/notes/{attachment,export,save,import} + /notes-assets/<path>
+# 在线教程：/web + /web/<site> + /web/<site>/<path>
+("GET",  re.compile(r"^/web/(?P<site>runoob|vbird)/(?P<path>.+)$"), web_routes.page),
 ```
 
-**注意**：正则里的命名组会作为 **kwargs 传给 handler。`/web/<site>/<path>` 的 `path`
-用 `.+` 是因为路径可能带多层目录和 `.php` 后缀。
+**注意**：
+- 正则里的命名组会作为 **kwargs 传给 handler。`/web/<site>/<path>` 的 `path` 用 `.+` 是因为路径可能带多层目录和 `.php` 后缀。
+- handler 签名统一 `def xxx(handler) -> None`，用 `handler.send_json(...)` / `handler.read_json()` / `handler.query`。
+- 加路由后记得在 `tests/` 加一条断言（参考 `test_update.py` 的 `test_routes_registered`）。
 
-### 3.4 五门科目
+### 3.4 九门科目（0.1.11 起）
 
 | 科目 | key | 题量 | 生成器 |
 |---|---|---|---|
@@ -331,9 +423,25 @@ ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
 | Docker 容器 | `docker` | 20,122 | `gen_docker.py` + `gen_docker_dyn.py` |
 | K8s 编排 | `k8s` | 20,154 | `gen_k8s.py` + `gen_k8s_dyn.py` |
 | 驾照刷题 | `driving` | 20,238 | `gen_driving.py` + `gen_driving_dyn.py` |
-| **合计** | | **144,668** | |
+| 英语 | `en` | 400,000 | `gen_en.py`：交流 / 编程 / 雅思 / 出国，各 10 万 |
+| 汉语 | `zh` | 500,000 | `gen_zh.py`：古诗词 / 常用词 / 成语 / 四字成语 / 谚语 |
+| 韩语 | `ko` | 100,000 | `gen_ko.py`：出国韩语 |
+| 日语 | `ja` | 100,000 | `gen_ja.py`：出国日语 |
+| **合计** | **9 门** | **1,244,668** | 语言 11 类 × 50 课 × 2000 题 |
 
-题库设计详见第 5 节（要扩充题库必读）。
+题库设计详见第 5 节（原五科）与 `## 0` 的 0.1.11 章节（语言 11 类）。
+
+### 3.5 「我要改 X，该动哪些文件」对照表（**接手 AI 先看这个**）
+
+| 需求 | 必改文件 | 必读章节 |
+|---|---|---|
+| 加一个 API / 页面 | `server.py` 的 ROUTES + `routes/*.py` + `templates/*.html` + 测试 | 3.3 |
+| 改 UI 配色 / 加主题 | `static/app.css` 变量段 + `static/app.js` 的 `THEMES` + `templates/me.html` 圆点 + `routes/web_routes.py` 的 `THEME_KEYS` + `engine/webproxy.py` 的 `THEME_CSS` | `## 0` 的 0.1.10/0.1.12 |
+| 改动效 | `static/motion.js` + `static/app.css` 第 9~13 节 | `## 7` |
+| 加语言类别 / 扩题库 | `data/lang/<key>.json`（2000 条真实语料）+ `bank/gen_*.py` 的 `CATEGORIES` + `DATA_LICENSES.md` + `templates/me.html` 署名 | `## 0` 的 0.1.11、`## 5` |
+| 改更新链路 | `engine/updater.py` ★ + `routes/update_api.py` + `static/app.js` 的 `initUpdate()` + `templates/me.html` + `tests/test_update.py` | `## 0` 的 0.1.13 |
+| 改 Android 原生能力 | `android_bridge/*.py` + `build_apk.sh` 的 create 后注入 + Manifest / `res/xml/file_paths.xml` | `## 4`、8.5 |
+| 发新版 | 版本号四处 + `RELEASE_NOTES_xxxx.md` + `build_apk.sh` + `git tag` + `gh release create` | **8.5** |
 
 ---
 
@@ -648,15 +756,25 @@ JS 设 `scrollLeft` 会和浏览器惯性滚动打架（表现为抖）。用
 cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
 
 # ---------- 测试 ----------
-uv run pytest -q                              # 399 项，约 95 秒
-uv run pytest tests/test_checkin.py -q        # 打卡 + 动效挂载点（54 项，最快发现打卡问题）
-uv run pytest tests/test_webproxy.py -q       # 教程代理（70 项，不打网络）
-uv run pytest tests/test_gen_dyn.py -q        # 生成器（9 项）
+uv run pytest -q                              # 413 项，约 95 秒（含逐题验证 110 万语言题）
+uv run pytest -q --basetemp=/tmp/pylearn-pytest   # 沙箱报 FileExistsError 时用这个
+uv run pytest tests/test_checkin.py -q        # 打卡 + 动效挂载点
+uv run pytest tests/test_webproxy.py -q       # 教程代理（81 项，不打网络）
+uv run pytest tests/test_update.py -q         # ★ 0.1.13 更新链路（14 项）
+uv run pytest tests/test_lang_bank.py -q     # 语言 11 类逐题生成验证
+uv run pytest tests/test_gen_dyn.py -q        # 生成器
 
 # ---------- 本地跑 ----------
-./start.sh                                    # → http://127.0.0.1:8770
+./start.sh                                    # → http://127.0.0.1:8770（端口占用会报错退出）
 # 或后台 + 独立数据目录（调试时别污染真库）
 #   terminal(background=true): XDG_DATA_HOME=/tmp/pylearn-preview uv run python -m pylearn
+
+# ---------- 更新链路自测（0.1.13）----------
+curl -s http://127.0.0.1:8770/api/update/status
+curl -s 'http://127.0.0.1:8770/api/update/check?force=1'   # 真连 GitHub，8s 超时
+curl -s -X POST http://127.0.0.1:8770/api/update/download -H 'Content-Type: application/json' -d '{}'
+curl -s -X POST http://127.0.0.1:8770/api/update/install  -H 'Content-Type: application/json' -d '{}'
+# 页面：/me#update-block（带锚点会自动触发一次检查）
 
 # ---------- 构建 APK（必须 macOS arm64 或 Linux x86_64，需 JDK 17）----------
 export JAVA_HOME=$(ls -d ~/.local/share/mise/installs/java/17*/ 2>/dev/null | head -1)
@@ -707,6 +825,95 @@ $ADB shell am force-stop com.pylearn.pylearn && $ADB shell am start -n com.pylea
 **打卡表结构** `checkin_session`：`id / day / start_at / end_at / subject /
 subject_name / content / mastery / minutes / note / created_at`。
 `end_at IS NULL` = 仍在学习中（聚合查询会跳过这些行）。
+
+### 8.5 发布一个新版的标准流程（0.1.13 适用，**只有用户明确说「打包发布」才执行**）
+
+> 这是接手 AI 最可能要做的第一件事。按顺序走，每步都有验收点，别跳。
+> 当前 0.1.13 已具备：代码、413 测试、`RELEASE_NOTES_0213.md`、本地预览验证。
+> **缺的只有：版本号、APK、commit、tag、push、Release。**
+
+**Step 1 — 版本号同步（4 处，漏一处就会出「检查更新」永远说没新版）**
+
+| 文件 | 改成 | 说明 |
+|---|---|---|
+| `pyproject.toml:3` 和 `:26` | `version = "0.1.13"` | 两处都要改 |
+| `build/pylearn/android/gradle/app/build.gradle:13-14` | `versionCode 11300` / `versionName "0.1.13"` | `briefcase create` 可能重建该文件，**构建后回来复核一次** |
+| `pylearn/build_info.py` | **不要手改** | 闸门 4 自动从 `pyproject.toml` 写 `BUILD_ID` + `VERSION` |
+| `RELEASE_NOTES_0213.md` / `HANDOFF.md` / `README.md` | 状态改成已发布 | 发版完成后回写，附 APK 字节数与 MD5 |
+
+> `updater.current_version()` 优先读 `build_info.VERSION`，回退解析 `BUILD_ID` 前缀；
+> `updater.check()` 拿它和 GitHub `tag_name` 比 `is_newer()`。**只有装了新 APK 的 `VERSION` 是 0.1.13，
+> 发 `v0.1.13` Release 后真机点「检查更新」才会返回 `has_update: true`。**
+
+**Step 2 — 测试 + 构建**
+
+```bash
+uv run pytest -q                                   # 必须 413 passed（新增改动要补测试）
+
+export JAVA_HOME=$(ls -d ~/.local/share/mise/installs/java/17*/ 2>/dev/null | head -1)
+export PATH="$HOME/.local/share/mise/installs/python/3.12.16/bin:$JAVA_HOME/bin:$PATH"
+export ANDROID_HOME="$HOME/Library/Caches/org.beeware.briefcase/tools/android_sdk"
+bash build_apk.sh
+```
+
+**Step 3 — 验证 APK 真的含新代码（最容易踩的坑，见 `## 8` 末尾）**
+
+```bash
+APK=dist/PyLearn-0.1.13-arm64-v8a-debug.apk
+stat -f '%z' "$APK"; md5 -q "$APK"
+unzip -p "$APK" assets/chaquopy/app.imy > /tmp/app.imy
+python3 -c "
+import zipfile
+z = zipfile.ZipFile('/tmp/app.imy')
+names = set(z.namelist())
+for p in ['pylearn/engine/updater.py','pylearn/routes/update_api.py',
+          'pylearn/static/app.js','data/lang/en_conversation.json']:
+    print(p, p in names)
+js = z.read('pylearn/static/app.js').decode('utf-8','replace')
+print('initUpdate:', 'initUpdate' in js)
+"
+# Manifest 权限查构建目录里的源文件（APK 内 AndroidManifest.xml 是二进制 AXML，
+# 权限名以 UTF-16 存储，直接 grep APK 会误判「没有权限」）
+grep -n REQUEST_INSTALL_PACKAGES build/pylearn/android/gradle/app/src/main/AndroidManifest.xml
+grep -n "versionCode\|versionName" build/pylearn/android/gradle/app/build.gradle
+```
+
+> 上面 `updater.py` / `update_api.py` 两项在当前 **0.1.12** APK 里是 `False`，
+> 在 0.1.13 新 APK 里必须变成 `True` —— 这正是这条检查的意义。
+
+验收：`/api/health` 的 `build_id` 是 `0.1.13-<时间戳>`（不是 `dev`）、`updater.py` 与 `update_api.py` 在包里、
+11 份 `data/lang/*.json` 齐全、构建目录 Manifest 有安装权限、`versionCode 11300`。
+
+**Step 4 — 归档 + 提交 + tag**
+
+```bash
+cp dist/PyLearn-0.1.12-arm64-v8a-debug.apk dist/archive/    # 把上一版归档，dist/ 根只留最新
+git add -A && git commit -m "feat: 0.1.13 — 修复首页文字裁切 + App 内检测更新/下载/安装闭环"
+git tag v0.1.13
+git push origin main && git push origin v0.1.13
+```
+
+> ⚠️ 沙箱里 `git push` 可能被代理以 `CONNECT 502` 拦截（0.1.11 踩过）。
+> 兜底：用 **GitHub Git Data API** 逐个上传 blob → 建 tree → 建 commit → 更新 `refs/heads/main` 并创建 tag ref
+> （历史脚本 `/tmp/push_via_api.py` 可作参考，注意 commit message / 时区 / `uv.lock` 都会影响 sha 对齐）。
+> 若凭据也失效，如实报告阻塞点并给出手动命令，别反复重试。
+
+**Step 5 — 发 Release**
+
+```bash
+gh release create v0.1.13 dist/PyLearn-0.1.13-arm64-v8a-debug.apk \
+  --title "0.1.13 — 文字裁切修复 + App 内升级" \
+  --notes-file RELEASE_NOTES_0213.md
+gh release view v0.1.13 --json tagName,assets     # 确认 APK 资产 state=uploaded
+```
+
+**Step 6 — 回写与终验**
+- `HANDOFF.md` 的 `## 2` 当前状态、`## 0` 的 0.1.13 章节状态、结尾「接手时第一件事」全部改成 0.1.13 已发布；
+  `RELEASE_NOTES_0213.md` 补 APK 字节数 / MD5 / versionCode。
+- 看 CI（`.github/workflows/test.yml`）是否 success。
+- 真机装新 APK → 「我的 → 版本更新 → 检查更新」应返回 `latest: v0.1.13`；**这是更新闭环第一次端到端生效**。
+
+---
 
 ### 构建顺序（**顺序错了 build_id 会是 "dev"**）
 
@@ -769,12 +976,42 @@ print('src 大小:', len(d))
     做的是旧页淡出 + 幽灵放大 → 新页从幽灵位置淡入。
 11. **笔记附件单文件上限 8MB**。
 12. **代码执行是教学沙箱，不是安全沙箱**。
+13. **桌面版不能自动装 APK**（0.1.13）：`install()` 明确返回「请到发布页手动下载安装」并给链接，
+    只有 Android 才调 `install_apk()`。这是设计，不是 bug。
+14. **API 26+ 的「安装未知应用」授权由用户完成**：代码只能声明 `REQUEST_INSTALL_PACKAGES`
+    并调起系统安装界面，无法代用户打开开关。真机首次安装新版时会有系统弹窗。
+15. **更新只在用户点按钮时联网**：检查 / 下载 / 安装都是显式操作，缓存 5 分钟；
+    离线自学完全不受影响。别改成启动自动联网。
+16. **韩语 / 日语语料没有罗马音或假名读音**（0.1.11 遗留）：`phonetic` 只覆盖英语 `vocab` 类，
+    要做读音提示得先补语料字段。
+17. **Release 版 `check()` 只看 `releases/latest`**：草稿 / 预发布 / 旧 tag 不会成为更新目标。
 
 ---
 
 ## 10. 交给你（下一个 AI）的活
 
-### P0：无（0.1.9 全部完成）
+### P0：**发布 0.1.13（当前唯一必做，且需用户确认）**
+
+用户本次只要求「更新详细 handoff.md」，**未授权发版**。所以：
+
+- **若用户说「打包发布 / 发 0.1.13 / 出个新版」** → 直接按 `### 8.5` 的 6 步 SOP 执行，验收标准在那里。
+- **若用户提新需求** → 按 `### 3.5` 对照表定位文件，改完补测试并跑 `uv run pytest -q`，
+  保持 ≥413 passed；改了 `app.css`/`app.js` 记得重启 `./start.sh` 再看效果。
+- **若用户只是继续聊** → 什么都别发，别自作主张 `git commit` / `git tag` / `gh release create`。
+
+**开工前的 60 秒自检**（避免拿错状态）：
+```bash
+git status --short          # 应仍是 0.1.13 未提交；若已提交说明有人发过版了
+git log --oneline -1        # e1cb7e5 = 0.1.12（未发版）或 0.1.13 的提交（已发版）
+uv run pytest -q            # 413 passed
+curl -s http://127.0.0.1:8770/api/health   # build_id 应是 0.1.12-20261228211008（未发版）
+```
+
+### P0 之后的候选任务（按用户偏好排序，别自己开工）
+
+- **真机端到端跑一次更新闭环**（0.1.13 只在桌面 curl 与 412×915 快照验证过，
+  真机「下载 30MB → 调起系统安装器 → 用户授权 → 装上新 APK」尚未实测）。
+- **英语音标/韩日语读音**：`phonetic` 只覆盖 `vocab` slot 非 3/8（音标题跳过以免泄答案）。
 
 ### P1：真机细验未覆盖的路径
 
@@ -848,44 +1085,59 @@ print('src 大小:', len(d))
 | **`js.index("setPointerCapture")` 命中注释** | 断言失去意义 | 匹配调用（`src.setPointerCapture`），不是注释里的提及 |
 | `@url:` 前缀 | 用户粘的 URL 会带 `@url:\`...\`` 进 shell | 执行前去掉前缀和反引号 |
 | 用户纠正过：别凭截图断言「抄错」 | 长字符串 OCR 不可靠 | 让用户从服务端打印真值 |
+| **`[hidden]` 被 `display:inline-flex` 覆盖**（0.1.13） | 「下载并安装」按钮没检查更新就显示 | 全局 `[hidden] { display: none !important; }`；凡是自己设了 `display` 的组件类都要注意 |
+| **`html, body { overflow-x: hidden }`**（0.1.13） | body 变滚动容器 → sticky 失效、顶栏盖内容、文字被切成半截 | `html` 用 `overflow-x:hidden` + `scroll-padding-top`，`body` 用 `overflow-x:clip`；顶栏改 `relative` |
+| **WebView 恢复上次滚动位置** | App 一打开就停在「半截字」 | `history.scrollRestoration='manual'` + 加载时 `scrollTo(0,0)`（带锚点时跳过） |
+| **Manifest 注入时机**（0.1.13） | `REQUEST_INSTALL_PACKAGES` 加了却不生效 | `briefcase create` 整份覆盖 `AndroidManifest.xml`，必须在 create **之后**注入（和图标同理） |
+| **FileProvider 目录不匹配**（0.1.13） | 装 APK 抛 "Failed to find configured root" | `file_paths.xml` 只有 `<cache-path name="shared" path="shared/"/>`，`update_apk_dir()` 必须落 `<cache>/shared/` |
+| **Android 网络库**（0.1.13） | `import requests` 在 APK 里 ModuleNotFoundError | Chaquopy 只有标准库，用 `urllib.request` |
+| **下载放 HTTP 请求线程** | 30MB 下载把请求占住，被 WebView 超时掐断 | 后台 daemon 线程 + 状态机 + 前端轮询 `/api/update/status` |
+| **GitHub 302 到 CDN** | 白名单只校验初始 URL，重定向绕过 | `_stream()` 里对 `resp.geturl()` 再跑一次 `_check_host()` |
+| **`app.imy` 增量打包**（反复踩） | 构建成功但 APK 里是旧 `app.js` / `app.css` | 清缓存 + 两处 rsync；解包 `app.imy` 查新标识符（见 8.5 Step 3） |
 
 ---
 
 ## 12. 关键文件速查
 
 ```
-★ pylearn/static/motion.js          1278 行 —— 13 组动效引擎（0.1.9 核心）
-★ pylearn/engine/webproxy.py        1304 行 —— 在线教程代理
 ★ pylearn/server.py                         —— ROUTES 路由表（加页面/接口只改这里）
-★ pylearn/engine/checkin.py                 —— 签到引擎
-★ pylearn/bank/genbase.py                   —— 题库生成器基础设施
+★ pylearn/static/app.css              3550 行 —— 全部样式（玻璃规范 + 1~13 节动效 + 版本更新面板）
+★ pylearn/static/app.js               1188 行 —— 业务逻辑（initTheme / initUpdate / initScrollTop）
+★ pylearn/static/motion.js            1278 行 —— 13 组动效引擎（0.1.9 核心）
+★ pylearn/engine/updater.py            321 行 —— App 内更新引擎（0.1.13 新增，唯一联网处）
+★ pylearn/engine/webproxy.py          1324 行 —— 在线教程代理
+★ pylearn/bank/langbase.py             583 行 —— 语言题库引擎（0.1.11）
+★ pylearn/bank/genbase.py                     —— 原五科题库生成器基础设施
 
 pylearn/routes/                             —— HTTP 处理器
-  pages.py / api.py / checkin_routes.py / notes_api.py / web_routes.py
+  pages.py / api.py / update_api.py / checkin_routes.py / notes_api.py / web_routes.py
 pylearn/templates/                          —— 15 个 SSR 模板（含 _macros.html）
-  base.html（Tab 栏 + 引 motion.js）/ index.html / checkin.html / me.html / ...
-pylearn/static/app.css              3095 行 —— 全部样式（第 9~13 节是动效）
-pylearn/static/app.js               1025 行 —— 业务逻辑
-pylearn/android_bridge/                     —— Android 原生桥接（0.1.6）
-  native.py / chrome.py / download.py
+  base.html（Tab 栏 + 引 motion.js）/ index.html / me.html / drill.html / practice.html / ...
+pylearn/android_bridge/                     —— Android 原生桥接（0.1.6 + 0.1.13 安装能力）
+  native.py（含 update_apk_dir / install_apk）/ chrome.py / download.py
+data/lang/*.json                            —— 11 份真实语料，各 2000 条
 pylearn/assets/cjk-subset.ttf       1.11MB  —— 中文字体子集（PDF 用）
-tests/                                      —— 324 项测试
-  test_checkin.py（54）/ test_webproxy.py（70）/ test_runner.py（25）
-  test_subjects_notes.py（25）/ test_search_pdf.py（25）/ test_grader.py（18）
-  test_security.py（14）/ test_smoke.py（14）/ test_progress.py（11）
-  test_gen_dyn.py（9）/ test_bank_meta.py（7）
+tests/                                      —— 413 项测试
+  test_update.py（14，0.1.13 新增）/ test_webproxy.py（81）/ test_checkin.py
+  test_lang_bank.py（逐题验证 110 万语言题）/ test_ui_polish.py（玻璃/主题/音标）
+  test_runner.py / test_subjects_notes.py / test_search_pdf.py / test_grader.py
+  test_security.py / test_smoke.py / test_progress.py / test_gen_dyn.py / test_bank_meta.py
 scripts/check_bank.py                       —— 题库校验
 scripts/make_icons_art.py                   —— 图标生成（256px 源）
-build_apk.sh                                —— 构建入口（4 道闸门 + rsync 同步）
-README.md                                   —— 有「动效」章节（13 组效果表 + 性能纪律）
-RELEASE_NOTES.md / _017.md / _018.md / _019.md  —— 各版发布说明
+build_apk.sh                                —— 构建入口（4 道闸门 + rsync + 图标/权限注入）
+README.md                                   —— 动效、主题、更新入口的功能清单
+DATA_LICENSES.md                            —— 11 份语料的来源与许可（CC BY-SA 需署名）
+RELEASE_NOTES*.md                           —— 各版发布说明（_0210 / _0211 / _0212 / _0213）
 HANDOFF.md                                  —— 本文档
 DELIVERY.md                                 —— 0.1.0 的交付报告（**已过期**，看本文档）
 ```
 
 ---
 
-**接手时第一件事**：跑 `uv run pytest -q` 确认 **324 项全绿**，
-再看 `git log --oneline -3` 确认在 `bc30f9b`。
+**接手时第一件事**：跑 `uv run pytest -q` 确认 **413 项全绿**，
+再看 `git log --oneline -1` 与 `git status --short` 确认是不是仍停在「0.1.13 未提交」。
 
-**改任何东西之前**：读本文档第 3 节（项目全景）+ 对应的第 4/5/6/7 节（你要改的那个模块）。
+**改任何东西之前**：读 `## 3.5` 对照表（改 X 该动哪些文件）+ 本文档第 3 节（项目全景），
+再读对应的第 4/5/6/7 节（你要改的那个模块）。
+
+**要发版**：`### 8.5` 的 6 步 SOP，且必须先得到用户明确授权。

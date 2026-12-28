@@ -149,6 +149,29 @@
   </div>
 </section>
 
+{# ================= 版本更新 =================
+   一个按钮走完整闭环：检查更新 → 下载 Release 里的 APK → 调起系统安装器。
+   状态/进度全部由 /api/update/* 提供，页面本身不发外部请求。 #}
+<section class="block" id="update-block">
+  <h2 class="section-title">版本更新</h2>
+  <div class="update-card">
+    <div class="update-head">
+      <span class="update-current">当前版本 {{ app_version }}</span>
+      <span class="update-badge" id="update-badge" hidden></span>
+    </div>
+    <p class="update-hint dim" id="update-hint">点「检查更新」查看是否有新版本，下载完成后会自动调起安装。</p>
+    <div class="update-progress" id="update-progress" hidden><span id="update-progress-bar"></span></div>
+    <div class="update-notes prose dim" id="update-notes" hidden></div>
+    <div class="row-actions">
+      <button class="btn btn-primary" id="update-check" type="button">检查更新</button>
+      <button class="btn btn-ghost" id="update-download" type="button" hidden>下载并安装</button>
+      <a class="btn btn-ghost" id="update-release" href="{{ release_url }}"
+         target="_blank" rel="noopener">发布页</a>
+    </div>
+    <p class="update-build">构建 {{ build_id }} · 仅下载 GitHub 官方 Release 安装包</p>
+  </div>
+</section>
+
 <section class="block">
   <h2 class="section-title">关于</h2>
   <dl class="meta-list">

@@ -43,6 +43,7 @@ cat > pylearn/build_info.py <<EOF
 """构建标识（由 build_apk.sh 在打包前自动写入，不要手改）。"""
 
 BUILD_ID = "${BUILD_STAMP}"
+VERSION = "${VER}"
 EOF
 echo "   build_id：${BUILD_STAMP}"
 
@@ -121,6 +122,27 @@ if [ -d "$RES" ] && [ -d assets/icons ]; then
   echo "   App 图标已注入 $RES"
 else
   echo "⚠️  跳过图标注入（找不到 $RES 或 assets/icons）"
+fi
+
+# ---- 注入「安装未知应用」权限 ----
+# App 内升级要把下载好的 APK 交给系统安装器，API 26+ 需要声明
+# REQUEST_INSTALL_PACKAGES 并由用户在系统弹窗里授权。Briefcase 的 create
+# 会整份覆盖 AndroidManifest.xml，所以必须和图标一样在 create 之后注入。
+MANIFEST="build/pylearn/android/gradle/app/src/main/AndroidManifest.xml"
+if [ -f "$MANIFEST" ] && ! grep -q "REQUEST_INSTALL_PACKAGES" "$MANIFEST"; then
+  python3 - "$MANIFEST" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+s = p.read_text()
+needle = '<uses-permission android:name="android.permission.INTERNET"/>'
+assert needle in s, "模板 Manifest 结构变了，找不到 INTERNET 权限"
+p.write_text(s.replace(
+    needle,
+    needle + '\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>',
+    1))
+PY
+  echo "   REQUEST_INSTALL_PACKAGES 已注入 $MANIFEST"
 fi
 
 echo "==> briefcase package android -p debug-apk"

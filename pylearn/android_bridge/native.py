@@ -58,6 +58,73 @@ def downloads_dir() -> Path:
     return path
 
 
+def update_apk_dir() -> Path:
+    """APK 更新包落点：`<cache>/shared/`。
+
+    必须和 `res/xml/file_paths.xml` 里的 `<cache-path name="shared" path="shared/"/>`
+    一致 —— 系统安装器只能通过 FileProvider 的 content:// Uri 读这个文件，
+    放到下载目录或私有数据目录会抛 "Failed to find configured root"。
+    """
+    activity = _activity()
+    if activity is None:
+        return Path.home() / "Downloads"
+    cache = activity.getCacheDir()
+    shared = Path(cache.getAbsolutePath()) / "shared"
+    shared.mkdir(parents=True, exist_ok=True)
+    # 上次中断留下的残包直接清掉，不留垃圾
+    for old in shared.glob("*.apk.part"):
+        try:
+            old.unlink()
+        except OSError:
+            pass
+    return shared
+
+
+def install_apk(apk_path: str) -> bool:
+    """调起系统安装器安装已下载的 APK。
+
+    Android 7+ 不能再用 `file://` Uri（FileUriExposedException），必须走
+    FileProvider；API 26+ 还会要求用户给本 App 开「安装未知应用」的开关，
+    声明 REQUEST_INSTALL_PACKAGES 后由系统安装界面引导，代码侧无法代劳。
+
+    `startActivity` 放主线程：Chaquopy 的 Python 线程不是 UI 线程，
+    和 install() 里处理 WebView 时踩过的坑是同一个。
+    """
+    from android.content import Intent
+    from androidx.core.content import FileProvider
+    from java import dynamic_proxy
+    from java.io import File
+    from java.lang import Runnable
+
+    activity = _activity()
+    if activity is None:
+        return False
+    apk = File(apk_path)
+    if not apk.exists():
+        toast("安装包不存在，请重新下载")
+        return False
+    try:
+        uri = FileProvider.getUriForFile(
+            activity, "com.pylearn.pylearn.fileprovider", apk)
+        intent = Intent(Intent.ACTION_VIEW)
+        intent.setDataAndType(uri, "application/vnd.android.package-archive")
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        class _InstallRunnable(dynamic_proxy(Runnable)):
+            def run(self):
+                try:
+                    activity.startActivity(intent)
+                except Exception as exc:  # noqa: BLE001
+                    toast(f"无法打开安装器：{exc}")
+
+        activity.runOnUiThread(_InstallRunnable())
+        return True
+    except Exception as exc:  # noqa: BLE001
+        toast(f"无法打开安装器：{exc}")
+        return False
+
+
 def toast(message: str) -> None:
     """弹一个 Android 原生 Toast。失败就静默 —— 提示不是关键路径。"""
     try:
