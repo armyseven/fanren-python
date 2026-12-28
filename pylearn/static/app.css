@@ -1679,8 +1679,13 @@ select:focus-visible, summary:focus-visible {
     /* 先给一层静态模糊；动画时由 .is-animating 摘掉，减少每帧重算 */
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
     backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    /* 内部滚动独立一层，避免动画时整棵树跟着重绘 */
-    contain: layout paint;
+    /* ⚠️ 不要加 `contain: layout paint`。
+       实测它与 `position: fixed` + `will-change: transform` 组合时，
+       会让 `.sidebar.is-open { transform: translate3d(0,0,0) }` **静默失效** ——
+       类加上了、规则也匹配（getComputedStyle 能看到两条规则），
+       但元素始终停在 translateX(-100%)，抽屉永远滑不进来。
+       想要的「内部滚动独立一层」用 `overscroll-behavior` 就够了。 */
+    overscroll-behavior: contain;
   }
   .sidebar.is-open { transform: translate3d(0, 0, 0); }
   /* 动画进行中：摘掉 backdrop-filter，动画结束由 JS 移除这个类。
