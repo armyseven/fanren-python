@@ -108,12 +108,29 @@ def test_liquid_glass_neon_palette():
     # 主按钮 / 胶囊 / 提示条的文字色都走 --accent-fg，保证对比度
     for selector in (".btn-primary", ".morph-trigger", ".year-tab.is-active"):
         assert "color: var(--accent-fg)" in _rule(selector)
-    # 环境光是深紫/暖橙的柔光大色块 + 一条暖金光带，不是零散脏色点
+    # 背景必须是**中性**的：用户明确反馈「花花绿绿的底色能不能取消掉」。
+    # 这里锁定的是「不带色相」这条约束 —— 允许用白/灰的径向光给玻璃
+    # 提供可折射的底（低染色玻璃没有底就隐形），但不允许再引入
+    # --ambient-* 那种深紫/暖橙/品红的彩色光斑。
     ambient = _decls("body::before")
-    assert "#7B3BFF" in root and "#FF8A3D" in root
-    assert "--ambient-beam" in ambient
+    assert "#7B3BFF" in root and "#FF8A3D" in root      # 变量仍保留供主题派生
+    # 只禁颜色变量（--ambient-1..4 / --ambient-beam）。
+    # --ambient-op 是整体不透明度，属于亮度而非色相，允许保留。
+    for var in ("--ambient-1", "--ambient-2", "--ambient-3",
+                "--ambient-4", "--ambient-beam"):
+        assert var not in ambient, f"背景仍在用彩色变量 {var}"
     assert "radial-gradient(" in ambient
-    assert "blur(" in ambient and "saturate(" in ambient
+    assert "blur(" in ambient
+    # 背景只能出现中性色（#fff / #000），不能出现色相。
+    # 兼容三位缩写（#fff）与六位（#ffffff）两种写法。
+    for m in re.findall(r"#[0-9A-Fa-f]{3,8}", ambient):
+        h = m[1:]
+        if len(h) == 3:
+            h = "".join(c * 2 for c in h)
+        if len(h) < 6:
+            continue
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+        assert abs(r - g) < 12 and abs(g - b) < 12, f"背景出现彩色 {m}"
     # 低染色 + 上缘亮高光 + 仅边缘色散，禁止奶白磨砂 / 厚倒角 / 彩虹描边
     assert "--glass-bg: color-mix(in srgb, #fff 9%, transparent)" in root
     assert "--glass-blur: 9px" in root

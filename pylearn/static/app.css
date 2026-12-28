@@ -128,7 +128,10 @@ html { font-size: 16px; }
   /* 卡片玻璃的斜向低染色填充（浅色主题会覆盖成偏白的一组） */
   --glass-fill-a: color-mix(in srgb, #fff 11%, transparent);
   --glass-fill-b: color-mix(in srgb, #fff 4%, transparent);
-  --glass-fill-c: color-mix(in srgb, var(--accent-2) 7%, transparent);
+  /* 第三层原来是 var(--accent-2)（紫），会让每张卡片带一层紫调。
+     改中性白，卡片的颜色交给封面光晕（--glow-a/b）按需出现，
+     而不是所有卡片统一染色。 */
+  --glass-fill-c: color-mix(in srgb, #fff 2%, transparent);
   --glass-blur: 9px;
   --glass-sat: 165%;
   /* 镜面渐变：iOS 26 玻璃内部那道从上往下、从上缘亮到中性的过渡。
@@ -140,11 +143,15 @@ html { font-size: 16px; }
   /* 上缘细亮高光 + 下缘暗边 + 柔和外投影：三层叠出「薄而透」的厚度。
      iOS 26 的 rim 比上版更亮（56%→72%）、外投影更柔（24px→20px 但更透明），
      这样在深色底上玻璃才有「浮起来」的观感而不是一块灰板。 */
+  /* 背景去掉彩色光斑后，卡片需要靠**自己的阴影**浮起来 ——
+     否则在纯黑底上会塌成一个平面（实测「失去空间层次感」）。
+     外投影从 10/28/26% 提到 12/32/38%，并加一层贴地的窄影。 */
   --glass-shadow:
     0 1px 0 color-mix(in srgb, #fff 72%, transparent) inset,
     0 -1px 0 color-mix(in srgb, #000 30%, transparent) inset,
     0 0 0 1px color-mix(in srgb, #fff 6%, transparent) inset,
-    0 10px 28px color-mix(in srgb, #000 26%, transparent);
+    0 2px 6px color-mix(in srgb, #000 24%, transparent),
+    0 12px 32px color-mix(in srgb, #000 38%, transparent);
   --glass-shadow-hover:
     0 1px 0 color-mix(in srgb, #fff 86%, transparent) inset,
     0 -1px 0 color-mix(in srgb, #000 34%, transparent) inset,
@@ -204,7 +211,8 @@ html[data-theme="light"] {
   --glass-border: color-mix(in srgb, #4A2B6B 16%, transparent);
   --glass-fill-a: color-mix(in srgb, #fff 62%, transparent);
   --glass-fill-b: color-mix(in srgb, #fff 40%, transparent);
-  --glass-fill-c: color-mix(in srgb, var(--accent-2) 5%, transparent);
+  /* 原 var(--accent-2) 5%，浅底上会显成淡紫雾，改中性 */
+  --glass-fill-c: color-mix(in srgb, #fff 18%, transparent);
   /* 浅色主题的镜面渐变要单独定义：
      :root 那道是「白色 7% → 透明」，叠在已经 62% 白的填充上等于多加一层奶白，
      会让浅色卡片看起来灰蒙蒙的。浅色下镜面应该是「中性微亮 → 透明」，
@@ -377,17 +385,25 @@ body::before {
   inset: -20%;
   z-index: 0;
   pointer-events: none;
-  /* 光斑只负责给玻璃提供「可折射的底」。参考图里的霓虹是**柔光大色块 + 一条斜向光带**，
-     不是零散脏色点：半径加大、blur 加大、saturate 轻提，保证平滑渐变和软边缘。
-     五个 --ambient-* 由当前主题派生，一键换主题时整页氛围同步替换。 */
+  /* 中性底光：给玻璃一个「可折射的底」，但不带任何色相。
+     ⚠️ 这里原来用五个 --ambient-*（深紫/暖橙/品红/琥珀 + 一条暖金光带），
+     实测用户反馈「花花绿绿的底色」——彩色柔光铺满整屏，
+     玻璃还没显出材质，先看到的是一层紫橙渐变墙。
+     现在改成纯中性：只用白/灰的低透明度径向光，靠明度差而不是色相差
+     给玻璃提供高光与厚度。--ambient-* 变量保留（换主题时仍可调），
+     但不再直接决定背景色相。 */
+  /* 两层「明度光」：上半部略亮、下半部略暗。玻璃靠这个明度差产生高光与厚度。
+     另加一层极淡的中性灰（#8E8E93，苹果系统灰，三色完全相等），
+     只负责给玻璃一个可折射的介质 —— 完全不带色相，但让背景不是一块死黑。
+     ⚠️ 不要再把 --ambient-1..4 加回来：那五个是深紫/暖橙/品红，
+     铺满整屏就是用户说的「花花绿绿的底色」。 */
   background:
-    radial-gradient(60% 48% at 14% 6%,  var(--ambient-1), transparent 72%),
-    radial-gradient(46% 42% at 88% 4%,  var(--ambient-2), transparent 70%),
-    radial-gradient(64% 52% at 80% 90%, var(--ambient-3), transparent 74%),
-    radial-gradient(52% 46% at 4% 94%,  var(--ambient-4), transparent 72%),
-    radial-gradient(72% 14% at 70% 40%, var(--ambient-beam), transparent 76%),
-    radial-gradient(58% 4% at 72% 38%, color-mix(in srgb, #fff 14%, transparent), transparent 80%);
-  filter: blur(46px) saturate(140%);
+    radial-gradient(58% 46% at 16% 4%,  color-mix(in srgb, #fff 5%, transparent), transparent 74%),
+    radial-gradient(44% 40% at 86% 2%,  color-mix(in srgb, #fff 3.5%, transparent), transparent 72%),
+    radial-gradient(70% 54% at 50% 46%, color-mix(in srgb, #8E8E93 7%, transparent), transparent 78%),
+    radial-gradient(62% 50% at 82% 92%, color-mix(in srgb, #000 26%, transparent), transparent 76%),
+    radial-gradient(50% 44% at 2% 96%,  color-mix(in srgb, #000 20%, transparent), transparent 74%);
+  filter: blur(40px);
   opacity: var(--ambient-op);
 }
 
@@ -674,10 +690,12 @@ body::before {
   color: var(--accent-fg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  /* 主按钮不要彩色外发光：18% 的 accent 光晕在深底上会晕出一圈橙雾，
+     是「花花绿绿」的残留来源之一。改用中性黑投影托住按钮。 */
   box-shadow:
     0 1px 0 rgba(255, 255, 255, .62) inset,
     0 -1px 0 color-mix(in srgb, #000 16%, transparent) inset,
-    0 6px 18px color-mix(in srgb, var(--accent) 18%, transparent);
+    0 6px 18px color-mix(in srgb, #000 30%, transparent);
 }
 .btn-primary:hover {
   box-shadow:
@@ -1524,8 +1542,11 @@ select:focus-visible, summary:focus-visible {
   display: grid; place-items: center;
   font-size: 22px; line-height: 1;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--glow-a, var(--accent)) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--glow-a, var(--accent)) 26%, transparent);
+  /* 中性玻璃底座：原用 var(--glow-a) 做 16% 底 + 26% 边框，
+     九门科目九种颜色，实测「卡片左侧一圈彩色辉光」就是这里溢出来的。
+     改成中性玻璃，图标本身（emoji）已经带颜色，不需要底座再染一遍。 */
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
   box-shadow: 0 1px 0 color-mix(in srgb, #fff 34%, transparent) inset,
               0 -1px 0 color-mix(in srgb, #000 18%, transparent) inset;
 }
@@ -1541,14 +1562,15 @@ select:focus-visible, summary:focus-visible {
   white-space: nowrap;
   padding: 3px var(--sp-2);
   border-radius: 999px;
-  /* 玻璃胶囊统一为低染色透明，只在内下缘留一点本科目色散；
-     原来九个科目九种实色底，叠在玻璃卡上又花又脏。 */
-  color: color-mix(in srgb, var(--glow-a, var(--accent)) 34%, var(--text));
+  /* 玻璃胶囊，全中性：原来文字用 var(--glow-a) 染色、内下缘也带科目色，
+     九个科目九种颜色叠在玻璃卡上又花又脏。
+     题量是纯信息，不该承担科目识别 —— 识别交给图标本身。 */
+  color: var(--text-dim);
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow:
     0 1px 0 color-mix(in srgb, #fff 44%, transparent) inset,
-    0 -1px 0 color-mix(in srgb, var(--glow-a, var(--accent)) 24%, transparent) inset;
+    0 -1px 0 color-mix(in srgb, #000 16%, transparent) inset;
 }
 .subject-sub {
   grid-area: sub;
@@ -3202,7 +3224,14 @@ html[data-theme="light"] .tabbar {
    ========================================================================== */
 
 /* 环境光晕层。JS 会写 --glow-a / --glow-b 两个颜色（主色 + 补色）。
-   两层 radial-gradient 叠出「图片外围的大半径柔光」。 */
+   两层 radial-gradient 叠出「图片外围的大半径柔光」。
+
+   ⚠️ 0.1.14 起**默认关闭**（opacity: 0）：用户反馈「花花绿绿的底色能不能取消掉」，
+   而卡片背后这团彩色柔光是主要来源之一（每张科目卡按封面取色，
+   绿/蓝/紫/粉各一团，溢出到卡片外围就成了一片彩雾）。
+   变量与结构全部保留，需要时把 opacity 调回 .72 即可恢复。
+   注意：背景已改成中性（body::before 不再用 --ambient-*），
+   两者要一起开才有原来的氛围；只开这个会出现「中性底 + 彩色卡片光」的割裂感。 */
 .cover-glow {
   position: absolute;
   inset: -60% -40%;
@@ -3220,7 +3249,7 @@ html[data-theme="light"] .tabbar {
       transparent 72%
     );
   filter: blur(42px);
-  opacity: .72;
+  opacity: 0;
   /* 色值过渡：CSS 不能直接 transition 自定义属性里的颜色（除非注册成
      <color>），所以这里用 @property 注册 --glow-a/--glow-b —— 
      注册后它们就是真正的可插值颜色，transition 会自动做 RGB 插值。 */
@@ -3275,11 +3304,16 @@ html[data-theme="light"] .tabbar {
      光晕必须主要落在卡片**外面**才看得见。 */
   inset: -42% -30% -34%;
   pointer-events: none;
+  /* ⚠️ 0.1.14 起改成**中性**：原来两层用 --glow-a / --glow-b（每门科目一个色相，
+     56% / 46% 染色），实测「Python 卡一片绿、K8s 卡一片紫」——
+     这就是用户说的「花花绿绿的底色」在卡片层面的来源。
+     现在只用白色微光，让卡片有一道斜向的明暗过渡（玻璃需要这个才有厚度），
+     但完全不带色相。科目识别交给 emoji 图标，不需要整张卡染色。 */
   background:
     radial-gradient(38% 38% at 32% 38%,
-      color-mix(in srgb, var(--glow-a, #FF9E57) 76%, transparent), transparent 68%),
+      color-mix(in srgb, #fff 9%, transparent), transparent 68%),
     radial-gradient(34% 34% at 68% 62%,
-      color-mix(in srgb, var(--glow-b, #B477FF) 64%, transparent), transparent 70%);
+      color-mix(in srgb, #000 12%, transparent), transparent 70%);
   /* 深色底用 screen 让光晕融入背景；浅色底 screen 会把彩色洗成白
      （任何颜色 screen 白都等于白），所以浅色必须切回 normal 并降透明度，
      见下面的 html[data-theme="light"] 覆盖。 */
