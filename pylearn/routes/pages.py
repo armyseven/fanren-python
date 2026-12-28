@@ -20,9 +20,32 @@ def subjects_list() -> list[dict]:
 
 
 
-def _base(**extra) -> dict:
+THEME_KEYS = {"dark", "light", "celadon", "indigo", "graphite"}
+
+
+def _theme_from_cookie(handler) -> str:
+    """从 Cookie 读当前主题（白名单校验）。
+
+    ⚠️ 必须**在 SSR 阶段**把主题写进 <html data-theme>，不能只靠 app.js。
+    原来 base.html 硬编码 `data-theme="dark"`，然后 initTheme() 在 JS 里
+    读 localStorage 再改 —— 用户选了浅色主题时，每切一次标签都会先渲染成
+    深色、JS 加载后才切成浅色，表现为「切换标签会变色闪一下」。
+    服务端渲染正确主题 = 首帧就对，零闪烁。
+    """
+    if handler is None:
+        return "dark"
+    cookie = getattr(handler, "headers", {}).get("Cookie") or ""
+    for part in cookie.split(";"):
+        key, _, value = part.strip().partition("=")
+        if key == "pylearn.theme" and value in THEME_KEYS:
+            return value
+    return "dark"
+
+
+def _base(handler=None, **extra) -> dict:
     stages = loader.load_all()
     ctx = {
+        "theme": _theme_from_cookie(handler),
         "stages": stages,
         "records": progress.all_progress(),
         "platform": config.detect_platform(),
@@ -59,8 +82,7 @@ def index(handler) -> None:
                 break
         if last:
             break
-    handler.send_html(render("index.html", **_base(
-        active="courses", done=done, total=total, last_lesson=last,
+    handler.send_html(render("index.html", **_base(handler, active="courses", done=done, total=total, last_lesson=last,
         subjects_list=subjects_list())))
 
 
@@ -71,8 +93,7 @@ def lesson(handler, lesson_id: str) -> None:
         handler.send_json({"ok": False, "error": "课时不存在"}, 404)
         return
     prev_lesson, next_lesson = loader.neighbors(lesson_id, stages)
-    handler.send_html(render("lesson.html", **_base(
-        active="courses", lesson=target, prev_lesson=prev_lesson,
+    handler.send_html(render("lesson.html", **_base(handler, active="courses", lesson=target, prev_lesson=prev_lesson,
         next_lesson=next_lesson)))
 
 
@@ -85,8 +106,7 @@ def practice(handler) -> None:
         stats = mod.stats()
     except Exception:  # noqa: BLE001 —— 某科数据坏了不该让整页 500
         stats = None
-    handler.send_html(render("practice.html", **_base(
-        active="practice", wrong=progress.list_wrong(),
+    handler.send_html(render("practice.html", **_base(handler, active="practice", wrong=progress.list_wrong(),
         bank_total=sum(s["total"] for s in subjects.subjects()),
         bank_stats=stats,
         subjects_list=subjects.subjects(),
@@ -133,8 +153,7 @@ def drill(handler) -> None:
             stage = item["stage"]
             stages = mod.stats()["stages"]
             items = [item]
-            handler.send_html(render("drill.html", **_base(
-                active="practice", drill_items=items, drill_stage=stage,
+            handler.send_html(render("drill.html", **_base(handler, active="practice", drill_items=items, drill_stage=stage,
                 drill_topic=None, drill_topics=mod.topics(stage),
                 drill_size=mod.stage_size(stage), bank_total=mod.total(),
                 drill_stats=mod.stats(), seed_value=seed,
@@ -165,8 +184,7 @@ def drill(handler) -> None:
     except Exception:  # noqa: BLE001
         items = []
 
-    handler.send_html(render("drill.html", **_base(
-        active="practice", drill_items=items, drill_stage=stage,
+    handler.send_html(render("drill.html", **_base(handler, active="practice", drill_items=items, drill_stage=stage,
         drill_topic=topic, drill_topics=mod.topics(stage),
         drill_size=mod.stage_size(stage), bank_total=mod.total(),
         drill_stats=mod.stats(), seed_value=seed,
@@ -185,7 +203,7 @@ def _subject_arg(handler) -> str:
 
 
 def console(handler) -> None:
-    handler.send_html(render("console.html", **_base(active="console")))
+    handler.send_html(render("console.html", **_base(handler, active="console")))
 
 
 def search_page(handler) -> None:
@@ -207,8 +225,7 @@ def search_page(handler) -> None:
         except Exception:  # noqa: BLE001
             hits, total = [], 0
 
-    handler.send_html(render("search.html", **_base(
-        active="search", search_query=q, search_hits=hits, search_total=total,
+    handler.send_html(render("search.html", **_base(handler, active="search", search_query=q, search_hits=hits, search_total=total,
         search_subject=subject or "", subjects_list=subjects_list())))
 
 
@@ -217,8 +234,7 @@ def notes(handler) -> None:
     """笔记列表页。"""
     from pylearn.engine import notes as notes_mod
 
-    handler.send_html(render("notes.html", **_base(
-        active="notes", notes=notes_mod.list_all(), tags=notes_mod.all_tags())))
+    handler.send_html(render("notes.html", **_base(handler, active="notes", notes=notes_mod.list_all(), tags=notes_mod.all_tags())))
 
 
 def note_detail(handler, note_id: str) -> None:
@@ -237,8 +253,7 @@ def note_detail(handler, note_id: str) -> None:
     # 这个 bug 从 0.1.3 就有（0.1.6 加双栏标题栏时才被发现）。
     from markupsafe import Markup
 
-    handler.send_html(render("note_edit.html", **_base(
-        active="notes", note=note, tags=notes_mod.all_tags(),
+    handler.send_html(render("note_edit.html", **_base(handler, active="notes", note=note, tags=notes_mod.all_tags(),
         preview=Markup(notes_mod.md_to_html(note["body"])))))
 
 
@@ -249,15 +264,13 @@ def me(handler) -> None:
     done = sum(1 for s in stages for l in s.lessons
                if records.get(l.id, {}).get("status") == "done")
     total = sum(s.lesson_count for s in stages)
-    handler.send_html(render("me.html", **_base(
-        active="me", done=done, total=total, settings=progress.load_settings())))
+    handler.send_html(render("me.html", **_base(handler, active="me", done=done, total=total, settings=progress.load_settings())))
 
 
 def report(handler) -> None:
     from pylearn.engine import report as report_mod
 
-    handler.send_html(render("report.html", **_base(
-        active="me", data=report_mod.build())))
+    handler.send_html(render("report.html", **_base(handler, active="me", data=report_mod.build())))
 
 
 def report_export(handler, fmt: str) -> None:
@@ -285,7 +298,18 @@ def static_file(handler, rel: str) -> None:
     ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
     if ctype.startswith("text/") or ctype in {"application/javascript", "image/svg+xml"}:
         ctype += "; charset=utf-8"
-    handler._send(200, target.read_bytes(), ctype, {"Cache-Control": "no-cache"})
+    # ⚠️ 静态资源必须长期缓存，否则每次切 Tab（整页跳转）都要重传
+    # 3550 行 app.css + 1278 行 motion.js + 1188 行 app.js，
+    # 实测表现就是「切换标签很卡」。
+    #
+    # 用 immutable + max-age=1 年：URL 里带 `?v=<STATIC_CACHE_BUST>`
+    # （base.html 已拼），文件内容一变 v 就变、自动失效。
+    # 没带 v 的请求（直接访问 /static/app.css）退化为 5 分钟，
+    # 保证改样式后不至于一小时看不到效果。
+    immutable = "v" in handler.query if hasattr(handler, "query") else False
+    cache = ("public, max-age=31536000, immutable" if immutable
+             else "public, max-age=300")
+    handler._send(200, target.read_bytes(), ctype, {"Cache-Control": cache})
 
 
 def favicon(handler) -> None:

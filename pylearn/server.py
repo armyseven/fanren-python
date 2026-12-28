@@ -97,12 +97,19 @@ class Handler(BaseHTTPRequestHandler):
     # ---- 基础响应 -------------------------------------------------
     def _send(self, status: int, body: bytes, content_type: str,
               extra: dict | None = None) -> None:
+        extra = dict(extra or {})
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        # ⚠️ 默认 no-store，但**不能无条件写死**：静态资源要长期缓存
+        # （否则每次切 Tab 都重传 3550 行 CSS + 1278 行 JS，表现为「很卡」）。
+        # 这里先写默认值，如果调用方在 extra 里指定了 Cache-Control，
+        # 就用调用方的覆盖 —— 否则会同时发两个 Cache-Control 头，
+        # 浏览器以第一个（no-store）为准，调用方的缓存策略等于没写。
+        self.send_header("Cache-Control",
+                         extra.pop("Cache-Control", "no-store"))
         self.send_header("Connection", "close")   # Android WebView 对 keep-alive 处理不稳
-        for key, value in (extra or {}).items():
+        for key, value in extra.items():
             self.send_header(key, value)
         self.end_headers()
         if self.command != "HEAD":

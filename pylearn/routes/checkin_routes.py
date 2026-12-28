@@ -86,7 +86,7 @@ def page(handler) -> None:
 
     ctx = _ctx(handler)
     ctx["title_suffix"] = "打卡"
-    handler.send_html(render("checkin.html", **pages._base(**ctx)))
+    handler.send_html(render("checkin.html", **pages._base(handler, **ctx)))
 
 
 # --------------------------------------------------------------------------

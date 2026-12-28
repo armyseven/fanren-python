@@ -1256,18 +1256,40 @@
      启动
      ====================================================================== */
 
+  /* ⚠️ 分批启动，不要一次性全跑。
+     原来 11 个 init 全在 DOMContentLoaded 里同步执行，每次切 Tab（整页跳转）
+     都要重跑一遍，实测表现为「切换标签很卡」—— 首屏被这些初始化堵住，
+     即使 CSS 已走缓存、SSR 只要 10ms，用户仍然觉得慢。
+
+     分三档：
+     ① 首屏必需（影响视觉与可交互性）：倾斜、入场、玻璃栏 —— 立即执行；
+     ② 可见但可延后：图表、圆柱、景深 —— 首帧后再跑；
+     ③ 低频交互（拖动、morph、抽屉、共享元素）：等主线程空下来再跑。
+     这样首屏只付出 ① 的代价。 */
   const boot = () => {
     initTilt();
-    initMorph();
-    initSheet();
-    initChart();
     initCascade();
-    initSharedElement();
     initLiquidBar();
-    initCoverGlow();
-    initDepth();
-    initCylinder();
-    initLiquidDrag();
+
+    const idle = (fn) => {
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(fn, { timeout: 1200 });
+      } else {
+        setTimeout(fn, 60);
+      }
+    };
+    idle(() => {
+      initChart();
+      initCylinder();
+      initDepth();
+    });
+    idle(() => {
+      initMorph();
+      initSheet();
+      initSharedElement();
+      initCoverGlow();
+      initLiquidDrag();
+    });
   };
 
   if (document.readyState === 'loading') {

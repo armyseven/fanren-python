@@ -19,10 +19,12 @@ from pylearn.templating import render
 THEME_KEYS = {"dark", "light", "celadon", "indigo", "graphite"}
 
 
-def _base(**extra) -> dict:
+def _base(handler=None, **extra) -> dict:
     from pylearn.routes.pages import _base as pages_base
 
-    return pages_base(**extra)
+    # handler 要透传下去：pages._base 靠它读 Cookie 里的主题，
+    # 否则教程页首帧会退回 dark、再被 CSS 覆盖（闪烁）。
+    return pages_base(handler, **extra)
 
 
 def _theme_attr(handler) -> str:
@@ -45,7 +47,7 @@ def _apply_theme(html: str, attr: str) -> str:
 
 def index(handler) -> None:
     """两个站点的入口页。"""
-    handler.send_html(render("web_index.html", **_base(active="web", sites=[
+    handler.send_html(render("web_index.html", **_base(handler, active="web", sites=[
         {"key": "runoob", "name": "菜鸟教程", "desc": "150+ 篇技术教程，覆盖 Python / 前端 / 后端 / 数据库 / 运维",
          "icon": "M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"},
         {"key": "vbird", "name": "鸟哥私房菜", "desc": "Linux 基础、服务器架设、环工应用，79 篇长文",

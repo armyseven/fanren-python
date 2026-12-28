@@ -11,8 +11,14 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function initScrollTop() {
   if (location.hash) return;
+  /* ⚠️ 必须**同步**归零，不能只放在 rAF 里。
+     WebView 恢复上次滚动位置发生在首帧绘制之前，而 rAF 回调在首帧之后 ——
+     只靠 rAF 的话，用户会先看到「滚到中间、标题被顶栏压住」的一帧，
+     再被拉回顶部，表现就是「闪一下」。
+     同步 scrollTo 在脚本执行阶段就完成，早于首帧绘制。 */
   window.scrollTo(0, 0);
-  // 图片/字体布局完成后再归一次零，避免二次布局把页面顶下去
+  // 图片/字体布局完成后再归一次零（异步），避免二次布局把页面顶下去。
+  // 这次是兜底，正常情况下首帧已经是对的。
   requestAnimationFrame(() => { if (!location.hash) window.scrollTo(0, 0); });
 }
 
@@ -53,8 +59,17 @@ function saveTheme(theme) {
 }
 
 function initTheme() {
-  let theme = 'dark';
-  try { theme = localStorage.getItem('pylearn.theme') || 'dark'; } catch (_) {}
+  /* ⚠️ 首帧主题已由服务端渲染（base.html 的 data-theme="{{ theme }}"，
+     值来自 Cookie），这里**不要**再用 localStorage 覆盖它。
+     原因：两个来源可能不一致（Cookie 是换主题时写的，localStorage 是
+     另写的），而 JS 一定比首帧晚 —— 一旦覆盖，用户看到的还是
+     「先按旧主题渲染、再跳一下」的闪烁。
+     只在 SSR 值与本地值**不同**时才纠正一次（正常不会发生）。 */
+  let theme = document.documentElement.dataset.theme || 'dark';
+  try {
+    const local = localStorage.getItem('pylearn.theme');
+    if (local && local !== theme) theme = local;
+  } catch (_) {}
   applyTheme(theme);
 
   $$('[data-theme-value]').forEach(btn => {
@@ -939,19 +954,34 @@ function initUpdate() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  /* ⚠️ 分两批：首屏必需的先跑，其余等主线程空下来。
+     切 Tab 是整页跳转，这批 init 每次都要重跑；全挤在 DOMContentLoaded
+     里会拖慢首屏（用户感知「切换标签很卡」）。
+     initScrollTop / initTheme 必须同步 —— 前者决定首屏不停在半截字，
+     后者决定首帧主题（虽然 SSR 已渲染，这里只做兜底纠正）。 */
   initScrollTop();
   initTheme();
   initSidebar();
-  initCopy();
-  initLesson();
-  initConsolePage();
-  initClearConsole();
   initFontSize();
   initDrill();
-  initNotes();
-  initSearch();
   initCheckin();
-  initUpdate();
+
+  const idle = (fn) => {
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(fn, { timeout: 1200 });
+    } else {
+      setTimeout(fn, 60);
+    }
+  };
+  idle(() => {
+    initCopy();
+    initLesson();
+    initConsolePage();
+    initClearConsole();
+    initNotes();
+    initSearch();
+    initUpdate();
+  });
 });
 
 /* ---------- 签到 / 打卡 ----------
