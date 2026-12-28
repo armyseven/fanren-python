@@ -81,11 +81,21 @@ echo "   create 完成"
 # 连着三次构建"成功"但真机上行为完全没变。
 #
 # 所以这里强制同步整个 pylearn/，并清掉所有 .pyc（否则可能读到缓存字节码）。
-SYNC_DST="build/pylearn/android/gradle/app/build/python/sources/debug/pylearn"
-if [ -d "$SYNC_DST" ]; then
-  rsync -a --delete --exclude '__pycache__' --exclude '*.pyc' pylearn/ "$SYNC_DST/"
-  echo "   pylearn/ 已同步到构建目录（rsync）"
-fi
+# ⚠️ 0.1.10 实测确认：Chaquopy 打包读的是 `app/src/main/python/pylearn`，
+#    而不是 `app/build/python/sources/debug/pylearn`（后者是 briefcase 的中间目录，
+#    改它不会进 APK，之前靠 briefcase create 重建模板才碰巧生效）。
+#    两处都同步，保证无论走不走 create 都能打进最新代码。
+for SYNC_DST in \
+  "build/pylearn/android/gradle/app/src/main/python/pylearn" \
+  "build/pylearn/android/gradle/app/build/python/sources/debug/pylearn"; do
+  if [ -d "$SYNC_DST" ]; then
+    rsync -a --delete --exclude '__pycache__' --exclude '*.pyc' pylearn/ "$SYNC_DST/"
+    echo "   pylearn/ 已同步到 $SYNC_DST"
+  fi
+done
+# 清掉 Chaquopy 的增量 app.imy，避免 Gradle 误判 UP-TO-DATE 打进旧包
+rm -f build/pylearn/android/gradle/app/build/python/assets/source/debug/chaquopy/app.imy \
+      build/pylearn/android/gradle/app/build/intermediates/assets/debug/mergeDebugAssets/chaquopy/app.imy
 
 # ---- 注入 App 图标 ----
 # Briefcase 的 create 会用自己的默认图标覆盖 res/mipmap-*，所以必须在 create

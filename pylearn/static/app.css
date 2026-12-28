@@ -1,6 +1,13 @@
 /* ==========================================================================
    PyLearn · app.css
-   设计语言：静谧深色 + 单点暖强调。所有颜色/字号/间距只能来自下面的 :root。
+   设计语言：墨玉 + 暖金 —— 静谧深色 + 单点暖强调。
+   所有颜色/字号/间距只能来自下面的 :root。
+
+   配色纪律（改色前读）：
+   1. 基底一律中性微暖（不带蓝调），避免和彩色光斑混出「廉价紫蓝渐变」；
+   2. 强调色只用琥珀金 --accent，配套 --accent-fg 保证主按钮文字对比度 ≥4.5:1；
+   3. 环境光斑低饱和、低透明度，只做玻璃质感的底，不做视觉主角；
+   4. 科目色保留 152/32/196/278/4 五个色相（间隔 ≥60°），用低饱和矿物色。
    ========================================================================== */
 
 /* 基准 16px。改这个值等于整体缩放全站（rem 全部跟随），
@@ -8,33 +15,34 @@
 html { font-size: 16px; }
 
 :root {
-  /* ---- 深色主题（默认） ---- */
-  --bg: #0F1115;
-  --panel: #161920;
-  --card: #1B1F27;
-  --border: #262B35;
-  --text: #E6E8EC;
-  --text-dim: #8B93A1;
-  --text-faint: #5A6270;
-  --accent: #6C8CFF;
-  --accent-soft: #1E2540;
-  --ok: #3FB950;
-  --warn: #D29922;
-  --err: #F85149;
+  /* ---- 深色主题（默认）：墨玉底 + 琥珀金 ---- */
+  --bg: #111113;
+  --panel: #18181B;
+  --card: #1F1F23;
+  --border: #2C2B30;
+  --text: #ECE9E3;
+  --text-dim: #A09B92;
+  --text-faint: #6E6A63;
+  --accent: #D8A862;
+  --accent-fg: #1B1610;          /* 主按钮/胶囊上的墨色文字 */
+  --accent-soft: #2E261B;
+  --ok: #6EBF8B;
+  --warn: #DFB25B;
+  --err: #E5736A;
 
   /* ---- 保留位：targetSdk 35 下系统自动 inset，不需要 CSS 安全区 ---- */
   --safe-top: 0px;
   --safe-bottom: 0px;
 
-  /* ---- 代码高亮（One Dark，深浅通用） ---- */
-  --tok-kw: #C678DD;
-  --tok-str: #98C379;
-  --tok-com: #5C6370;
-  --tok-num: #D19A66;
-  --tok-fn: #61AFEF;
-  --tok-bi: #56B6C2;
-  --tok-op: #56B6C2;
-  --tok-text: #ABB2BF;
+  /* ---- 代码高亮（柔化 One Dark，与暖墨底协调，深浅通用） ---- */
+  --tok-kw: #C99AD9;
+  --tok-str: #A3C98B;
+  --tok-com: #66635E;
+  --tok-num: #D8A86E;
+  --tok-fn: #7AB8D9;
+  --tok-bi: #79C3BF;
+  --tok-op: #79C3BF;
+  --tok-text: #D6D2CA;
 
   /* ---- 字号 ----
      用 rem 而不是 px：`html` 的 font-size 由「设置 → 字号」写入
@@ -102,27 +110,100 @@ html { font-size: 16px; }
                   0 2px 8px rgba(0, 0, 0, .18);
   --glass-shadow-hover: 0 1px 0 rgba(255, 255, 255, .10) inset,
                         0 4px 14px rgba(0, 0, 0, .24);
+
+  /* ---- 主题环境光 / 封面光晕的派生参数 ----
+     新增主题只需覆盖颜色和这四个环境光变量，不必重写 body::before 渐变。 */
+  --ambient-1: color-mix(in srgb, var(--accent) 30%, transparent);
+  --ambient-2: #8E7658;
+  --ambient-3: #4C7C67;
+  --ambient-4: #7A5C46;
+  --ambient-op: .58;
+  --glow-blend: screen;
+  --glow-op: .78;
 }
 
 html[data-theme="light"] {
-  --bg: #FAFAFA;
-  --panel: #FFFFFF;
-  --card: #F3F4F6;
-  --border: #E3E5E9;
-  --text: #1A1D22;
-  --text-dim: #5F6672;
-  --text-faint: #9AA1AC;
-  --accent: #3B5BFF;
-  --accent-soft: #EAEEFF;
-  --ok: #1A7F37;
+  /* 浅色主题：宣纸暖白 + 深琥珀，避免冷灰白的医院感 */
+  --bg: #F7F4EE;
+  --panel: #FFFDF9;
+  --card: #F0ECE3;
+  --border: #E2DCD0;
+  --text: #221F1A;
+  --text-dim: #6B655B;
+  --text-faint: #9A9286;
+  --accent: #A96E1F;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #F4E7CF;
+  --ok: #2C7A55;
   --warn: #9A6700;
-  --err: #D1242F;
-  --tok-com: #6E7681;
-  --tok-text: #24292F;
+  --err: #C4483F;
+  --tok-com: #7A746A;
+  --tok-text: #2B2721;
   --shadow: none;
+  --ambient-op: .28;
+  --glow-blend: normal;
+  --glow-op: .34;
+}
+
+/* 青瓷墨绿：深墨绿底 + 玉青强调 */
+html[data-theme="celadon"] {
+  --bg: #0E1412;
+  --panel: #151E1A;
+  --card: #1C2822;
+  --border: #2A3A32;
+  --text: #E4EDE7;
+  --text-dim: #96A99E;
+  --text-faint: #65786E;
+  --accent: #79CBA7;
+  --accent-fg: #0B1712;
+  --accent-soft: #1E352B;
+  --ok: #7ACB9A;
+  --warn: #D4B36A;
+  --err: #E07B72;
+  --tok-com: #5D7066;
+  --tok-text: #D2DDD6;
+  --ambient-1: color-mix(in srgb, var(--accent) 26%, transparent);
+  --ambient-2: #3F6B5B;
+  --ambient-3: #2E4F4A;
+  --ambient-4: #5C7260;
+  --ambient-op: .55;
+}
+
+/* 星夜靛蓝：深夜蓝底 + 冷银月强调（给偏好冷色系的用户） */
+html[data-theme="indigo"] {
+  --bg: #0F121B;
+  --panel: #161B28;
+  --card: #1D2433;
+  --border: #2B3346;
+  --text: #E6E9F2;
+  --text-dim: #9AA3B8;
+  --text-faint: #68718A;
+  --accent: #9CB4FF;
+  --accent-fg: #101526;
+  --accent-soft: #232C47;
+  --ok: #72C4A8;
+  --warn: #E2BC72;
+  --err: #EE8580;
+  --tok-com: #66708A;
+  --tok-text: #D3DAE8;
+  --ambient-1: color-mix(in srgb, var(--accent) 24%, transparent);
+  --ambient-2: #4B5B99;
+  --ambient-3: #3E5C7A;
+  --ambient-4: #5D5185;
+  --ambient-op: .55;
 }
 
 * { box-sizing: border-box; }
+
+/* 原生 <button> 在 Android WebView / Chromium 下自带 ButtonFace 浅灰白底。
+   全站按钮都自己声明背景，这里统一清零，避免深色主题里冒出刺眼白块
+   （打卡页的 .chip 曾因此变成白底黑字，与深色主题完全脱节）。 */
+button {
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
 
 html, body {
   margin: 0;
@@ -158,17 +239,16 @@ body::before {
   inset: -20%;
   z-index: 0;
   pointer-events: none;
-  /* 光斑要够亮：玻璃元素本身有不透明度，底下的光被吃掉一层，
-     太淡的话透出来只剩灰。饱和度拉到 55-70%，opacity 提到 1。 */
+  /* 光斑只负责给玻璃提供「可模糊的底」，不做视觉主角。
+     四个 --ambient-* 由当前主题派生，一键换主题时整页氛围同步替换。 */
   background:
-    radial-gradient(46% 40% at 15% 10%, color-mix(in srgb, var(--accent) 78%, transparent), transparent 66%),
-    radial-gradient(38% 34% at 85% 6%,  color-mix(in srgb, #7C4DFF 72%, transparent), transparent 66%),
-    radial-gradient(52% 44% at 75% 85%, color-mix(in srgb, #2563EB 62%, transparent), transparent 68%),
-    radial-gradient(42% 36% at 8% 92%,  color-mix(in srgb, #22D3EE 58%, transparent), transparent 68%);
-  filter: blur(36px);
-  opacity: 1;
+    radial-gradient(46% 40% at 15% 10%, var(--ambient-1), transparent 66%),
+    radial-gradient(38% 34% at 85% 6%,  var(--ambient-2), transparent 66%),
+    radial-gradient(52% 44% at 75% 85%, var(--ambient-3), transparent 68%),
+    radial-gradient(42% 36% at 8% 92%,  var(--ambient-4), transparent 68%);
+  filter: blur(42px);
+  opacity: var(--ambient-op);
 }
-html[data-theme="light"] body::before { opacity: .5; }
 
 /* 内容层要压在光斑之上，否则光斑会盖住文字 */
 .topbar, .layout, .tabbar, .statusbar { position: relative; z-index: 1; }
@@ -195,8 +275,15 @@ html[data-theme="light"] body::before { opacity: .5; }
 }
 .brand { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .brand-mark {
-  width: 10px; height: 10px; border-radius: 2px;
-  background: var(--accent);
+  width: 20px; height: 20px;
+  border-radius: 6px;
+  flex: none;
+  background: linear-gradient(135deg, var(--accent) 0%,
+              color-mix(in srgb, var(--accent) 55%, #8A5A2B) 100%);
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--accent) 32%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 40%, transparent);
+  transform: rotate(-6deg);
 }
 .brand-text {
   font-size: var(--fs-15);
@@ -414,8 +501,8 @@ html[data-theme="light"] body::before { opacity: .5; }
 .btn:active { transform: scale(.97); }
 .btn-primary {
   background: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 70%, #fff 30%);
-  color: #FFFFFF;
+  border-color: var(--accent);
+  color: var(--accent-fg);
   box-shadow: 0 1px 0 rgba(255,255,255,.18) inset,
               0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
 }
@@ -704,18 +791,26 @@ select:focus-visible, summary:focus-visible {
 .chip {
   font-size: var(--fs-12);
   color: var(--text-dim);
+  /* 显式主题化底色：深浅主题都从 --card 派生，不依赖浏览器原生按钮外观。 */
+  background: var(--card);
   border: var(--line);
   border-radius: var(--r-tag);
   padding: var(--sp-1) var(--sp-2);
   text-decoration: none;
-  min-height: 32px;
+  min-height: 36px;
   display: inline-flex; align-items: center;
+  transition: background var(--dur) ease, color var(--dur) ease,
+              border-color var(--dur) ease;
 }
-.chip:hover { background: var(--card); color: var(--text); }
-/* 选中态要「一眼看得出」：实心底 + 加粗 + 左侧一个勾。
+.chip:hover {
+  background: color-mix(in srgb, var(--card) 78%, var(--accent));
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+/* 选中态要「一眼看得出」：主色浅底 + 加粗 + 左侧一个勾。
    只用描边在深色底上太弱，用户会以为自己还没选。 */
 .chip.is-active {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 20%, var(--card));
   color: var(--text);
   border-color: var(--accent);
   font-weight: 600;
@@ -849,6 +944,23 @@ select:focus-visible, summary:focus-visible {
   font-family: inherit;
 }
 .seg-item.is-active { background: var(--accent-soft); color: var(--accent); }
+
+/* 主题一键切换的分段控件：每项带一枚双色圆点预览该主题的「底色 + 强调色」 */
+.theme-seg { flex-wrap: wrap; gap: var(--sp-1); }
+.theme-opt {
+  min-width: 0;
+  padding: 0 var(--sp-2);
+  gap: 5px;
+  font-size: var(--fs-12);
+}
+.theme-dot {
+  width: 9px; height: 9px; border-radius: 50%; flex: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 28%, transparent);
+}
+.theme-dot--dark    { background: linear-gradient(135deg, #D8A862, #111113); }
+.theme-dot--light   { background: linear-gradient(135deg, #A96E1F, #F7F4EE); }
+.theme-dot--celadon { background: linear-gradient(135deg, #79CBA7, #0E1412); }
+.theme-dot--indigo  { background: linear-gradient(135deg, #9CB4FF, #0F121B); }
 
 .lesson-nav {
   display: flex; justify-content: space-between; gap: var(--sp-3);
@@ -992,7 +1104,7 @@ select:focus-visible, summary:focus-visible {
 .save-toast {
   position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + var(--sp-5));
   transform: translateX(-50%);
-  background: var(--accent); color: #fff;
+  background: var(--accent); color: var(--accent-fg);
   padding: var(--sp-2) var(--sp-4); border-radius: 999px;
   font-size: var(--fs-13); z-index: 40;
   box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 45%, transparent);
@@ -1085,8 +1197,18 @@ select:focus-visible, summary:focus-visible {
   gap: var(--sp-3);
 }
 .subject-card {
-  display: flex; flex-direction: column; gap: var(--sp-1);
-  padding: var(--sp-4);
+  /* 两行紧凑网格：第一行「图标 + 科目名 + 题量徽章」，第二行副标题。
+     原来纵向排 4 行，一张卡占 130px+，手机上首屏只放得下 2.5 张卡；
+     改成横向组合后约 88px，一屏能看到 4 张，五门科目的辨识也更快。 */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "icon name count"
+    "icon sub  sub";
+  align-items: center;
+  column-gap: var(--sp-3);
+  row-gap: 2px;
+  padding: var(--sp-3) var(--sp-4);
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   backdrop-filter: blur(var(--glass-blur)) saturate(180%);
@@ -1110,13 +1232,51 @@ select:focus-visible, summary:focus-visible {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-.subject-icon { font-size: 26px; line-height: 1; }
-.subject-name { font-weight: 600; font-size: var(--fs-15); }
-.subject-count { font-size: var(--fs-12); color: var(--accent); }
+/* 图标底座用本科目的 --glow-a 着色：比外围光晕更清晰，
+   深浅主题下都能一眼区分五门科目，不靠emoji本身猜颜色。 */
+.subject-icon {
+  grid-area: icon;
+  width: 38px; height: 38px;
+  display: grid; place-items: center;
+  font-size: 22px; line-height: 1;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--glow-a, var(--accent)) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glow-a, var(--accent)) 30%, transparent);
+}
+.subject-name {
+  grid-area: name;
+  font-weight: 600; font-size: var(--fs-15);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.subject-count {
+  grid-area: count;
+  justify-self: end;
+  font-size: var(--fs-11);
+  white-space: nowrap;
+  padding: 2px var(--sp-2);
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--glow-a, var(--accent)) 62%, var(--text));
+  background: color-mix(in srgb, var(--glow-a, var(--accent)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glow-a, var(--accent)) 28%, transparent);
+}
 .subject-sub {
-  font-size: var(--fs-12); color: var(--text-faint); line-height: 1.5;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  grid-area: sub;
+  margin: 0;
+  font-size: var(--fs-12); color: var(--text-faint); line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* 宽屏下科目卡是 3 列，横排会挤，回到原来的纵向四行排版 */
+@media (min-width: 768px) {
+  .subject-card {
+    display: flex; flex-direction: column; align-items: flex-start;
+    gap: var(--sp-1); padding: var(--sp-4);
+  }
+  .subject-icon { width: auto; height: auto; display: block; font-size: 26px;
+                  background: none; border: none; }
+  .subject-count { align-self: flex-start; font-size: var(--fs-12); }
+  .subject-sub { -webkit-line-clamp: 2; }
 }
 
 @media (max-width: 1023px) {
@@ -1200,6 +1360,11 @@ select:focus-visible, summary:focus-visible {
      按钮（课程页的「下一课」、题库页的「再来五道」）会被 Tab 条压住点不到 ——
      这正是「下一题按钮被挡住」的成因。留出 tabbar 高度 + 一档间距。 */
   .content { padding: var(--sp-4) var(--sp-4) calc(var(--tabbar-h) + var(--sp-4)); }
+  /* 「我的」页右下角有固定的设置胶囊（高 44px），底部再多留一档，
+     否则滚到底时「导出 HTML」等操作按钮会被胶囊压住。 */
+  body:has(.morph-trigger) .content {
+    padding-bottom: calc(var(--tabbar-h) + 96px);
+  }
 
   /* 控制台在手机上独立成 Tab 页，右栏不再显示 —— 所以课程页/练习页的输出
      必须走 .run-output 就地显示，否则点了「运行示例」什么都看不到。 */
@@ -1330,11 +1495,12 @@ html[data-theme="light"] .search-hl {
   --heat-labels-w: 20px;
 }
 html[data-theme="light"] {
-  --heat-0: #EBEDF0;
-  --heat-1: #C6E48B;
-  --heat-2: #7BC96F;
-  --heat-3: #239A3B;
-  --heat-4: #196127;
+  /* 浅色热力图：暖灰底 + 柔和墨绿阶，和宣纸底色不打架 */
+  --heat-0: #E9E4D9;
+  --heat-1: #C3D9C6;
+  --heat-2: #8EBEA0;
+  --heat-3: #4E9874;
+  --heat-4: #24674B;
 }
 
 .heat-head {
@@ -1373,7 +1539,7 @@ html[data-theme="light"] {
 .year-tab:hover { color: var(--text); background: var(--card); }
 .year-tab.is-active {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-fg);
   font-weight: 600;
 }
 
@@ -1700,6 +1866,11 @@ html[data-theme="light"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--sp-3) var(--sp-4);
   }
+  /* 「我的」页只有 3 个短指标，三列一行比 2+1 换行更紧凑整齐 */
+  .stat-row--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
   .stat-num { font-size: var(--fs-16); }
   .stat-label { white-space: normal; }
   .act-title { font-size: var(--fs-13); }
@@ -1833,7 +2004,7 @@ html[data-theme="light"] {
   transition: background .15s ease;
 }
 
-.web-site:active { background: #22272F; }
+.web-site:active { background: var(--card); }
 
 .web-site-icon {
   display: flex;
@@ -2126,18 +2297,18 @@ html[data-theme="light"] {
    JS 会算按钮和面板的 rect，写 --morph-* 变量。 */
 .morph-trigger {
   position: fixed;
-  right: var(--sp-4);
-  bottom: calc(var(--tabbar-h) + var(--sp-4));
+  right: var(--sp-3);
+  bottom: calc(var(--tabbar-h) + var(--sp-3));
   z-index: 60;
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: 0 var(--sp-4);
-  height: 48px;
+  padding: 0 var(--sp-3);
+  height: 44px;
   border: none;
   border-radius: 999px;             /* 胶囊 */
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-fg);
   font-size: var(--fs-14);
   font-weight: 600;
   font-family: inherit;
@@ -2634,9 +2805,9 @@ html.se-active, html.se-active body {
    亮背景上把文字压暗，暗背景上提亮。
    用 --chrome-fg / --chrome-bg 两个变量，避免每个子元素单独判断。 */
 .topbar.is-on-light {
-  --chrome-fg: #12151C;
-  --chrome-dim: #3A4150;
-  --glass-bg: color-mix(in srgb, #FFFFFF 62%, transparent);
+  --chrome-fg: #221F1A;
+  --chrome-dim: #5C554A;
+  --glass-bg: color-mix(in srgb, #FFFDF9 66%, transparent);
 }
 .topbar.is-on-light .brand-text,
 .topbar.is-on-light .brand-mark { color: var(--chrome-fg); }
@@ -2676,12 +2847,12 @@ html.se-active, html.se-active body {
   background:
     radial-gradient(
       42% 42% at 34% 38%,
-      color-mix(in srgb, var(--glow-a, #6C8CFF) 54%, transparent),
+      color-mix(in srgb, var(--glow-a, #D8A862) 54%, transparent),
       transparent 70%
     ),
     radial-gradient(
       38% 38% at 68% 64%,
-      color-mix(in srgb, var(--glow-b, #7C4DFF) 46%, transparent),
+      color-mix(in srgb, var(--glow-b, #7FA98F) 46%, transparent),
       transparent 72%
     );
   filter: blur(42px);
@@ -2703,12 +2874,12 @@ html.se-active, html.se-active body {
 @property --glow-a {
   syntax: "<color>";
   inherits: true;
-  initial-value: #6C8CFF;
+  initial-value: #D8A862;
 }
 @property --glow-b {
   syntax: "<color>";
   inherits: true;
-  initial-value: #7C4DFF;
+  initial-value: #7FA98F;
 }
 
 /* 封面图容器：光晕的宿主 */
@@ -2727,33 +2898,37 @@ html.se-active, html.se-active body {
 .cover--css::before {
   content: "";
   position: absolute;
-  /* ⚠️ z-index 必须是 0，不是 -1。
-     卡片自己的 `background: linear-gradient(var(--card)...) padding-box`
-     是不透明的，`z-index: -1` 会把光晕压到这层背景**下面** ——
-     实测表现为「光晕完全看不见，只剩卡片边缘一点点」。
-     改成 0：光晕浮在卡片背景之上、内容之下（内容是 z-index:1）。
-     配合上面的 `opacity` 和 `mix-blend` 不会是「糊一层色」，
-     因为 radial-gradient 的边缘本来就是透明的。 */
-  z-index: 0;
+  /* ⚠️ 卡片建立 `isolation: isolate` 层叠上下文后，负 z-index 的伪元素
+     仍画在卡片背景之上、内容（层级 1）之下。用 -1 让卡片文字始终
+     不被光晕染色，同时光晕能溢出到卡片外形成环境光。
+     （不要再写第二个 z-index 覆盖它 —— 之前同时写了 0 和 -1，注释与
+     实际生效值矛盾，排查时极易误导。） */
+  z-index: -1;
   /* ⚠️ 溢出范围要够大（-42% / -30%），否则光晕被卡片自身的
      背景色盖住 —— 第一版用 -28%/-18%，实测「几乎看不见」，
      因为 radial-gradient 的有效发光区在中心 30~40%，
      外扩不够的话整团光都落在卡片内部，被不透明的 --card 背景挡住。
      光晕必须主要落在卡片**外面**才看得见。 */
   inset: -42% -30% -34%;
-  z-index: -1;
   pointer-events: none;
   background:
     radial-gradient(38% 38% at 32% 38%,
-      color-mix(in srgb, var(--glow-a, #6C8CFF) 76%, transparent), transparent 68%),
+      color-mix(in srgb, var(--glow-a, #D8A862) 76%, transparent), transparent 68%),
     radial-gradient(34% 34% at 68% 62%,
-      color-mix(in srgb, var(--glow-b, #7C4DFF) 64%, transparent), transparent 70%);
-  /* 叠加模式：光晕和卡片底色融合，而不是盖一层粉 */
-  mix-blend-mode: screen;
+      color-mix(in srgb, var(--glow-b, #7FA98F) 64%, transparent), transparent 70%);
+  /* 深色底用 screen 让光晕融入背景；浅色底 screen 会把彩色洗成白
+     （任何颜色 screen 白都等于白），所以浅色必须切回 normal 并降透明度，
+     见下面的 html[data-theme="light"] 覆盖。 */
+  mix-blend-mode: var(--glow-blend, screen);
   filter: blur(30px);
-  opacity: .78;
+  opacity: var(--glow-op, .78);
   transition: opacity var(--dur-fluid) ease;
 }
+html[data-theme="light"] .cover--css::before {
+  mix-blend-mode: normal;
+  opacity: .34;
+}
+html[data-theme="light"] .cover--css:hover::before { opacity: .48; }
 .cover--css:hover::before { opacity: 1; }
 .cover > img {
   position: relative;

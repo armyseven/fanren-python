@@ -42,6 +42,21 @@ import urllib.parse
 import urllib.request
 from html import unescape
 
+# ---- 跟随 App 主题（四套一键替换） --------------------------------------
+# 教程页是独立 HTML 文档，读不到 app.css。web_routes 会按当前主题的 Cookie
+# 在 <html> 上写 data-theme，这里只提供纯 CSS 变量覆盖 —— 绝不注入脚本。
+THEME_CSS = """<style>
+html[data-theme="light"] { --bg:#F7F4EE; --card:#F0ECE3; --border:#E2DCD0;
+  --text:#221F1A; --dim:#6B655B; --accent:#A96E1F;
+  --tok-com:#7A746A; --tok-text:#2B2721; }
+html[data-theme="celadon"] { --bg:#0E1412; --card:#1C2822; --border:#2A3A32;
+  --text:#E4EDE7; --dim:#96A99E; --accent:#79CBA7;
+  --tok-com:#5D7066; --tok-text:#D2DDD6; }
+html[data-theme="indigo"] { --bg:#0F121B; --card:#1D2433; --border:#2B3346;
+  --text:#E6E9F2; --dim:#9AA3B8; --accent:#9CB4FF;
+  --tok-com:#66708A; --tok-text:#D3DAE8; }
+</style>"""
+
 # ---- 站点配置 ----------------------------------------------------------
 
 #: 允许代理的站点。**新增站点必须加在这里**，不要放开通配 ——
@@ -745,11 +760,12 @@ def _wrap(inner: str, title: str, site: str, host: str, path: str,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{safe_title}</title>
+{THEME_CSS}
 <style>
 :root {{
-  --bg: #0F1115; --card: #1B1F27; --border: #262B35;
-  --text: #E6E8EC; --dim: #8B93A1; --accent: #6C8CFF;
-  --tok-kw: #C678DD; --tok-str: #98C379; --tok-com: #5C6370; --tok-num: #D19A66;
+  --bg: #111113; --card: #1F1F23; --border: #2C2B30;
+  --text: #ECE9E3; --dim: #A09B92; --accent: #D8A862;
+  --tok-kw: #C99AD9; --tok-str: #A3C98B; --tok-com: #66635E; --tok-num: #D8A86E;
 }}
 * {{ box-sizing: border-box; }}
 html {{ -webkit-text-size-adjust: 100%; }}
@@ -789,7 +805,7 @@ a:active {{ opacity: .7; }}
 
 /* 代码：深色底 + 自己横向滚，不撑破页面 */
 pre {{
-  background: #12151C; border: 1px solid var(--border); border-radius: 8px;
+  background: #18181B; border: 1px solid var(--border); border-radius: 8px;
   padding: 14px; margin: 14px 0; overflow-x: auto;
   font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
   font-size: 14px; line-height: 1.6;
@@ -828,8 +844,8 @@ div.example_code::after {{
   display: block;
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px dashed #2A3040;
-  color: #5A6270;
+  border-top: 1px dashed #332F2A;
+  color: #6E6A63;
   font-size: 12px;
   font-family: -apple-system, "PingFang SC", sans-serif;
   text-align: center;
@@ -840,7 +856,7 @@ code {{
   background: var(--card); border: 1px solid var(--border);
   border-radius: 4px; padding: 2px 5px;
   font-family: "JetBrains Mono", Consolas, monospace; font-size: .9em;
-  color: #E6E8EC;
+  color: #ECE9E3;
 }}
 
 /* 表格：横向滚 + 首列不收缩 */
@@ -880,7 +896,7 @@ div.example h2.example {{
   border: 0; color: var(--dim); font-weight: 600;
 }}
 div.example_code {{
-  background: #12151C; border-radius: 6px; padding: 12px;
+  background: #18181B; border-radius: 6px; padding: 12px;
   overflow-x: auto; font-family: "JetBrains Mono", Consolas, monospace;
   font-size: 14px; line-height: 1.65;
 }}
@@ -894,27 +910,27 @@ div.example_code {{
    #ABB2BF —— 表现是「代码有 span、类名也对，但颜色全是灰白，高亮完全失效」。
    所以每条高亮规则都必须带上父容器 `div.example_code`，权重才压得住。
    这也是为什么第一版高亮「看起来没生效」—— 不是颜色写错，是权重不够。 */
-div.example_code span {{ color: #ABB2BF; }}
-div.example_code .hl-default    {{ color: #ABB2BF; }}
-div.example_code .hl-code       {{ color: #ABB2BF; }}
-div.example_code .hl-brackets   {{ color: #56B6C2; }}
-div.example_code .hl-comment    {{ color: #7F848E; font-style: italic; }}
-div.example_code .hl-quotes     {{ color: #98C379; }}
-div.example_code .hl-string     {{ color: #98C379; }}
-div.example_code .hl-identifier {{ color: #61AFEF; }}
-div.example_code .hl-builtin    {{ color: #56B6C2; font-weight: 600; }}
-div.example_code .hl-reserved   {{ color: #C678DD; font-weight: 700; }}
-div.example_code .hl-types      {{ color: #E5C07B; font-weight: 600; }}
-div.example_code .hl-inlinedoc  {{ color: #61AFEF; }}
-div.example_code .hl-var        {{ color: #E06C75; }}
-div.example_code .hl-url        {{ color: #61AFEF; text-decoration: underline; }}
-div.example_code .hl-special    {{ color: #D19A66; }}
-div.example_code .hl-number     {{ color: #D19A66; font-weight: 600; }}
-div.example_code .hl-inlinetags {{ color: #61AFEF; }}
-div.example_code .hl-gutter     {{ background-color: transparent; color: #4B5263; }}
+div.example_code span {{ color: #D6D2CA; }}
+div.example_code .hl-default    {{ color: #D6D2CA; }}
+div.example_code .hl-code       {{ color: #D6D2CA; }}
+div.example_code .hl-brackets   {{ color: #79C3BF; }}
+div.example_code .hl-comment    {{ color: #7A746A; font-style: italic; }}
+div.example_code .hl-quotes     {{ color: #A3C98B; }}
+div.example_code .hl-string     {{ color: #A3C98B; }}
+div.example_code .hl-identifier {{ color: #7AB8D9; }}
+div.example_code .hl-builtin    {{ color: #79C3BF; font-weight: 600; }}
+div.example_code .hl-reserved   {{ color: #C99AD9; font-weight: 700; }}
+div.example_code .hl-types      {{ color: #E0B66B; font-weight: 600; }}
+div.example_code .hl-inlinedoc  {{ color: #7AB8D9; }}
+div.example_code .hl-var        {{ color: #E08C84; }}
+div.example_code .hl-url        {{ color: #7AB8D9; text-decoration: underline; }}
+div.example_code .hl-special    {{ color: #D8A86E; }}
+div.example_code .hl-number     {{ color: #D8A86E; font-weight: 600; }}
+div.example_code .hl-inlinetags {{ color: #7AB8D9; }}
+div.example_code .hl-gutter     {{ background-color: transparent; color: #5B5750; }}
 .showbtn {{
   display: inline-block; margin-top: 10px; padding: 8px 14px;
-  background: rgba(108,140,255,.14); border: 1px solid rgba(108,140,255,.3);
+  background: rgba(216,168,98,.14); border: 1px solid rgba(216,168,98,.3);
   border-radius: 6px; color: var(--accent); font-size: 14px;
 }}
 
@@ -967,7 +983,7 @@ div.links ul {{ margin: 0; padding-left: 20px; font-size: 15px; }}
   border-left: 3px solid transparent;
   -webkit-tap-highlight-color: transparent;
 }}
-.toc-item:active {{ background: #22272F; }}
+.toc-item:active {{ background: var(--card); }}
 /* 当前页：左侧蓝色条 + 高亮 */
 .toc-item.is-current {{
   border-left-color: var(--accent);
@@ -1261,9 +1277,10 @@ def _render_index(site: str, host_key: str, groups: list[dict]) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{site} · 目录</title>
+{THEME_CSS}
 <style>
-:root {{ --bg:#0F1115; --card:#1B1F27; --border:#262B35; --text:#E6E8EC;
-        --dim:#8B93A1; --accent:#6C8CFF; }}
+:root {{ --bg:#111113; --card:#1F1F23; --border:#2C2B30; --text:#ECE9E3;
+        --dim:#A09B92; --accent:#D8A862; }}
 * {{ box-sizing:border-box; }}
 html {{ -webkit-text-size-adjust:100%; }}
 body {{ margin:0; padding:0 16px 96px; background:var(--bg); color:var(--text);
@@ -1289,7 +1306,7 @@ body {{ margin:0; padding:0 16px 96px; background:var(--bg); color:var(--text);
   border-radius:8px; color:var(--text); text-decoration:none;
   font-size:16px; -webkit-tap-highlight-color:transparent;
 }}
-.idx-item:active {{ background:#22272F; }}
+.idx-item:active {{ background:var(--card); }}
 .idx-item svg {{ width:18px; height:18px; flex:none; color:var(--dim); }}
 .empty {{ color:var(--dim); padding:32px 0; text-align:center; }}
 </style>

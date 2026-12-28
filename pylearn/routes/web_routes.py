@@ -16,11 +16,31 @@ from pylearn import config
 from pylearn.engine import webproxy
 from pylearn.templating import render
 
+THEME_KEYS = {"dark", "light", "celadon", "indigo"}
+
 
 def _base(**extra) -> dict:
     from pylearn.routes.pages import _base as pages_base
 
     return pages_base(**extra)
+
+
+def _theme_attr(handler) -> str:
+    """从 Cookie 读当前主题，给独立教程页的 <html> 打 data-theme。
+
+    教程正文页不用 base.html，无法继承 app.js 的主题切换；主 App 换主题时
+    同步写 pylearn.theme Cookie，这里只读白名单值，不注入脚本。
+    """
+    cookie = handler.headers.get("Cookie") or ""
+    for part in cookie.split(";"):
+        key, _, value = part.strip().partition("=")
+        if key == "pylearn.theme" and value in THEME_KEYS:
+            return f' data-theme="{value}"'
+    return ""
+
+
+def _apply_theme(html: str, attr: str) -> str:
+    return html.replace('<html lang="zh-CN">', f'<html lang="zh-CN"{attr}>', 1)
 
 
 def index(handler) -> None:
@@ -39,7 +59,8 @@ def site_index(handler, site: str) -> None:
     if not result["ok"]:
         handler.send_html(_error_page(site, result.get("error", "抓取失败")), 502)
         return
-    handler._send(200, result["html"].encode("utf-8"),
+    html = _apply_theme(result["html"], _theme_attr(handler))
+    handler._send(200, html.encode("utf-8"),
                   "text/html; charset=utf-8", {"Cache-Control": "no-store"})
 
 
@@ -71,7 +92,8 @@ def page(handler, site: str, path: str) -> None:
     if not result["ok"]:
         handler.send_html(_error_page(site, result.get("error", "抓取失败")), 502)
         return
-    handler._send(200, result["html"].encode("utf-8"),
+    html = _apply_theme(result["html"], _theme_attr(handler))
+    handler._send(200, html.encode("utf-8"),
                   "text/html; charset=utf-8", {"Cache-Control": "no-store"})
 
 

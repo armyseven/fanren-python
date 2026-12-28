@@ -53,20 +53,22 @@
   <h2 class="section-title">全部科目</h2>
   <div class="subject-grid">
     {% for s in subjects_list %}
-    {# 每门科目一个固定色相：Python 青绿 152、Linux 橙 32、Docker 天蓝 196、
-       K8s 紫 278、驾照 红 4。
+    {# 每门科目一个固定色相：Python 青玉 152、Linux 陶橙 32、Docker 石青 196、
+       K8s 暮紫 278、驾照 朱砂 4。
 
-       两个教训：
+       三个约束：
        1. 不能用「按序号递增色相」—— 实测 220/246/272 全是蓝紫，
           相邻卡片看着毫无区别。
        2. 色相之间要留够间隔（≥60°）。Docker 原本用 212、K8s 用 246，
           只差 34°，在深色底 + blur 之后几乎分不出来，
-          实测「蓝卡右侧渗出紫调」。改成 196 / 278（差 82°）才分得开。 #}
+          实测「蓝卡右侧渗出紫调」。改成 196 / 278（差 82°）才分得开。
+       3. 饱和度压到 46~56%（原 82/78% 在墨玉底上像霓虹灯），
+          改用低饱和矿物色，和「墨玉 + 暖金」的整体配色才协调。 #}
     {% set subject_hue = {'py': 152, 'linux': 32, 'docker': 196, 'k8s': 278, 'driving': 4} %}
     <a class="subject-card cover cover--css"
        href="/practice?subject={{ s.key }}" data-se=".subject-card" data-drag
-       style="--glow-a: hsl({{ subject_hue.get(s.key, 220) }} 82% 62%);
-              --glow-b: hsl({{ (subject_hue.get(s.key, 220) + 60) % 360 }} 78% 58%);">
+       style="--glow-a: hsl({{ subject_hue.get(s.key, 152) }} 56% 54%);
+              --glow-b: hsl({{ (subject_hue.get(s.key, 152) + 60) % 360 }} 46% 50%);">
       <span class="subject-icon" aria-hidden="true">{{ s.icon }}</span>
       <span class="subject-name">{{ s.name }}</span>
       <span class="subject-count">{{ s.total }} 题</span>
@@ -92,12 +94,12 @@
 <section class="stage-grid stagger">
   {% for stage in stages %}
   {# cover-glow：封面取色光晕。
-     这里没有真实图片，所以用阶段序号做色相偏移生成主色 ——
-     每个阶段一个颜色，卡片底部透出一团柔光，切换/滚动时不刺眼。
+     十重境界统一用「青玉 → 石青」的小幅色相递进（158→203），
+     不用原来 220→454 的彩虹扫色 —— 那会盖过琥珀金主色、显得杂乱。
      JS 的 initCoverGlow 只处理 <img>，纯 CSS 的光晕不需要 JS。 #}
   <article class="card stage-card cover cover--css"
-           style="--glow-a: hsl({{ 220 + loop.index0 * 26 }} 82% 62%);
-                  --glow-b: hsl({{ 280 + loop.index0 * 26 }} 78% 58%);">
+           style="--glow-a: hsl({{ 158 + loop.index0 * 5 }} 52% 52%);
+                  --glow-b: hsl({{ 190 + loop.index0 * 5 }} 44% 50%);">
     <header class="stage-head">
       <span class="stage-badge">L{{ stage.stage }}</span>
       <h2 class="stage-title">{{ stage.title }}</h2>

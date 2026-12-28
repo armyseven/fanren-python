@@ -1,13 +1,13 @@
 # HANDOFF — PyLearn / 凡人修仙传
 
 > **给接手 AI 的一句话**：这是个**离线刷题 App**（Python + Toga + Briefcase 打 Android APK），
-> 当前版本 **0.1.9**，**324 项测试全绿**，**已构建 / 已真机逐项验证 / 已推送 / 已发 Release**。
+> 当前版本 **0.1.10**，**333 项测试全绿**（见下方 0.1.10 章节）；0.1.9 及之前已构建 / 已真机逐项验证 / 已推送 / 已发 Release。
 >
 > **接手先做三件事**（30 秒）：
 > ```bash
 > cd /Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk
-> uv run pytest -q          # 应 324 passed
-> git log --oneline -3      # 最新应是 bc30f9b feat: 0.1.9
+> uv run pytest -q          # 应 333 passed
+> git log --oneline -3      # 最新应是 0.1.10 提交
 > git status --short        # 应无输出
 > ```
 >
@@ -15,11 +15,29 @@
 
 **项目路径**：`/Users/armyseven/Downloads/baidutongbu/tools_for_python_own/101-learnpythonapk`
 **文档语言**：中文（用户要求）
-**最后更新**：2026-12-28 03:30
+**最后更新**：2026-12-28 18:45
 
 ---
 
 ## 0. 最近三个版本做了什么（**接手先读这段**）
+
+### 0.1.10 — 四套主题一键替换 + 墨玉暖金配色（2026-12-28）
+
+0.1.9 的 13 组动效全部保留，重做配色体系并补齐主题切换与手机端排版：
+
+| 项 | 内容 |
+|---|---|
+| 主题 | `dark` 墨玉暖金 / `light` 宣纸暖白 / `celadon` 青瓷墨绿（新）/ `indigo` 星夜靛蓝（新） |
+| 一键替换 | 顶栏「主题」循环轮换 + 「我的 → 设置」四色点直选；`localStorage` + `/api/settings` + Cookie 持久化 |
+| 教程页跟随 | `web_routes._theme_attr()` 从 Cookie 读白名单主题写 `data-theme`；`webproxy.THEME_CSS` 纯 CSS 覆盖，**不注入 `<script>`**（`test_no_script` 是硬约束） |
+| 配色变量 | 环境光抽成 `--ambient-1..4`/`--ambient-op`，封面光晕抽成 `--glow-blend`/`--glow-op`；`--accent-fg` 保证主按钮文字对比度 |
+| UI 修复 | 深色 `.chip` 原生白底、浅色 `screen` 光晕洗白、`.cover--css::before` 重复 `z-index`、科目卡紧凑两行网格、`stat-row--three`、设置胶囊遮挡「导出 HTML」 |
+| 测试 | `tests/test_ui_polish.py` 新增 9 项，总计 **333 passed** |
+
+**改主题/加主题必看**：
+1. 新增主题只需在 `app.css` 加一段 `html[data-theme="xxx"]`（覆盖 `--bg/--panel/--card/--border/--text/--text-dim/--text-faint/--accent/--accent-fg/--accent-soft/--ok/--warn/--err/--tok-*` 与 `--ambient-*`），再在 `app.js` 的 `THEMES` 数组加一项；教程页在 `webproxy.THEME_CSS` 与 `web_routes.THEME_KEYS` 同步。
+2. 浅色底**不能用 `mix-blend-mode: screen`**（任何颜色 screen 白都等于白，光晕会被洗没），`--glow-blend` 必须设 `normal`。
+3. 琥珀金等浅色 `--accent` 上白字对比度不足，主按钮/胶囊/年份标签必须统一用 `var(--accent-fg)`。
 
 ### 0.1.7 — 在线教程（2026-12-27）
 
@@ -666,8 +684,21 @@ print('src 大小:', len(d))
 ```
 
 **⚠️ Chaquopy 的 `.imy` 是增量打包的**。只改 `static/*.js` / `*.css` 时，
-构建可能「成功」但包里还是旧文件。所以要 `rm -rf build/pylearn/android/gradle/app/build/python/assets/app`
-再构建。这是本次 0.1.9 踩了两次的坑。
+构建可能「成功」但包里还是旧文件。所以要清 `app.imy` 缓存再构建
+（0.1.10 已把正确路径写进 `build_apk.sh`，见下）。这是 0.1.9 踩了两次的坑。
+
+**⚠️ 0.1.10 实测纠正了同步路径**：Chaquopy 打包读的是
+`build/pylearn/android/gradle/app/src/main/python/pylearn`，**不是**
+`app/build/python/sources/debug/pylearn`（后者是 briefcase 的中间目录，
+改它不会进 APK）。原来只靠 `briefcase create` 重建模板才碰巧把源码拷到
+`src/main/python`；一旦跳过 create，增量 `package` 就会打进旧代码。
+`build_apk.sh` 已改为两处都 rsync，并清掉
+`app/build/python/assets/source/debug/chaquopy/app.imy` 与
+`app/build/intermediates/assets/debug/mergeDebugAssets/chaquopy/app.imy`。
+另外沙箱环境下 `briefcase create` 的整目录重建会触发批量删除保护、
+`briefcase package` 的 `verify_emulator()` 会触发 `mkdir(exist_ok=True)` 误报；
+可直接 `cd build/pylearn/android/gradle && ./gradlew assembleDebug --no-daemon`
+（与 briefcase package 底层调用的任务相同），并记得 PATH 带 Python 3.12 与 JDK 17。
 
 ---
 

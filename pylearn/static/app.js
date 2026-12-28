@@ -4,33 +4,61 @@
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-/* ---------- 主题 ---------- */
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  try { localStorage.setItem('pylearn.theme', theme); } catch (_) {}
+/* ---------- 主题：四套配色，一键替换 ---------- */
+const THEMES = [
+  { key: 'dark',    name: '墨玉暖金' },
+  { key: 'light',   name: '宣纸暖白' },
+  { key: 'celadon', name: '青瓷墨绿' },
+  { key: 'indigo',  name: '星夜靛蓝' },
+];
+
+function applyTheme(theme, announce = false) {
+  const valid = THEMES.some(t => t.key === theme) ? theme : 'dark';
+  document.documentElement.dataset.theme = valid;
+  try {
+    localStorage.setItem('pylearn.theme', valid);
+    // 独立教程页读不到 app.js，靠同源 Cookie 同步主题（web_routes.py）
+    document.cookie = `pylearn.theme=${valid}; path=/; max-age=31536000`;
+  } catch (_) {}
+  $$('[data-theme-value]').forEach(b =>
+    b.classList.toggle('is-active', b.dataset.themeValue === valid));
+  const meta = THEMES.find(t => t.key === valid);
+  const toggle = $('#theme-toggle');
+  if (toggle && meta) {
+    toggle.title = `当前：${meta.name}，点击切换下一套`;
+    toggle.setAttribute('aria-label', `当前主题：${meta.name}，点击切换下一套`);
+  }
+  if (announce && meta) showToast(`已切换：${meta.name}`);
+}
+
+function saveTheme(theme) {
+  fetch('/api/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ theme }),
+  }).catch(() => {});
 }
 
 function initTheme() {
   let theme = 'dark';
   try { theme = localStorage.getItem('pylearn.theme') || 'dark'; } catch (_) {}
   applyTheme(theme);
+
   $$('[data-theme-value]').forEach(btn => {
-    btn.classList.toggle('is-active', btn.dataset.themeValue === theme);
     btn.addEventListener('click', () => {
-      applyTheme(btn.dataset.themeValue);
-      $$('[data-theme-value]').forEach(b => b.classList.toggle('is-active', b === btn));
-      fetch('/api/settings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ theme: btn.dataset.themeValue }),
-      }).catch(() => {});
+      applyTheme(btn.dataset.themeValue, true);
+      saveTheme(btn.dataset.themeValue);
     });
   });
+
+  /* 顶栏「主题」一键轮换：墨玉 → 宣纸 → 青瓷 → 星夜 → 墨玉 */
   const toggle = $('#theme-toggle');
   if (toggle) {
     toggle.addEventListener('click', () => {
-      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      applyTheme(next);
+      const idx = THEMES.findIndex(t => t.key === document.documentElement.dataset.theme);
+      const next = THEMES[(idx + 1) % THEMES.length];
+      applyTheme(next.key, true);
+      saveTheme(next.key);
     });
   }
 }
