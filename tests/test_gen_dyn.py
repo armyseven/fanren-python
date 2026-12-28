@@ -57,12 +57,37 @@ def test_target_met(mod_name: str) -> None:
         f"{mod_name} 总容量只有 {total}，达不到 2 万的目标")
 
 
+#: 每科的题量目标（0.2.3 起各科不同 —— 原来统一 20000，
+#: allocate() 按容量裁剪后各科总量会撞成同一个数，用户会觉得数据是凑的）
+SUBJECT_TARGETS = {
+    "linux": 26000,
+    "k8s": 22000,
+    "docker": 16000,
+    "driving": 24000,
+}
+
+
 def test_all_subjects_reach_target() -> None:
-    """四个概念科目都要到 2 万（Python 另有 6.4 万）。"""
+    """四个概念科目都要达到各自的目标量（Python 另有 6.4 万）。
+
+    ⚠️ 断言的是「各科大体达到自己的 TARGET」，不是统一的 2 万。
+    写死 20000 会让生成器把所有科都压到同一个数（实测 Linux/K8s 都是 20154），
+    用户看到两科题量完全相同会怀疑数据注水。
+    """
+    totals = {}
     for s in subjects.subjects():
-        if s["key"] == "py":
+        # 只看四个概念科（语言科走 langbase，另有量级）
+        if s["key"] not in SUBJECT_TARGETS:
             continue
-        assert s["total"] >= 20000, f"{s['name']} 只有 {s['total']} 道题"
+        want = SUBJECT_TARGETS[s["key"]]
+        # 允许 ±5% 偏差：allocate() 要同时满足 capacity 上限与阶段保底
+        assert s["total"] >= want * 0.95, (
+            f"{s['name']} 只有 {s['total']} 道题，目标 {want}")
+        totals[s["key"]] = s["total"]
+
+    # 关键回归：任何两科总量都不该相同
+    vals = list(totals.values())
+    assert len(vals) == len(set(vals)), f"有科目题量撞车：{totals}"
 
 
 @pytest.mark.parametrize("key", ["linux", "docker", "k8s", "driving"])

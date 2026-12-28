@@ -754,10 +754,7 @@ FAMILIES = [
               6, 2, 6, _build_drain_evict, variant_dim=20),
 ]
 
-TARGET = 20000
 
-TARGET = 20000
-
-
+TARGET = 22000   # 与其他科区分开（原统一 20000 会让各科总量撞车）
 #: 注册时实测真实容量（手写容量必有偏差，实测不会）
 finalize(FAMILIES)
