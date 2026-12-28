@@ -1662,7 +1662,12 @@ select:focus-visible, summary:focus-visible {
   .sidebar {
     position: fixed;
     top: var(--topbar-h);
-    bottom: 0;
+    /* ⚠️ bottom 必须让开 Tab 栏**加它的上浮间距**，不能是 0。
+       抽屉是 fixed 全屏高，`bottom: 0` 会让它一直延伸到屏幕最底部，
+       课程树最后几项就压在悬浮 Tab 栏底下 —— 滚到底也露不出来。
+       Tab 栏是 `bottom: 8px` + 高 62px，所以总共要让 70px。
+       （`--tabbar-h` 已经 = 栏高 62 + 上浮 8 = 70，直接用。） */
+    bottom: var(--tabbar-h);
     left: 0;
     width: 280px;
     z-index: 30;
@@ -1702,14 +1707,12 @@ select:focus-visible, summary:focus-visible {
        想要的「内部滚动独立一层」用 `overscroll-behavior` 就够了。 */
     overscroll-behavior: contain;
   }
-  /* 底部占位：课程树最后几章（L7~L9）会被悬浮 Tab 栏压住。
-     用伪元素而不是 padding-bottom —— 滚动容器末端 padding 会被折叠。
-     ⚠️ 必须写在媒体查询**内部**、`.sidebar` 规则**之后**，
-     否则桌面布局（sidebar 是普通栏，不是抽屉）会多出一块空白。 */
+  /* 底部占位：`bottom: var(--tabbar-h)` 已经让开了 Tab 栏，
+     这里只需一点点呼吸空间（不需要再重复一个 tabbar 高度）。 */
   .sidebar::after {
     content: "";
     display: block;
-    height: calc(var(--tabbar-h) + 24px);
+    height: 24px;
   }
   .sidebar.is-open { transform: translate3d(0, 0, 0); }
   /* 动画进行中：摘掉 backdrop-filter，动画结束由 JS 移除这个类。
