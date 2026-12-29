@@ -923,7 +923,24 @@ function initUpdate() {
       badge.hidden = true;
       if (info.release_url && release) release.href = info.release_url;
       if (!info.ok) { say(info.error || '检查失败，请稍后重试', true); return; }
-      if (info.notes) { notes.textContent = info.notes; notes.hidden = false; }
+      if (info.notes) {
+        /* ⚠️ Release 的 notes 是 Markdown，直接 textContent 会露出标记符号：
+           `---` 显示成 `--`、`**粗体**` 显示成星号、`# 标题` 显示成井号。
+           实测「面板底部孤立地显示一个 --」就是这个。
+           这里做**极轻量**的清理（不引入 Markdown 解析器）：
+           去掉分隔线、标题井号、强调星号、行内代码反引号，
+           把列表符号换成更易读的圆点。 */
+        const md = String(info.notes)
+          .replace(/^#{1,6}\s+/gm, '')            // 标题井号
+          .replace(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/gm, '')  // 分隔线 --- / *** / ___
+          .replace(/\*{1,2}([^*]+)\*{1,2}/g, '$1')          // **粗体** / *斜体*
+          .replace(/`([^`]+)`/g, '$1')                       // `代码`
+          .replace(/^\s*[-*]\s+/gm, '· ')                    // 列表项
+          .replace(/\n{3,}/g, '\n\n')                        // 多余空行
+          .trim();
+        notes.textContent = md;
+        notes.hidden = !md;
+      }
       if (info.has_update) {
         badge.textContent = `新版 ${info.latest}`;
         badge.hidden = false;

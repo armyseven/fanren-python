@@ -1253,12 +1253,31 @@ select:focus-visible, summary:focus-visible {
 
 /* 主题一键切换的分段控件：每项带一枚双色圆点预览该主题的「底色 + 强调色」 */
 .theme-seg { flex-wrap: wrap; gap: var(--sp-1); }
+/* ⚠️ 主题网格不能继承 `.seg` 的胶囊容器。
+   `.seg` 是 `border-radius: var(--r-btn)`（= 999px 胶囊）+ `overflow: hidden`，
+   里面塞 5 个网格项时，**胶囊的弧线会把右侧的项切掉** ——
+   实测「主题」区右侧贴边、末字被裁（「宣纸暖白」的「白」缺半）。
+   主题网格需要的是圆角矩形，不是胶囊。 */
+.theme-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-1);
+  border-radius: var(--r-card);
+  overflow: visible;                /* 不再裁切，焦点环/hover 都能出来 */
+  padding: var(--sp-1);
+  box-sizing: border-box;
+}
 .theme-opt {
-  display: inline-flex; align-items: center; justify-content: center;
+  display: inline-flex; align-items: center; justify-content: flex-start;
   min-width: 0;
   padding: 0 var(--sp-3);
+  height: 40px;
   gap: 8px;
   font-size: var(--fs-12);
+  border-radius: var(--r-input);    /* 单个选项自己的圆角 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;          /* 真放不下时省略，而不是被弧线切 */
 }
 .theme-dot {
   display: inline-block;
@@ -1271,10 +1290,10 @@ select:focus-visible, summary:focus-visible {
 .theme-dot--indigo   { background: linear-gradient(135deg, #9CB4FF, #0B0E18); }
 .theme-dot--graphite { background: linear-gradient(135deg, #E8EAEE, #1D1E21); }
 
-/* 窄屏放不下 5 个带圆点的主题项，按 2 列等宽排开；最后一项跨两列，
+/* 窄屏：5 个带圆点的主题项按 2 列排开，最后一项跨两列，
    避免出现 2+2+1 的孤行（测试会检查这个网格声明）。 */
 @media (max-width: 639px) {
-  .theme-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .theme-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .theme-opt:last-child { grid-column: 1 / -1; }
 }
 
@@ -1762,16 +1781,15 @@ select:focus-visible, summary:focus-visible {
     min-height: calc(100vh - 48px - var(--tabbar-h));
   }
   /* 底部 Tab 是 fixed 定位、不占文档流。不加这段内边距的话，页面最后一行
-     按钮（课程页的「下一课」、题库页的「再来五道」）会被 Tab 条压住点不到 ——
-      这正是「下一题按钮被挡住」的成因。留出 tabbar 高度 + 一档间距。
+     按钮（课程页的「下一课」、题库页的「再来五道」）会被 Tab 条压住点不到。
 
-      ⚠️ 这个值要同时容纳两样东西：① Tab 栏本身（70px，且上浮 8px）；
-      ② 「我的」页右下角那个固定的设置胶囊（高 44px，距底 24px）。
-      实测 390px 宽下，只给 tabbar+16px 时设置胶囊会压住正文末尾；
-      但给到 +96px 又会在长页面底部留出约 200px 空档（内容「悬空」）。
-      折中 +56px：Tab 栏 70 + 8 上浮 + 56 = 134px，
-      既能完全让开胶囊，底部空档也收在一个 Tab 高度的量级。 */
-  .content { padding: var(--sp-4) var(--sp-4) calc(var(--tabbar-h) + 56px); }
+     ⚠️ 这个值要同时容纳两样：
+     ① Tab 栏本身（`--tabbar-h` = 70px，已含 8px 上浮）；
+     ② 「我的」页右下角那个固定的设置胶囊（高 44px，距底 24px）。
+     实测 390px 宽下，只给 +56px 时悬浮胶囊会压住「字号」行的
+     最后一个选项（「特大」被遮一半、点不到）；
+     给到 +104px 刚好让开胶囊上沿，长页面底部也不会空出一大片。 */
+  .content { padding: var(--sp-4) var(--sp-4) calc(var(--tabbar-h) + 104px); }
 
   /* 控制台在手机上独立成 Tab 页，右栏不再显示 —— 所以课程页/练习页的输出
      必须走 .run-output 就地显示，否则点了「运行示例」什么都看不到。 */
@@ -2787,6 +2805,42 @@ html[data-theme="light"] {
 
 .morph-trigger:active { transform: scale(.96); }
 
+/* ---- 学习工具抽屉的启动按钮 ----
+   ⚠️ 这个类**原来完全没有样式定义**（只在模板里用了 class="sheet-launcher"），
+   所以渲染出来是 <button> 的浏览器默认外观：
+   左对齐、窄边框、方角、内容挤在左边一大片空白 ——
+   实测就是「打开学习工具抽屉按钮 UI 显示异常」。
+   补上和 .morph-trigger 同一套玻璃胶囊语言，但用中性玻璃而不是强调色
+   （它是「展开更多工具」的次级入口，不该和橙色主按钮抢注意力）。 */
+.sheet-launcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;          /* ← 内容居中，修「偏左一大片空白」 */
+  gap: var(--sp-2);
+  width: 100%;                      /* 撑满容器宽度，和上面的 tool-card 对齐 */
+  height: 48px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-bg);
+  color: var(--text);
+  font-size: var(--fs-14);
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  box-shadow: var(--glass-shadow);
+  transition: background var(--dur) ease, transform var(--dur) ease;
+}
+.sheet-launcher:hover { background: var(--glass-bg-hover); }
+.sheet-launcher:active { transform: scale(.97); }
+/* 图标用 currentColor，跟随文字色 */
+.sheet-launcher > svg {
+  flex: none;
+  opacity: .82;
+}
+
 /* 展开态：圆角收成面板的圆角，尺寸/位置由 JS 写的变量决定 */
 .morph-trigger.is-open {
   border-radius: var(--morph-radius, var(--r-card));
@@ -3555,15 +3609,23 @@ html[data-theme="light"] .cover--css:hover::before { opacity: .48; }
 }
 .update-notes {
   margin: 0 0 var(--sp-3);
-  padding: var(--sp-3);
-  border-radius: var(--r-btn);
+  padding: var(--sp-3) var(--sp-4);
+  /* ⚠️ 这里原来用的是 `border-radius: var(--r-btn)`（= 999px 胶囊）。
+     胶囊 + `max-height: 180px` + `overflow-y: auto` 的组合会**把首行文字的两端
+     切掉** —— 实测「0.2.4 — 全新 Logo 与 App 图标」只剩「.4 — …」，
+     因为弧线吃掉了左边缘的「0.2」。
+     多行文本容器必须是圆角矩形，不能是胶囊。 */
+  border-radius: var(--r-input);
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   font-size: var(--fs-12);
   line-height: 1.7;
   white-space: pre-wrap;
-  max-height: 180px;
+  max-height: 220px;                /* 180 → 220：放得下版本标题 + 一段正文 */
   overflow-y: auto;
+  /* 滚动条占位用 padding-right 兜住，避免文字贴着滚动条 */
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
 }
 .update-build {
   margin: var(--sp-3) 0 0;

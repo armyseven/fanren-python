@@ -28,3 +28,8 @@ test.txt
 # macOS
 .DS_Store
 assets/icons/_old_backup/
+.openidea/
+
+# 设计探索稿（成品已进 assets/icons/）
+assets/logo/_preview-*.png
+.openidea/

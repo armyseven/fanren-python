@@ -92,7 +92,9 @@ def test_me_stats_and_fab_clearance():
     # 底部留白必须让开固定设置胶囊。0.1.14 把 `body:has(.morph-trigger)` 那条
     # 重复规则合并进 .content 单条规则（两条同权重规则叠写，改一条不生效），
     # 并把 +96px 收到 +56px（96 会让长页面底部空出约 200px，内容「悬空」）。
-    assert "calc(var(--tabbar-h) + 56px)" in CSS
+    # 0.2.5 又调到 +104px：+56px 时悬浮「设置」胶囊会压住「字号」行的
+    # 最后一个选项（「特大」被遮一半、点不到）。
+    assert "calc(var(--tabbar-h) + 104px)" in CSS
 
 
 def test_liquid_glass_neon_palette():

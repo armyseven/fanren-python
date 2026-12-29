@@ -25,28 +25,77 @@ OUT = ROOT / "assets" / "icons"
 
 DENS = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 
-#: 白块占画布比例 —— 留出边距，让右上引号不被圆形 mask 切到
-CONTENT_RATIO = 0.80
+#: 图案占画布比例 —— 留出边距，让引号不被圆形 mask 切到
+#: ⚠️ 0.80 时引号「偏满、偏紧」（上下几乎贴到白块边缘），
+#: 收到 0.66 才有足够安全区（Android adaptive 的安全圆是 66%）。
+CONTENT_RATIO = 0.66
 #: adaptive 前景在上一档基础上再收的比例
 SAFE_INNER = 0.86
 PAPER = (242, 235, 221, 255)      # #F2EBDD
 
 
 def load_src():
+    """读 fanren.ico 的最大帧，并把内容**裁到实际边界**。
+
+    ⚠️ 为什么必须裁：源图的白块铺满 256×256，但真正的图案（墨色引号）
+    只占 (170,54)-(207,81)，也就是画布的 **14% × 10%**，中心在 (188,67)
+    而画布中心是 (128,128)。
+    直接整块缩放的话，引号在最终图标上只剩 11% 大小、且偏在右上角 ——
+    Android 圆形 mask 一裁就没了，小尺寸下完全看不清。
+    裁到内容边界后再居中，引号才能撑满安全区。
+    """
     from PIL import Image
     im = Image.open(SRC)
     sizes = sorted(im.info.get("sizes") or [im.size])
     im.size = sizes[-1]
-    return im.convert("RGBA")
+    src = im.convert("RGBA")
+
+    px = src.load()
+    w, h = src.size
+    minx, miny, maxx, maxy = w, h, 0, 0
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            # 跳过透明与近白（白块是底色，不算内容）
+            if a > 10 and not (r > 245 and g > 245 and b > 245):
+                if x < minx: minx = x
+                if x > maxx: maxx = x
+                if y < miny: miny = y
+                if y > maxy: maxy = y
+
+    if maxx <= minx or maxy <= miny:
+        return src                      # 兜底：没找到内容就用原图
+
+    box = src.crop((minx, miny, maxx + 1, maxy + 1))
+    print(f"   裁到内容边界 {box.size}（原 {w}×{h} 中的 {minx},{miny}-{maxx},{maxy}）")
+
+    # ⚠️ 紧框后必须补一圈白边：源图里引号距白块边缘只有 1~2px，
+    # 直接按内容裁会让引号贴到图案边界，缩小后显得拥挤、右侧几乎贴死。
+    # 补 PAD 比例的白边（底色取内容区最外圈的白），让图案四周留白均匀。
+    from PIL import Image
+    pad = max(2, int(max(box.size) * 0.28))
+    padded = Image.new("RGBA", (box.size[0] + pad * 2, box.size[1] + pad * 2),
+                       (255, 255, 255, 255))
+    padded.paste(box, (pad, pad))
+    return padded
 
 
 def compose(src, size, ratio=CONTENT_RATIO):
-    """源图按 ratio 缩进画布并居中（四周留透明边）。"""
+    """把内容按 ratio 缩放后**居中**放进画布（四周留透明边）。
+
+    源图裁过之后是「只有图案」的紧框，所以居中后图案就在正中央，
+    不会被圆形 mask 切到。
+    """
     from PIL import Image
-    inner = max(1, int(size * ratio))
-    off = (size - inner) // 2
+    # 按较长边对齐，保证图案不变形
+    w, h = src.size
+    scale = (size * ratio) / max(w, h)
+    inner_w = max(1, int(w * scale))
+    inner_h = max(1, int(h * scale))
+    off_x = (size - inner_w) // 2
+    off_y = (size - inner_h) // 2
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    canvas.paste(src.resize((inner, inner), Image.LANCZOS), (off, off))
+    canvas.paste(src.resize((inner_w, inner_h), Image.LANCZOS), (off_x, off_y))
     return canvas
 
 
