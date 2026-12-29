@@ -84,7 +84,7 @@ SUBJECTS: dict[str, Subject] = {
     "en": Subject(
         key="en",
         name="英语学习",
-        subtitle="交流 / 编程 / 雅思 / 出国英语，4 类各 50 课。",
+        subtitle="交流 / 编程 / 雅思 / 出国英语，4 类共 400 课。",
         module="pylearn.bank.gen_en",
         icon="🗣️",
         tags=("语言", "英语"),
@@ -92,7 +92,7 @@ SUBJECTS: dict[str, Subject] = {
     "zh": Subject(
         key="zh",
         name="汉语学习",
-        subtitle="古诗词 / 常用词 / 成语 / 四字成语 / 谚语，5 类各 50 课。",
+        subtitle="古诗词 / 常用词 / 成语 / 四字成语 / 谚语，5 类共 400 课。",
         module="pylearn.bank.gen_zh",
         icon="📜",
         tags=("语言", "汉语"),
@@ -100,7 +100,7 @@ SUBJECTS: dict[str, Subject] = {
     "ko": Subject(
         key="ko",
         name="韩语学习",
-        subtitle="出国韩语，韩中词义对应，50 课 10 万题。",
+        subtitle="出国韩语，韩中词义对应，50 课。",
         module="pylearn.bank.gen_ko",
         icon="한",
         tags=("语言", "韩语"),

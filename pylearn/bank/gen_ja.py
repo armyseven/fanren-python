@@ -1,7 +1,7 @@
 """`ja` 日语学习科目题库（出国日语）。
 
 语料来自 Unlicense（公有领域）的 Japanese-Chinese-thesaurus 中日词典，
-日语词形/句型 ↔ 中文解释一一对应；50 课 / 10 万题。
+日语词形/句型 ↔ 中文解释一一对应；语料 2000 条 → 50 课 / 10 万题。
 """
 
 from __future__ import annotations

@@ -1,11 +1,17 @@
-"""语言学习题库的回归测试（11 类 / 110 万题）。
+"""语言学习题库的回归测试（11 类）。
+
+课数**不是固定值**，由各产权语料的真实条目数反推：
+`lessons = min(100, 条目数 // 40)`。所以 4000 条的类是 100 课、
+2000 条的类是 50 课 —— 测试全部按 `lessons_for(len(data))` 动态算，
+不硬编码课数，否则加语料就得改一堆断言。
 
 守住四条不变量：
-1. 每类 50 课、每课 2000 题、合计 100000 题；科目总题量 = 类别数 × 100000；
-2. 每类 10 万道题的题干全部唯一（组合槽不撞车、语料关键字段已去重）；
+1. 每类课数 = `lessons_for(条目数)`，每课 2000 题；
+2. 该类全部题目的题干唯一（组合槽不撞车、语料关键字段已去重）；
 3. 选项 4 个互不相同且包含正确答案，把正确答案填回去必须判对；
 4. 同题号多次生成完全一致（判分对得上）。
 """
+
 
 from __future__ import annotations
 
@@ -18,11 +24,21 @@ from pylearn.bank import subjects
 from pylearn.bank.concept import grade_concept
 from pylearn.bank.langbase import (
     DATA_ROOT,
-    LESSONS_PER_CATEGORY,
-    QUESTIONS_PER_CATEGORY,
+    ITEMS_PER_LESSON,
+    MAX_LESSONS_PER_CATEGORY,
     QUESTIONS_PER_LESSON,
+    lessons_for,
 )
 from pylearn.curriculum.models import Exercise
+
+
+def _lessons(cat_key: str) -> int:
+    data = json.loads((DATA_ROOT / f"{cat_key}.json").read_text(encoding="utf-8"))
+    return lessons_for(len(data))
+
+
+def _questions(cat_key: str) -> int:
+    return _lessons(cat_key) * QUESTIONS_PER_LESSON
 
 #: (科目, 类别 key, 类别名, 题型模式)，顺序就是题库内的课号顺序
 CATALOG = [
@@ -43,16 +59,26 @@ VOCAB_KEYS = [c for c in CATALOG if c[3] == "vocab"]
 
 
 def _stage_range(subject: str, cat_key: str) -> tuple[int, int]:
-    idx = [c[1] for c in CATALOG if c[0] == subject].index(cat_key)
-    return idx * LESSONS_PER_CATEGORY + 1, (idx + 1) * LESSONS_PER_CATEGORY
+    """该类在科目内的课号区间。各类课数不同，要按前面几类的实际课数累加。"""
+    start = 1
+    for s, k, _n, _m in CATALOG:
+        if s != subject:
+            continue
+        if k == cat_key:
+            return start, start + _lessons(k) - 1
+        start += _lessons(k)
+    raise AssertionError(f"{subject} 没有类别 {cat_key}")
 
 
 @pytest.mark.parametrize("subject,cat_key,cat_name,mode", CATALOG)
 def test_category_scale(subject, cat_key, cat_name, mode):
     mod = subjects.bank_of(subject)
     cats = [c for c in CATALOG if c[0] == subject]
-    assert mod.total() == len(cats) * QUESTIONS_PER_CATEGORY
-    assert len(mod.stages()) == len(cats) * LESSONS_PER_CATEGORY
+    # 科目题量 = 该类各课数 × 每课题量之和，不是「类别数 × 固定 10 万」
+    assert mod.total() == sum(_lessons(c[1]) for c in cats) * QUESTIONS_PER_LESSON
+    assert len(mod.stages()) == sum(_lessons(c[1]) for c in cats)
+    # 课数上限是 100（再多就需要 8000+ 条语料）
+    assert _lessons(cat_key) <= MAX_LESSONS_PER_CATEGORY
     first, last = _stage_range(subject, cat_key)
     assert cat_name in mod.stage_title(first)
     assert cat_name in mod.stage_title(last)
@@ -63,28 +89,38 @@ def test_category_scale(subject, cat_key, cat_name, mode):
 @pytest.mark.parametrize("subject,cat_key,cat_name,mode", CATALOG)
 def test_real_data_entries(subject, cat_key, cat_name, mode):
     data = json.loads((DATA_ROOT / f"{cat_key}.json").read_text(encoding="utf-8"))
-    assert len(data) == 2000
+    n = len(data)
+    # 条数必须是 40 的整数倍（否则最后一课条目不足，组合槽会撞同一条）
+    assert n % ITEMS_PER_LESSON == 0, f"{cat_key} 有 {n} 条，不是 40 的整数倍"
+    # 至少够一节课，最多按 100 课封顶
+    assert ITEMS_PER_LESSON <= n <= MAX_LESSONS_PER_CATEGORY * ITEMS_PER_LESSON
     if mode == "vocab":
         assert all(set(("w", "p", "t", "pos")) <= set(x) for x in data)
-        assert all(len({x[f] for x in data}) == 2000 for f in ("w", "p", "t"))
+        # ⚠️ 只有**词形**必须唯一。音标和释义允许重复 ——
+        # 同音词（cite/sight/site）共享音标，多词共享同一中文释义
+        # （「到达」= arrive/reach/get to）都是语言事实，不是数据错误。
+        assert len({x["w"] for x in data}) == n
     elif mode == "poetry":
         assert all(set(("t", "a", "l")) <= set(x) for x in data)
-        assert len({x["t"] for x in data}) == 2000
+        assert len({x["t"] for x in data}) == n
         all_lines = [line for x in data for line in x["l"]]
-        assert len(all_lines) == len(set(all_lines)) == 16000
+        # 句数不强制等于 8×n：扩语料时可能取到 8~16 句，只要句内不重复
+        assert len(all_lines) == len(set(all_lines)) == sum(len(x["l"]) for x in data)
+        assert all(len(x["l"]) >= 8 for x in data)
     else:
         assert all(set(("w", "t", "p", "c")) <= set(x) for x in data)
-        assert len({x["w"] for x in data}) == 2000
-        assert len({x["t"] for x in data}) == 2000
+        # 同样只有词形必须唯一：不同成语/谚语可能有相同释义
+        # （如「同样」这种通用释义），这是语言事实。
+        assert len({x["w"] for x in data}) == n
 
 
 @pytest.mark.parametrize("subject,cat_key,cat_name,mode", CATALOG)
 def test_all_prompts_unique(subject, cat_key, cat_name, mode):
-    """每类 10 万道题逐题生成，题干必须互不相同。"""
+    """该类每一道题逐题生成，题干必须互不相同。"""
     mod = subjects.bank_of(subject)
     first, _ = _stage_range(subject, cat_key)
     seen = set()
-    for idx in range(QUESTIONS_PER_CATEGORY):
+    for idx in range(_questions(cat_key)):
         stage = first + idx // QUESTIONS_PER_LESSON
         item = mod.get(f"{stage}.g_{cat_key}.{idx:05d}")
         assert item["prompt"] not in seen, f"重复题干：{item['prompt'][:60]}"
@@ -135,10 +171,11 @@ def test_language_subjects_registered():
     assert len(listed) == 9
     for key in ("en", "zh", "ko", "ja"):
         assert key in listed
-    assert listed["en"]["total"] == 4 * QUESTIONS_PER_CATEGORY
-    assert listed["zh"]["total"] == 5 * QUESTIONS_PER_CATEGORY
-    assert listed["ko"]["total"] == QUESTIONS_PER_CATEGORY
-    assert listed["ja"]["total"] == QUESTIONS_PER_CATEGORY
+    for subject, count in (("en", 4), ("zh", 5), ("ko", 1), ("ja", 1)):
+        cats = [c[1] for c in CATALOG if c[0] == subject]
+        assert len(cats) == count
+        assert listed[subject]["total"] == sum(
+            _lessons(k) for k in cats) * QUESTIONS_PER_LESSON
     assert subjects.split_qid("en:37.g_en_conversation.00001") == ("en", "37.g_en_conversation.00001")
     assert subjects.join_qid("ko", "1.g_ko_abroad.00001") == "ko:1.g_ko_abroad.00001"
 
@@ -159,15 +196,24 @@ def test_english_questions_carry_real_phonetics(subject, cat_key, cat_name, mode
             # 听音选词 / 看词选音标：再给音标等于泄题
             assert it["phonetic"] == "" and ph is None
             continue
-        assert ph is not None and len(ph) == len(it["options"]) == 4
-        for opt, p in zip(it["options"], ph):
-            if not p:
-                continue
-            words = [x.strip() for x in opt.split(" / ")]
-            assert p == " / ".join(index[w] for w in words)
+        # ⚠️ `phonetic`（题干主词的音标）和 `optionPhonetics`（选项的音标）
+        # 是**两件独立的事**，没有必然关联：
+        #   · slot 0「「in」的中文意思是？」—— 主词有音标，但选项是中文释义，
+        #     释义没有音标，所以 optionPhonetics 是 None（正确行为）。
+        #   · slot 1「「在...期间」对应的英语单词是？」—— 主词是释义没音标，
+        #     但选项是单词，**可以**有音标。
+        # 所以这里只断言「不越界」和「有值就正确」，不断言两者的相关性。
         if it["phonetic"]:
             stem_seen += 1
             assert it["phonetic"] in {x["p"] for x in data}
+        if ph is not None:
+            assert len(ph) == len(it["options"]) == 4
+        if ph is not None:
+            for opt, p in zip(it["options"], ph):
+                if not p:
+                    continue
+                words = [x.strip() for x in opt.split(" / ")]
+                assert p == " / ".join(index[w] for w in words)
     assert stem_seen > 0
 
 

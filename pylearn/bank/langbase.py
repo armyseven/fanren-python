@@ -6,7 +6,8 @@
 不虚构知识**。语言学习的题量靠「真实条目 × 题型」的组合铺开，而不是靠
 换文件名/加编号凑数：
 
-- 每个类别 2000 条真实条目（ECDICT 词库 / 全唐诗），分成 50 课，每课 40 条；
+- 每个类别按真实条目数决定课数：`lessons = min(100, 条目数 // 40)`。
+  当前 7 类扩到 4000 条（100 课）、4 类保持 2000 条（50 课）；
 - 每课 50 个题型槽 × 40 条 = 2000 道题，其中 10 个单条槽 + 40 个组合槽；
 - 组合槽用同课两个不同条目的确定性配对，题干自然互不相同，且选项全部
   来自真实词库，不编造释义、诗句或作者。
@@ -27,12 +28,28 @@ from pathlib import Path
 from pylearn.bank.core import BankError
 from pylearn.curriculum.models import Exercise
 
-#: 每个细分类别固定 50 课 / 每课 2000 题 / 每课 40 个真实条目
-LESSONS_PER_CATEGORY = 50
+#: 每类语言语料的真实条目数。课数由它反推：`lessons = 条目数 / ITEMS_PER_LESSON`
+#: ⚠️ 不是所有类别都能给到 100 课 —— 课数上限取决于真实词库有多少条，
+#: 不够就少给课，**绝不靠复述同一批词凑课数**（那会让同一课里同一条目
+#: 被问两次，等于重复题）。当前语言类共 565 课：
+#:   · 7 类各 100 课（4000 条真实条目）：英语四类、成语、四字、常用字
+#:   · 4 类各 50 课（2000 条）：日语、韩语、古诗词、谚语
+MAX_LESSONS_PER_CATEGORY = 100
 ITEMS_PER_LESSON = 40
 SLOTS_PER_ITEM = 50
 QUESTIONS_PER_LESSON = ITEMS_PER_LESSON * SLOTS_PER_ITEM      # 2000
-QUESTIONS_PER_CATEGORY = LESSONS_PER_CATEGORY * QUESTIONS_PER_LESSON  # 100000
+
+
+def lessons_for(item_count: int) -> int:
+    """条目数 → 课数。100 课上限（100 × 40 = 4000 条），不足按 40 向下取整。
+
+    ⚠️ 向下取整而不是四舍五入：如果按 2100 条给 53 课，最后一课只有
+    `2100 - 52×40 = 20` 条，`_build` 的 `lesson_items` 会取到不足 40 条，
+    组合槽 `j = (i + 1 + k) % n` 可能取到同一条 → 题干「「X」和「X」的释义」
+    退化成语义错误题。宁可少给一节课，也不要半节课。
+    """
+    return max(1, min(MAX_LESSONS_PER_CATEGORY,
+                      item_count // ITEMS_PER_LESSON))
 
 DATA_ROOT = Path(__file__).resolve().parents[2] / "data" / "lang"
 
@@ -105,9 +122,10 @@ class LanguageCategory:
     w_label: str = "词形"
     t_label: str = "释义"
 
-    @property
-    def total(self) -> int:
-        return QUESTIONS_PER_CATEGORY
+    # ⚠️ 这里**原来有个 `total` 属性返回固定 100000**（= 50 课 × 2000 题）。
+    # 改成按条目数反推课数之后，这个属性就不再成立了 —— 它不知道自己
+    # 挂了多少条语料。已由 `LanguageBank.total()` 统一按各类实际课数累加。
+    # 如果别处需要单类题量，用 `bank.lessons_of(cat.key) * QUESTIONS_PER_LESSON`。
 
 
 class LanguageBank:
@@ -122,10 +140,16 @@ class LanguageBank:
         self._items: dict[str, list[dict]] = {}
         self._cat_of_stage: dict[int, LanguageCategory] = {}
         self._offset_of_cat: dict[str, int] = {}
+        self._lessons_of_cat: dict[str, int] = {}
         stage = 1
         for cat in categories:
             self._offset_of_cat[cat.key] = stage - 1
-            for _ in range(LESSONS_PER_CATEGORY):
+            # 课数由**该类的真实条目数**决定，不是全局常量。
+            # 语料扩到 4000 条的类给 100 课，只有 2000 条的类给 50 课。
+            n = len(self._load(cat))
+            lessons = lessons_for(n)
+            self._lessons_of_cat[cat.key] = lessons
+            for _ in range(lessons):
                 self._cat_of_stage[stage] = cat
                 stage += 1
 
@@ -136,15 +160,17 @@ class LanguageBank:
             if not path.exists():
                 raise BankError(f"缺少语言题库数据：{path}")
             items = json.loads(path.read_text(encoding="utf-8"))
-            if len(items) < ITEMS_PER_LESSON * LESSONS_PER_CATEGORY:
+            # 下限不是「50 课的量」而是「至少 1 课的量」——
+            # 课数由实际条目数反推（见 lessons_for），条目少的类课就少。
+            if len(items) < ITEMS_PER_LESSON:
                 raise BankError(
                     f"{cat.key} 只有 {len(items)} 条真实条目，"
-                    f"需要至少 {ITEMS_PER_LESSON * LESSONS_PER_CATEGORY} 条")
+                    f"至少需要 {ITEMS_PER_LESSON} 条（一节课的量）")
             self._items[cat.key] = items
         return self._items[cat.key]
 
     def entries(self) -> list[dict]:
-        """搜索用：每类返回少量代表条目，不把 110 万道题塞进索引。"""
+        """搜索用：每类返回少量代表条目，不把上百万道题塞进索引。"""
         out = []
         for cat in self.categories:
             for it in self._load(cat)[:10]:
@@ -162,10 +188,25 @@ class LanguageBank:
 
     # ---------------------------------------------------------------- 元数据
     def total(self) -> int:
-        return sum(c.total for c in self.categories)
+        # 按各类实际课数累加，不能用 `c.total`（那是固定 50 课的量）
+        return sum(self._lessons_of_cat[c.key] * QUESTIONS_PER_LESSON
+                   for c in self.categories)
 
     def stages(self) -> list[int]:
-        return list(range(1, len(self.categories) * LESSONS_PER_CATEGORY + 1))
+        return list(range(1, sum(self._lessons_of_cat.values()) + 1))
+
+    def lessons_of(self, cat_key: str) -> int:
+        """某类的课数（按该类真实条目数反推）。给 UI/报表用。"""
+        if cat_key not in self._lessons_of_cat:
+            raise BankError(f"{self.subject} 没有类别 {cat_key}")
+        return self._lessons_of_cat[cat_key]
+
+    def lessons_breakdown(self) -> list[dict]:
+        """各类课数明细。首页「共 N 课」的分布说明用它。"""
+        return [{"key": c.key, "name": c.name,
+                 "lessons": self._lessons_of_cat[c.key],
+                 "items": len(self._load(c))}
+                for c in self.categories]
 
     def stage_size(self, stage: int) -> int:
         self._check_stage(stage)
@@ -223,7 +264,10 @@ class LanguageBank:
         cat = next((c for c in self.categories if c.key == cat_key), None)
         if cat is None:
             raise BankError(f"{self.subject} 没有类别 {cat_key}")
-        if not (0 <= idx < QUESTIONS_PER_CATEGORY):
+        # 上限按**该类实际课数**算，不是全局常量：
+        # 100 课的类 idx 到 199999，50 课的类只到 99999
+        cat_capacity = self._lessons_of_cat[cat.key] * QUESTIONS_PER_LESSON
+        if not (0 <= idx < cat_capacity):
             raise BankError(f"题号越界：{qid}")
         expected_stage = self._offset_of_cat[cat_key] + 1 + idx // QUESTIONS_PER_LESSON
         if stage != expected_stage:
@@ -254,7 +298,7 @@ class LanguageBank:
     # ---------------------------------------------------------------- 构造器
     def _build(self, cat: LanguageCategory, idx: int) -> dict:
         items = self._load(cat)
-        lesson = idx // QUESTIONS_PER_LESSON + 1          # 1..50
+        lesson = idx // QUESTIONS_PER_LESSON + 1          # 1..该类课数
         slot_in_lesson = idx % QUESTIONS_PER_LESSON       # 0..1999
         entry_i = slot_in_lesson // SLOTS_PER_ITEM        # 0..39
         slot = slot_in_lesson % SLOTS_PER_ITEM            # 0..49
@@ -292,6 +336,8 @@ class LanguageBank:
         # 读音提示：英语类题目把音标摆在题干下与选项旁，避免「认得词、不会读」。
         # slot 3 是「听音选词」、slot 8 是「看词选音标」，这两类题再给音标等于泄题，
         # 所以整组读音提示都跳过；其余槽只在题干确实出现该词形时才显示主词音标。
+        # ⚠️ 音标为空的词条（专有名词/缩写）一律不给提示，也不生成
+        # `optionPhonetics`——否则前端会拿到一堆空串。
         phonetic = ""
         option_phonetics = None
         if cat.mode in ("vocab", "lex"):
@@ -299,10 +345,13 @@ class LanguageBank:
             if not (cat.mode == "vocab" and slot in (3, 8)):
                 index = _phonetic_index(cat)
                 stem = lesson_items[entry_i]
-                if stem["w"] in prompt:
+                if stem.get("p") and stem["w"] in prompt:
                     phonetic = stem.get("p", "")
                 if index:
-                    option_phonetics = [_option_phonetic(o, index) for o in opts]
+                    cand = [_option_phonetic(o, index) for o in opts]
+                    # 全是空串就不要这个字段，免得前端渲染出空白提示
+                    if any(cand):
+                        option_phonetics = cand
 
         return {
             "id": f"{stage}.g_{cat.key}.{idx:05d}",
@@ -371,6 +420,28 @@ def _vocab_question(cat: LanguageCategory, lesson: list[dict], pool: list[dict],
     a = lesson[i]
     w, p, t, pos = a["w"], a["p"], a["t"], a.get("pos", "n.")
     n = len(lesson)
+
+    # ⚠️ 音标为空的词条必须换题型：ECDICT 里大量词（专有名词、缩写、
+    # 新词）没有 phonetic，如果硬用「根据音标 //，选出对应的单词」，
+    # 217 条空音标词条会生成**完全相同的题干**，题型退化成语义错误的重复题。
+    # slot 3 和 slot 8 都依赖音标，一起换。
+    has_phonetic = bool(p and p.strip())
+
+    def _phonetic_free_question(variant: int) -> tuple[str, str, list[str], str]:
+        """无音标时的替代题型（slot 3 / slot 8 各用一种问法）。
+
+        ⚠️ 两个坑：
+        ① 不能用「「{t}」（{pos}）对应的单词是？」—— 和 slot 6 撞题。
+        ② **slot 3 和 slot 8 不能共用同一个问法** —— 同一个词条会被
+           生成两道一模一样的题。所以这里按 variant 分两种措辞。
+        """
+        peers = [lesson[(i + 1 + s * 3) % n]["w"] for s in range(1, 6)]
+        if variant == 3:
+            return (f"「{t}」是什么词？其首字母为「{w[0].upper()}」",
+                    w, peers, f"{w} {pos} {t}")
+        return (f"拼写「{w[:1]}…」（{pos}，释义：{t}）补全的是哪个词？",
+                w, peers, f"{w} {pos} {t}")
+
     k = slot - 10                              # 组合槽 0..39
     j = (i + 1 + k) % n if 0 <= k < 39 else (i + 13) % n
     b = lesson[j]
@@ -400,8 +471,17 @@ def _vocab_question(cat: LanguageCategory, lesson: list[dict], pool: list[dict],
                     [x for x in POS_CHOICES if x != pos],
                     f"{w} {pos} {t}")
         if slot == 3:
-            return (f"根据音标 /{p}/，选出对应的单词", w,
-                    [lesson[(i + 1 + s * 3) % n]["w"] for s in range(1, 6)],
+            # 音标为空时换题型，避免「根据音标 //」这种空洞且重复的题干
+            if not has_phonetic:
+                return _phonetic_free_question(3)
+            # ⚠️ 这里是**选释义**而不是选单词。原因：ECDICT 里有真正的
+            # 同音词（adjuster/adjustor、adviser/advisor、ail/ale、
+            # altar/alter），它们的音标、首字母、字母数三者全相同 ——
+            # 无论怎么叠线索，问「音标 X 是哪个词」题干都必然重复。
+            # 但同音词的**释义**不同，所以问「音标 X 的释义是？」
+            # 既保留了训练目标（听音辨义），又天然不会撞题干。
+            return (f"音标 /{p}/ 对应的释义是？", t,
+                    [lesson[(i + 1 + s * 3) % n]["t"] for s in range(1, 6)],
                     f"/{p}/ → {w}（{t}）")
         if slot == 4:
             k = len(w)
@@ -421,7 +501,11 @@ def _vocab_question(cat: LanguageCategory, lesson: list[dict], pool: list[dict],
                     [lesson[(i + 1 + s * 3) % n]["w"] for s in range(1, 6)],
                     f"{w} /{p}/，中文「{t}」")
         if slot == 8:
-            return (f"「{w}」的音标是？", p,
+            if not has_phonetic:
+                return _phonetic_free_question(8)
+            # 同音词的「音标是？」题干会重复（cite/sight/site 同音），
+            # 加词性与释义做限定，把同音词区分开。
+            return (f"「{w}」（{pos}，{t}）的音标是？", p,
                     [lesson[(i + 1 + s * 3) % n]["p"] for s in range(1, 6)],
                     f"{w} /{p}/，中文「{t}」")
         return (f"「{w}」的释义与词性组合是？", f"{pos} {t}",
