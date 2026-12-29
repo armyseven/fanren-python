@@ -163,8 +163,13 @@ cp -f "$APK" "dist/PyLearn-${VER}-arm64-v8a-debug.apk"
 # 用户升级前想对比/回滚时找不到旧包（0.1.2 构建时真实发生过，0.1.1 被删没了）。
 find dist -maxdepth 1 -name '*.apk' ! -name "PyLearn-${VER}-arm64-v8a-debug.apk" \
   -exec mv -f {} dist/archive/ \; 2>/dev/null || true
-# 归档只留最近 3 个版本，避免 dist 无限膨胀
-ls -t dist/archive/*.apk 2>/dev/null | tail -n +4 | xargs -r rm -f
+# 归档只留最近 10 个版本，避免 dist 无限膨胀
+# ⚠️ 原来写的是「留 3 个」（`tail -n +4`），2026-12-29 重建 0.2.5 时
+# 把 0.2.6 / 0.2.7 的归档连带删掉了 —— 用户明确要求「保留旧版本，
+# 每次发新版旧 APK 归档，不覆盖」，留 3 个等于主动违反。
+# 改成 10 个（按修改时间倒序，删第 11 个起），且**只删 PyLearn-*.apk**
+# （不碰 `凡人修仙传-*.debug.apk` 这类带中文名的副本，那是人手动放的）。
+ls -t dist/archive/PyLearn-*.apk 2>/dev/null | tail -n +11 | xargs -r rm -f
 
 echo
 echo "✅ 产物："

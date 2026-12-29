@@ -19,7 +19,7 @@
 > **然后按 `## 10` 决定做什么**：用户说「打包发布 / 发 0.2.8」才走 `### 8.5` 的发布 SOP；
 > 用户提新需求就按 `## 3.5` 的「改哪里」对照表动手。**不要在没确认前自己改版本号、打 tag 或 push。**
 >
-> ⚠️ **0.2.7 的 GitHub Release 还没创建**（只有 commit + APK）。用户要发布就走 `## 5.6`。
+> ✅ `v0.2.5` / `v0.2.6` / `v0.2.7` 三个 Release 都已发布，APK 资产已上传。
 >
 > **本地预览服务**：`./start.sh` 常驻在 `127.0.0.1:8770`（前台阻塞，需另开终端），
 > `/me#update-block` 可直接点「检查更新」。
@@ -36,7 +36,7 @@
 
 ## 0. 最近几个版本做了什么（**接手先读这段**）
 
-### 0.2.7 — 语言课数 50 → 100，总题量 180 万（2026-12-29，**已推送，未发 Release**）
+### 0.2.7 — 语言课数 50 → 100，总题量 180 万（2026-12-29，**已发布**）
 
 用户原话：「**每类课程太少了，每样补满 100 课**」。
 
@@ -209,10 +209,10 @@ uv run pytest -q --basetemp=/tmp/pylearn-pytest   # 432 passed
 | 工作区 | ✅ 干净（`git status` 无输出） |
 | HEAD | `e431e76`（已推 origin/main） |
 | 测试 | **432 passed**，约 6 分钟 |
-| 最新 APK | `dist/PyLearn-0.2.7-arm64-v8a-debug.apk`（32,693,890 字节，MD5 `0ac1dad2a98e01b9827e04caed723ab8`） |
-| Release | ⚠️ **0.2.7 未创建**；0.2.3 及更早的都在 |
-| git tag | `v0.1.5`…`v0.2.4`（**0.2.5/0.2.6/0.2.7 未打 tag**） |
-| 归档 | `dist/archive/` 存历史 APK，`dist/` 根只留最新 |
+| 最新 APK | `dist/PyLearn-0.2.7-arm64-v8a-debug.apk`（32,693,790 字节，MD5 `c22645b24e9680eddd4f07dfc846433c`） |
+| Release | ✅ `v0.2.5` / `v0.2.6` / `v0.2.7` 全部已发（APK 资产 state=uploaded） |
+| git tag | `v0.1.5`…`v0.2.7` 齐全 |
+| 归档 | `dist/archive/` 存历史 APK（**保留最近 10 版**），`dist/` 根只留最新 |
 | 题库 | 9 门科目 / **180 万语言题** + 约 17 万技术题 = **约 197 万** |
 | 课程 | **900 语言课** + 29 原课时 |
 
@@ -989,9 +989,12 @@ Briefcase 的 `create` 阶段会把 `sources` **整份拷贝**，之后再写 `b
 
 ## 10. 交给你（下一个 AI）的活
 
-### P0：**0.2.7 已推送但未发 Release**
+### P0：**无（0.2.5 / 0.2.6 / 0.2.7 已全部发布）**
 
-- 用户要发布 → 走 `### 8.5`（注意 0.2.7 还缺 `git tag` 和 `gh release create`）
+三个版本的 APK / commit / tag / push / Release 全部完成。
+
+**若用户提新需求** → 按 `## 3.3` 对照表定位文件，改完补测试并跑
+`uv run pytest -q --basetemp=/tmp/pylearn-pytest`，保持 ≥432 passed。
 
 ### P0 之后：古诗词补到 100 课（最有希望）
 
@@ -1061,6 +1064,7 @@ Briefcase 的 `create` 阶段会把 `sources` **整份拷贝**，之后再写 `b
 |---|---|---|
 | **改了 static/*.js 但 APK 里是旧的** | 构建成功、装机无变化 | `rm -rf build/pylearn/android/gradle/app/build/python/assets/app` 再构建 |
 | `OutputDirExistsException: .../android/gradle already exists` | Briefcase 不覆盖 | `rm -rf build/pylearn/android/gradle` |
+| **构建会删掉旧归档** | 曾把 `archive` 留 3 个，重建 0.2.5 时连带删掉 0.2.6/0.2.7 的包 | 已改成留 10 个（`build_apk.sh:167`）。**重建旧版前先把要保留的包 `cp` 到 `/tmp/apk-keep/`** |
 | Gradle 报 `UP-TO-DATE` | 以为代码没打进去 | 解包 `app.imy` 核对 |
 | Chaquopy 报 `Couldn't find Python 3.12` | `generateDebugPythonProxies` 失败 | PATH 加 Python 3.12.16 |
 | `resource style/Theme.Material3.Dark not found` | 缺 gradle 依赖 | `pyproject.toml` 的 `build_gradle_dependencies` 要有 material 1.13.0 |
