@@ -3053,6 +3053,49 @@ html[data-theme="light"] {
   color: var(--accent);
   margin-left: var(--sp-1);
 }
+
+/* ⚠️ odo-sep 是 motion.js 生成的千位分隔符（如 1,234 里的逗号）。
+   0.2.9 之前它**没有任何样式**，内联的 `height:34px` 在 flex 布局里
+   被当成独立块级项，撑出第二行 —— 用户截图里的「579 0」就是这个残影。
+   这里让它回归行内、宽度自适应、垂直居中，与大数字同高。 */
+.odo-sep {
+  display: inline-block;
+  height: 34px;
+  line-height: 34px;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  flex: 0 0 auto;
+  align-self: flex-end;
+}
+/* ⚠️ y 轴标尺：0.2.10 之前这三个 class **在 CSS 里完全没定义** ——
+   模板写了 .chart-yscale / .chart-ymax / .chart-yzero，样式从未添加。
+   结果它们是普通块级元素，`579` 和 `0` 在文档流里上下堆叠，
+   显示在大数字下方，看起来就像「579 0」第二行（用户一直以为数字渲染坏了）。
+   现在改成绝对定位贴在图表左侧、竖排小字，不占文档流。 */
+.chart-yscale {
+  position: absolute;
+  left: 0;
+  top: 34px;                 /* 让开 canvas 的 padding-top */
+  bottom: 0;
+  width: 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-right: var(--sp-2);
+  font-size: var(--fs-11);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 1;
+}
+.chart-ymax,
+.chart-yzero {
+  display: block;
+  line-height: 1;
+}
+
 .odo-digit {
   display: inline-block;
   height: 34px;
@@ -3093,13 +3136,15 @@ html[data-theme="light"] {
 }
 .chart-scroll::-webkit-scrollbar { display: none; }
 
+/* ⚠️ canvas 必须有上内边距：
+   tooltip 用 translate(-50%, -120%) 垂直上抬，最高点的气泡会顶到上边缘。
+   0.2.9 曾只靠 overflow:hidden 硬裁，结果气泡整个被裁掉（用户看不到「12月」）。
+   正确做法：给上方留出 tooltip 的高度（约 30px），既不让它飘进数字区，
+   也不裁掉自己。overflow 保持 hidden 兜底。 */
 .chart-canvas {
   position: relative;
   display: block;
-  /* ⚠️ 裁掉溢出的 tooltip。数据点的 top 是百分比，最高点的 tooltip
-     会往上飘进「月度趋势」的数字区，压住读数。
-     这里 overflow:hidden + 给 canvas 顶部留 padding，tooltip 最多贴着
-     图顶，不会跑出去。 */
+  padding-top: 34px;      /* 给 tooltip 预留展开空间 */
   overflow: hidden;
 }
 
@@ -3150,8 +3195,9 @@ html[data-theme="light"] {
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  /* 不往上抬满一个自身高度，只抬一半 —— 高点的 tooltip 就不会飞出 canvas */
-  transform: translate(-50%, -120%) scale(.9);
+  /* 只抬 100%（自身高度），配合 canvas 的 34px padding-top，
+     最高点的气泡正好落在预留空间里，既不出界也不压数字区。 */
+  transform: translate(-50%, -105%) scale(.9);
   transition: opacity var(--dur) ease, transform var(--dur-spring) var(--ease-spring);
   box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
   /* 防止在极端情况下被裁掉（canvas 设了 overflow:hidden 的话） */
@@ -3160,7 +3206,7 @@ html[data-theme="light"] {
 }
 .chart-tip.is-shown {
   opacity: 1;
-  transform: translate(-50%, -120%) scale(1);
+  transform: translate(-50%, -105%) scale(1);
 }
 
 /* 图表里的一条参考线（当前点） */
@@ -3712,15 +3758,18 @@ html.kb-open .content {
 }
 
 
-/* ---- 折线末端标签出血修复（0.2.9） ----------------------------------
-   最后一个数据点的标签（如「12月」）贴在 canvas 最右缘，
-   而 canvas 宽度刚好等于容器宽 → 标签右侧被卡片裁掉一半。
-   给滚动容器补右内边距，让末端点有空间展开标签。 */
-.chart-scroll {
-  padding-right: var(--sp-6, 24px);
-}
+/* ---- 折线末端标签出血修复（0.2.10） --------------------------------
+   0.2.9 给 .chart-scroll 加了 padding-right，实测反而把 canvas 挤窄，
+   tooltip 更容易出界。真正的问题是 canvas 没有上方留白（见 .chart-canvas）
+   和 .odo-sep 缺样式，这条 padding 已撤掉。 */
 
 /* 学习数据区：最后一个 stat-row 不能被悬浮 Tab 盖住 */
 .stat-row {
   margin-bottom: var(--sp-2);
+}
+
+
+/* 折线滚动区让开左侧 y 轴标尺的宽度，否则第一个点会被标尺压住 */
+.chart-scroll {
+  margin-left: 34px;
 }
