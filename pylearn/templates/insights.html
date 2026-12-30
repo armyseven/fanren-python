@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{# 薄弱点分析 + 错题复习计划 + 学习节奏。
+
+   页面顺序按「先结论后细节」：
+   1. 三条薄弱点结论（用户最想知道的：我哪里不行）
+   2. 今天要复习的错题（可以立刻动手）
+   3. 复习进度统计
+   4. 学习节奏（日均数据，自己判断）
+   5. 各科目明细表
+
+   全部是规则算的，不用模型 —— 所以每条结论都能解释清楚依据。
+#}
+{% block title %}薄弱点 · {{ app_name }}{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-head">
+  <h2 class="sidebar-title">学情分析</h2>
+  <p class="sidebar-sub">基于错题本和打卡记录</p>
+</div>
+<nav class="sidebar-links">
+  <a href="/insights">📊 薄弱点分析</a>
+  <a href="/reminder">🔔 提醒事项</a>
+  <a href="/calendar">🗓 万年历</a>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+{# ---------- 1. 三条薄弱点结论 ---------- #}
+<section class="block">
+  <h2 class="section-title">薄弱点</h2>
+
+  {% if w.empty %}
+  <p class="day-empty">
+    还没有足够数据。先去打卡几次、做几道题，这里会自动分析。
+    （统计区间：近 {{ w.days }} 天）
+  </p>
+  {% elif findings_count == 0 %}
+  <p class="insight-ok">✅ 近 {{ w.days }} 天没发现明显短板。<br>
+     各科时间分布和错题都比较均衡，保持就行。</p>
+  {% else %}
+  <ul class="finding-list">
+    {% for f in w.findings %}
+    <li class="finding is-{{ f.kind }}">
+      <span class="finding-tag">
+        {% if f.kind == 'time' %}投入不足
+        {% elif f.kind == 'wrong' %}错题集中
+        {% elif f.kind == 'mastery' %}理解吃紧
+        {% endif %}
+      </span>
+      <span class="finding-text">{{ f.text }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="finding-note">
+    统计区间：近 {{ w.days }} 天（{{ w.since }} 起）。
+    {{ findings_count }} 条结论各自独立，可以同时命中多个科目。
+  </p>
+  {% endif %}
+</section>
+
+{# ---------- 2. 今天要复习的错题 ---------- #}
+<section class="block">
+  <h2 class="section-title">
+    今天复习 <span class="stat-pill {% if due %}is-hot{% endif %}">{{ due | length }}</span>
+  </h2>
+
+  {% if due %}
+  <p class="insight-note">按间隔重复算法排出来的：答对就拉长间隔，答错明天再来。</p>
+  <ul class="review-list">
+    {% for r in due %}
+    <li class="review-item">
+      <div class="review-q">{{ r.prompt }}</div>
+      <div class="review-meta">
+        <span class="review-stage">
+          {% if r.stage == 0 %}首次
+          {% elif r.stage >= review_intervals | length %}已巩固
+          {% else %}第 {{ r.stage + 1 }} 轮{% endif %}
+        </span>
+        <span class="review-count">对 {{ r.correct_count }} / 错 {{ r.wrong_count }}</span>
+      </div>
+      <div class="review-actions">
+        <form method="post" action="/insights/review">
+          <input type="hidden" name="key" value="{{ r.exercise_key }}">
+          <input type="hidden" name="correct" value="0">
+          <button type="submit" class="btn-mini is-danger">答错了</button>
+        </form>
+        <form method="post" action="/insights/review">
+          <input type="hidden" name="key" value="{{ r.exercise_key }}">
+          <input type="hidden" name="correct" value="1">
+          <button type="submit" class="btn-mini is-primary">答对了</button>
+        </form>
+        <form method="post" action="/insights/review-clear">
+          <input type="hidden" name="key" value="{{ r.exercise_key }}">
+          <button type="submit" class="btn-mini">已掌握</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="day-empty">
+    今天没有到期的错题。
+    {% if stats.total %}复习计划里还有 {{ stats.total }} 道，下次到期会自动出现。{% endif %}
+  </p>
+  {% endif %}
+</section>
+
+{# ---------- 3. 复习进度 ---------- #}
+{% if stats.total %}
+<section class="block">
+  <h3 class="section-title">复习进度</h3>
+  <div class="stat-row">
+    <div class="stat">
+      <span class="stat-num">{{ stats.total }}</span>
+      <span class="stat-label">计划内错题</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">{{ stats.due }}</span>
+      <span class="stat-label">今天到期</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">{{ stats.mastered }}</span>
+      <span class="stat-label">已巩固</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">{{ stats.accuracy }}<small>%</small></span>
+      <span class="stat-label">复习正确率</span>
+    </div>
+  </div>
+  <p class="insight-note">
+    间隔节奏：
+    {% for d in review_intervals %}{{ d }}天{% if not loop.last %} → {% endif %}{% endfor %}
+    → 30天（巩固后固定）
+  </p>
+</section>
+{% endif %}
+
+{# ---------- 4. 学习节奏 ---------- #}
+<section class="block">
+  <h3 class="section-title">学习节奏（近 {{ pace.days }} 天）</h3>
+  {% if pace.minutes_total == 0 %}
+  <p class="day-empty">这几天没有打卡记录。</p>
+  {% else %}
+  <div class="stat-row">
+    <div class="stat">
+      <span class="stat-num">{{ pace.minutes_per_day }}</span>
+      <span class="stat-label">日均分钟</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">{{ pace.sessions_per_day }}</span>
+      <span class="stat-label">日均次数</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">{{ pace.runs_per_day }}</span>
+      <span class="stat-label">日均做题</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">{{ pace.active_days }}</span>
+      <span class="stat-label">有记录天数</span>
+    </div>
+  </div>
+  <p class="insight-note">
+    共 {{ pace.minutes_total }} 分钟 / {{ pace.sessions }} 次打卡 / {{ pace.runs_ok }} 道题做对。
+  </p>
+  {% endif %}
+</section>
+
+{# ---------- 5. 各科目明细 ---------- #}
+{% if w.by_subject %}
+<section class="block">
+  <h3 class="section-title">各科目明细</h3>
+  <div class="subj-table">
+    <div class="subj-head">
+      <span>科目</span><span>时长</span><span>占比</span>
+      <span>未解决错题</span><span>自评吃紧</span>
+    </div>
+    {% for s in w.by_subject %}
+    <div class="subj-row">
+      <span class="subj-name">{{ s.name }}</span>
+      <span class="subj-num">{{ s.minutes }}<small>分</small></span>
+      <span class="subj-bar">
+        <span class="subj-bar-fill" style="width: {{ s.minutes_pct }}%"></span>
+        <em>{{ s.minutes_pct }}%</em>
+      </span>
+      <span class="subj-num {% if s.wrong_open %}is-warn{% endif %}">{{ s.wrong_open }}</span>
+      <span class="subj-num {% if s.weak_mastery %}is-warn{% endif %}">{{ s.weak_mastery }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="cal-bottom-pad" aria-hidden="true"></div>
+{% endblock %}
+
+{% block panel %}{% endblock %}

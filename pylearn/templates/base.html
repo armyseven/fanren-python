@@ -29,6 +29,39 @@
   </div>
 </header>
 
+{# ── 到期提醒横幅（打开 App 时弹，关掉了今天不再弹）────────────
+   为什么不用系统通知：Android 定时通知要 AlarmManager + BroadcastReceiver
+   （Java/Kotlin 原生），Briefcase 调不到。学习类 App 用户反正会打开，
+   打开时弹一条够了。要真·后台推送是另一个量级的工作，先不做。
+   位置放在 topbar 之前：页面一进来第一眼就能看到。 #}
+{% if due_reminders %}
+<div class="due-banner" id="due-banner" role="alert">
+  <div class="due-banner-head">
+    <span class="due-banner-icon" aria-hidden="true">🔔</span>
+    <span class="due-banner-title">今天有 {{ due_reminders | length }} 件事</span>
+    <a class="due-banner-all" href="/reminder">全部</a>
+  </div>
+  <ul class="due-banner-list">
+    {% for r in due_reminders %}
+    <li class="due-item">
+      <span class="due-text">{{ r.title }}</span>
+      <form method="post" action="/reminder/done" class="due-act">
+        <input type="hidden" name="id" value="{{ r.id }}">
+        <button type="submit" class="btn-mini is-primary">完成</button>
+      </form>
+      <form method="post" action="/reminder/dismiss" class="due-act">
+        <input type="hidden" name="id" value="{{ r.id }}">
+        <button type="submit" class="btn-mini">稍后</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="/reminder/dismiss-all" class="due-hide">
+    <button type="submit" class="due-hide-btn">今天不再提醒</button>
+  </form>
+</div>
+{% endif %}
+
 <div class="layout">
   <aside class="sidebar" id="sidebar">
     {% block sidebar %}{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{# 提醒页。全部走表单 POST + 303，不用 JS —— 和万年历同一套做法。
+   「打开 App 弹到期提醒」的逻辑不在这一页，在 index.html 的顶部横幅。 #}
+{% block title %}提醒 · {{ app_name }}{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-head">
+  <h2 class="sidebar-title">提醒</h2>
+  <p class="sidebar-sub">到点弹出来，关掉就消失</p>
+</div>
+<nav class="sidebar-links">
+  <a href="/reminder">🔔 提醒事项</a>
+  <a href="/insights">📊 薄弱点分析</a>
+  <a href="/calendar">🗓 万年历</a>
+</nav>
+{% endblock %}
+
+{% block content %}
+<section class="block">
+  <h2 class="section-title">待办提醒 <span class="stat-pill">{{ pending }}</span></h2>
+
+  {% if reminders %}
+  <ul class="rem-list">
+    {% for r in reminders %}
+    <li class="rem-item {% if r.done %}is-done{% endif %} {% if not r.done and r.next_run and r.next_run <= today_str %}is-due{% endif %}">
+      <div class="rem-main">
+        <div class="rem-title-row">
+          <span class="rem-title">{{ r.title }}</span>
+          <span class="rem-kind">{{ kinds.get(r.kind, r.kind) }}</span>
+          {% if r.kind == 'weekly' and r.weekday is not none %}
+            <span class="rem-wd">{{ weekdays[r.weekday] }}</span>
+          {% endif %}
+          {% if r.hit_count %}
+            <span class="rem-hit">已完成 {{ r.hit_count }} 次</span>
+          {% endif %}
+        </div>
+        {% if r.detail %}<div class="rem-detail">{{ r.detail }}</div>{% endif %}
+        <div class="rem-when">
+          {% if r.done %}
+            已结束
+          {% elif r.next_run %}
+            下次：{{ r.next_run }}{% if r.next_run == today_str %}（今天）{% endif %}
+          {% else %}
+            已结束
+          {% endif %}
+        </div>
+      </div>
+
+      {% if not r.done %}
+      <div class="rem-actions">
+        <form method="post" action="/reminder/done">
+          <input type="hidden" name="id" value="{{ r.id }}">
+          <button type="submit" class="btn-mini is-primary">完成</button>
+        </form>
+        <form method="post" action="/reminder/dismiss">
+          <input type="hidden" name="id" value="{{ r.id }}">
+          <button type="submit" class="btn-mini">稍后</button>
+        </form>
+        <form method="post" action="/reminder/del">
+          <input type="hidden" name="id" value="{{ r.id }}">
+          <button type="submit" class="btn-mini is-danger">删除</button>
+        </form>
+      </div>
+      {% else %}
+      <form method="post" action="/reminder/del">
+        <input type="hidden" name="id" value="{{ r.id }}">
+        <button type="submit" class="btn-mini is-danger">删除</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="day-empty">还没有提醒。下面加一条。</p>
+  {% endif %}
+</section>
+
+<section class="block">
+  <h3 class="section-title">新增提醒</h3>
+  <form method="post" action="/reminder/add" class="cal-form">
+    <label class="cal-field">
+      <span>标题</span>
+      <input type="text" name="title" required maxlength="60"
+             placeholder="例如：每天刷 20 道题" autocomplete="off">
+    </label>
+
+    <label class="cal-field">
+      <span>备注</span>
+      <input type="text" name="detail" maxlength="120" placeholder="可选" autocomplete="off">
+    </label>
+
+    <label class="cal-field">
+      <span>重复</span>
+      <select name="kind">
+        {% for k, label in kinds.items() %}
+        <option value="{{ k }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="cal-field">
+      <span>从哪天开始</span>
+      <input type="date" name="date" value="{{ today_str }}">
+    </label>
+
+    <label class="cal-field">
+      <span>每周几（只在"每周"时有效，留空=从开始那天算）</span>
+      <select name="weekday">
+        <option value="">—</option>
+        {% for i in range(7) %}
+        <option value="{{ i }}">{{ weekdays[i] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <button type="submit" class="btn btn-primary">添加</button>
+  </form>
+  <div class="cal-bottom-pad" aria-hidden="true"></div>
+</section>
+{% endblock %}
+
+{% block panel %}{% endblock %}

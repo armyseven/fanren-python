@@ -63,9 +63,22 @@ def _base(handler=None, **extra) -> dict:
         "app_version": updater.current_version(),
         "release_url": updater.RELEASE_PAGE,
         "active": "",
+        # 打开 App 时弹的到期提醒。放在 _base 里是因为每个页面都会走它 ——
+        # 用户在首页、打卡页、课程页都能看到，不用"必须先打开提醒页"。
+        # 只取 20 条：一次弹太多反而没人看。
+        "due_reminders": _due_reminders(),
     }
     ctx.update(extra)
     return ctx
+
+
+def _due_reminders() -> list[dict]:
+    """当前到期的提醒。查表失败不能拖垮整个页面 —— 返回空列表降级。"""
+    try:
+        from pylearn.engine import reminder
+        return reminder.due(limit=20)
+    except Exception:
+        return []
 
 
 def index(handler) -> None:

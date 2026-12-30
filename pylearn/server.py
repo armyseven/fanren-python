@@ -19,8 +19,8 @@ from urllib.parse import parse_qs, unquote, unquote_plus, urlparse
 from pylearn import config
 from pylearn.engine import progress
 from pylearn.platform import paths
-from pylearn.routes import (api, calendar_routes, checkin_routes, notes_api,
-                             pages, update_api, web_routes)
+from pylearn.routes import (api, calendar_routes, checkin_routes, insights_routes,
+                             notes_api, pages, update_api, web_routes)
 
 ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("GET", re.compile(r"^/$"), pages.index),
@@ -79,6 +79,16 @@ ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("GET", re.compile(r"^/web/(?P<site>runoob|vbird)$"), web_routes.site_index),
     # 正文页：path 可以带多层目录和 .php/.html 后缀
     ("GET", re.compile(r"^/web/(?P<site>runoob|vbird)/(?P<path>.+)$"), web_routes.page),
+    # ---- 提醒 / 薄弱点 / 复习计划 ----
+    ("GET", re.compile(r"^/reminder$"), insights_routes.reminder_page),
+    ("POST", re.compile(r"^/reminder/add$"), insights_routes.reminder_add),
+    ("POST", re.compile(r"^/reminder/done$"), insights_routes.reminder_done),
+    ("POST", re.compile(r"^/reminder/dismiss$"), insights_routes.reminder_dismiss),
+    ("POST", re.compile(r"^/reminder/dismiss-all$"), insights_routes.reminder_dismiss_all),
+    ("POST", re.compile(r"^/reminder/del$"), insights_routes.reminder_del),
+    ("GET", re.compile(r"^/insights$"), insights_routes.insights_page),
+    ("POST", re.compile(r"^/insights/review$"), insights_routes.review_submit),
+    ("POST", re.compile(r"^/insights/review-clear$"), insights_routes.review_clear),
     # ---- 万年历 ----
     ("GET", re.compile(r"^/calendar$"), calendar_routes.page),
     ("POST", re.compile(r"^/calendar/note/add$"), calendar_routes.note_add),
@@ -214,12 +224,14 @@ class Handler(BaseHTTPRequestHandler):
 
 def make_server(host: str = config.HOST, port: int = config.PORT) -> ThreadingHTTPServer:
     """创建服务器（不启动），方便测试里直接拿到 socket。"""
-    from pylearn.engine import calendar_lunar, checkin, notes
+    from pylearn.engine import calendar_lunar, checkin, insights, notes, reminder
 
     paths.data_dir()
     progress.init()
     checkin.init()
     calendar_lunar.init()
+    reminder.init()
+    insights.init()
     notes.init()
     return Server((host, port), Handler)
 

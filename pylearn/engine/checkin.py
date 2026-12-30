@@ -346,7 +346,9 @@ def years(db: Path | None = None, today: date | None = None) -> list[int]:
     today = today or date.today()
     days = all_days(db)
     first = date.fromisoformat(days[0]).year if days else today.year - 10
-    oldest = max(first, today.year - 100)
+    # ⚠️ 用 min 不用 max：max 会取较晚的年份，10 年 < 100 年限制，
+    #    结果永远只返回今年（0.3.0 踩过这个坑）。
+    oldest = min(first, today.year - 100)
     return list(range(today.year, oldest - 1, -1))
 
 
