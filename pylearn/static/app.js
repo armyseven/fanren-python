@@ -1019,6 +1019,7 @@ document.addEventListener('DOMContentLoaded', () => {
      里会拖慢首屏（用户感知「切换标签很卡」）。
      initScrollTop / initTheme 必须同步 —— 前者决定首屏不停在半截字，
      后者决定首帧主题（虽然 SSR 已渲染，这里只做兜底纠正）。 */
+  initViewportHeight();
   initScrollTop();
   initTheme();
   initSidebar();
@@ -1275,4 +1276,84 @@ function fmtHMS(total) {
   const s = total % 60;
   const p = (n) => String(n).padStart(2, '0');
   return `${p(h)}:${p(m)}:${p(s)}`;
+}
+
+
+/* ---- 软键盘 / 可视区高度适配 --------------------------------------------
+   ⚠️ 为什么不用 window.innerHeight：
+     键盘弹起时它有时变、有时不变（取决于 WebView 的 adjustResize 设置），
+     而 visualViewport.height 是**真实可见区域**，跨 WebView 一致。
+   ⚠️ 为什么加 .kb-open：
+     Android WebView 弹起键盘后，position:fixed 的悬浮 Tab 栏会浮到键盘上方，
+     既挡住输入区又难看（实测：Tab 跑到屏幕中部、下方留一圈被裁切的残影）。
+     键盘期间直接隐藏它 —— 用户正在答题，不需要导航。
+   ------------------------------------------------------------------------- */
+function initViewportHeight() {
+  const root = document.documentElement;
+  const vv = window.visualViewport;
+  let base = 0;       // 键盘未弹出时的可视高度基线
+  let frame = 0;
+  let editing = false;
+
+  const apply = () => {
+    frame = 0;
+    const h = vv ? vv.height : window.innerHeight;
+    if (!h) return;
+
+    root.style.setProperty('--app-h', h + 'px');
+
+    /* 基线只在「非编辑态」且更高时更新。
+       ⚠️ 不能无脑取 max：地址栏收起时 h 会变大，那是正常现象；
+          但不能在编辑态更新，否则键盘压小视口后基线跟着变小，
+          差值永远算不出来 —— 键盘检测就永久失效。 */
+    if (!editing) {
+      if (!base || h > base - 20) base = h;
+    }
+
+    /* 判定键盘：正在编辑，且当前可视高度比基线小得多。
+       120px 阈值既能抓住键盘（通常 250~400px），又能忽略地址栏（~50px）。 */
+    const kbOpen = editing && base > 0 && (base - h > 120);
+    root.classList.toggle('kb-open', kbOpen);
+  };
+
+  const schedule = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(apply);
+  };
+
+  /* 用 focusin/focusout 跟踪「是否正在编辑」，比读 activeElement 可靠 ——
+     某些 WebView 在键盘弹起瞬间会先 blur 再 focus。 */
+  document.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (el && el.matches && el.matches('input, textarea, [contenteditable]')) {
+      editing = true;
+      // 等键盘动画结束再校准
+      setTimeout(() => {
+        schedule();
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+        catch (_) {}
+      }, 320);
+    }
+  }, true);
+
+  document.addEventListener('focusout', () => {
+    // 延时：连点两个输入框时，focusout→focusin 之间不该判定为「结束编辑」
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (!a || !a.matches || !a.matches('input, textarea, [contenteditable]')) {
+        editing = false;
+        schedule();
+      }
+    }, 150);
+  }, true);
+
+  if (vv) {
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', schedule);
+  window.addEventListener('pageshow', schedule);
+
+  apply();
 }

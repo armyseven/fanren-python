@@ -19,7 +19,19 @@
    「设置 → 字号」也是改它。不要用媒体查询改基准 —— 那会覆盖用户的设置。 */
 html { font-size: 16px; }
 
+/* ⚠️ 软键盘 / 移动浏览器地址栏会导致 `100vh` 与真实可视高度不一致：
+   · 键盘弹起时 100vh 不变，但可视区变小 → 内容按全屏高度排，被推出可视区；
+   · fixed 元素（底部 Tab）会跟着浮到键盘上方。
+   `--app-h` 由 app.js 的 initViewportHeight() 监听 visualViewport 写入
+   真实可视高度；dvh 是纯 CSS 兜底（不支持 visualViewport 的老 WebView 用）。
+   所有布局高度一律用这个变量，不要再用 100vh。 */
+
+
 :root {
+  /* ⚠️ 可视高度：由 app.js 的 initViewportHeight() 监听 visualViewport 写入真实值。
+     软键盘弹起后 100vh 不变但可视区变小，用它才能正确收缩布局。dvh 是纯 CSS 兜底。 */
+  --app-h: 100dvh;
+
   /* ---- 默认主题：暮紫底 + 暖橙霓虹 ---- */
   --bg: #0C0812;
   --panel: #171022;
@@ -457,7 +469,7 @@ body::before {
 .layout {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--panel-w);
-  min-height: calc(100vh - var(--topbar-h) - var(--statusbar-h));
+  min-height: calc(var(--app-h) - var(--topbar-h) - var(--statusbar-h));
 }
 .sidebar {
   background: color-mix(in srgb, var(--panel) 38%, transparent);
@@ -466,7 +478,7 @@ body::before {
   border-right: 1px solid var(--glass-border);
   padding: var(--sp-4);
   overflow-y: auto;
-  max-height: calc(100vh - var(--topbar-h) - var(--statusbar-h));
+  max-height: calc(var(--app-h) - var(--topbar-h) - var(--statusbar-h));
 }
 .content { padding: var(--sp-5); min-width: 0; }
 .panel {
@@ -1778,7 +1790,7 @@ select:focus-visible, summary:focus-visible {
 
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    min-height: calc(100vh - 48px - var(--tabbar-h));
+    min-height: calc(var(--app-h) - 48px - var(--tabbar-h));
   }
   /* 底部 Tab 是 fixed 定位、不占文档流。不加这段内边距的话，页面最后一行
      按钮（课程页的「下一课」、题库页的「再来五道」）会被 Tab 条压住点不到。
@@ -3651,3 +3663,32 @@ html[data-theme="light"] .cover--css:hover::before { opacity: .48; }
    .btn / .update-badge 这类显式 display 会盖掉 UA 的 `[hidden]{display:none}`，
    实测「下载并安装」「更新徽标」在还没检查更新时就自己冒出来了。 */
 [hidden] { display: none !important; }
+
+
+/* ==========================================================================
+   14) 软键盘适配（0.2.5）
+   ==========================================================================
+   Android WebView 弹起软键盘后，固定定位的悬浮 Tab 栏会浮到键盘上方，
+   既挡住输入区又很难看（实测截图：Tab 跑到屏幕中部、下方留一圈被裁切的残影）。
+   键盘弹出期间直接隐藏它 —— 此时用户正在答题，不需要导航。
+
+   `html.kb-open` 由 app.js 的 initViewportHeight() 在 visualViewport
+   高度明显变小时添加/移除。
+   ========================================================================== */
+html.kb-open .tabbar {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, calc(var(--tabbar-h) + 24px), 0);
+}
+
+/* 输入时让光标所在行始终在可视区内。
+   `scroll-margin` 给键盘留出余量，避免输入框贴着键盘上沿。 */
+.input, .code-input, textarea, input[type="text"], input[type="number"] {
+  scroll-margin-top: var(--sp-4);
+  scroll-margin-bottom: calc(var(--tabbar-h) + var(--sp-5));
+}
+
+/* 键盘弹出时，正在编辑的输入框上方的区块标题也不要贴边 */
+html.kb-open .content {
+  scroll-padding-top: var(--sp-4);
+}
