@@ -240,6 +240,12 @@
       <span class="chart-value-unit">分钟</span>
       <span class="chart-value-month">{{ checkin_trend[-1].label }}</span>
     </div>
+    {# ⚠️ .chart-body 是**定位上下文**，让标尺与折线共用同一个 top 基准。
+       0.2.10 曾把 .chart-yscale 直接挂在 .chart-wrap 上，用
+       `top: calc(43px + ...)` 猜 value 的高度 —— 实测各宽度下都比
+       value.bottom 高 4px（重叠），因为 value 高度随字号/换行变化。
+       现在把两者包进同一个容器，标尺 top:0 = 折线区顶部，彻底解耦。 #}
+    <div class="chart-body">
     {# y 轴参考：标最大值。放在 scroll **外面**，不跟着横向滚动 ——
        否则滚到右边它就跑出去了，而用户最需要它的时候恰恰是在右边。 #}
     <div class="chart-yscale">
@@ -275,11 +281,17 @@
             stroke-linejoin="round" opacity=".85"/>
         </svg>
         <div class="chart-guide"></div>
-        <div class="chart-tip"></div>
         {% for t in checkin_trend %}
-        <button class="chart-point"
+        {# ⚠️ tooltip 内嵌在点里（不是全局一个）—— 纯 CSS 跟着点走，
+           不需要 JS 换算坐标。0.2.11 之前用全局 tip + JS 算 left，
+           因 tooltip 与点分属不同定位上下文（body vs canvas），
+           实测算出的 left 恒为 644px（body 只有 324px），永远飞出卡片。
+           is-first/is-last 用于首尾内收，避免气泡出血。 #}
+        <button class="chart-point{% if loop.first %} is-first{% endif %}{% if loop.last %} is-last{% endif %}"
                 style="left: {{ (loop.index0 / (checkin_trend|length - 1) * 100) if checkin_trend|length > 1 else 50 }}%; top: {{ 92 - (t.value / ns.max * 78) }}%;"
-                aria-label="{{ t.label }}：{{ t.value }} 分钟"></button>
+                aria-label="{{ t.label }}：{{ t.value }} 分钟">
+          <span class="chart-tip">{{ t.label }} · {{ t.value }}{{ t.unit or '' }}</span>
+        </button>
         {% endfor %}
         </div>{# /chart-plot #}
       </div>
@@ -297,6 +309,7 @@
         </div>
       </div>
     </div>
+    </div>{# /chart-body #}
   </div>
 </section>
 

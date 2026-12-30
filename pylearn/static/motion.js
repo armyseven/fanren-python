@@ -412,6 +412,11 @@
     if (!wrap) return;
 
     const scroll = $('.chart-scroll', wrap);
+    /* ⚠️ tooltip 的定位基准必须是 .chart-body（它的 offsetParent），
+       不能是 .chart-wrap —— 两者宽度差 34px（wrap 358 vs body 324），
+       按 wrap 算 clamp 会把气泡推到 body 外面（实测 left=678px，
+       body 只有 324px 宽）。 */
+    const wrapEl = $('.chart-body', wrap) || wrap;
     const canvas = $('.chart-canvas', wrap);
     const tip = $('.chart-tip', wrap);
     const guide = $('.chart-guide', wrap);
@@ -521,14 +526,21 @@
       const d = data[idx];
       const p = points[idx];
 
-      points.forEach((el, i) => el.classList.toggle('is-active', i === idx));
+      points.forEach((el, i) => {
+        const on = i === idx;
+        el.classList.toggle('is-active', on);
+        /* tooltip 内嵌在点里，显隐靠这个 class —— 只给当前点加，其余撤掉。
+           0.2.12 之前 tip 是全局单例、JS 往它写 left/top；改成内嵌后
+           必须在这里同步切换，否则气泡永远 opacity:0（用户看不到）。 */
+        const t = el.querySelector('.chart-tip');
+        if (t) t.classList.toggle('is-shown', on);
+      });
 
-      if (tip) {
-        tip.textContent = `${d.label} · ${d.value}${d.unit || ''}`;
-        tip.style.left = p.style.left;
-        tip.style.top = p.style.top;
-        tip.classList.add('is-shown');
-      }
+      /* ⚠️ tooltip 已内嵌在每个点里（纯 CSS 定位），JS 只负责切换显隐。
+         0.2.11 之前这里要算 left/top —— 因为 tip 在 .chart-body、点在
+         .chart-plot（canvas 内，canvas 被拉宽到 984px），两套定位上下文
+         换算时实测写入的 left 恒为 644px（body 仅 324px），永远飞出卡片。
+         改成内嵌后彻底不用算坐标。 */
       if (guide) {
         guide.style.left = p.style.left;
         guide.classList.add('is-shown');

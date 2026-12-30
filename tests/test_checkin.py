@@ -498,7 +498,10 @@ def test_checkin_chart_points_match_data(client):
     m = re.search(r'<script type="application/json" class="chart-data">(.*?)</script>',
                   body, re.S)
     n_months = len(json.loads(m.group(1)))
-    assert body.count('class="chart-point"') == n_months
+    # ⚠️ 点现在带修饰类（is-first / is-last），不能按 `class="chart-point"`
+    # 精确匹配 —— 那样首尾两个点会漏掉。按 token 计数。
+    n_points = len(re.findall(r'class="chart-point(?:\s[^"]*)?"', body))
+    assert n_points == n_months, f"点 {n_points} != 月份 {n_months}"
 
 
 def test_checkin_has_depth_layer(client):
@@ -678,3 +681,68 @@ def test_perspective_is_large_enough():
     assert "perspective: 900px" not in css, "900px 会让卡片倾斜时明显变形"
     assert "perspective: 2400px" in css
     assert "perspective: 2600px" in css
+
+def test_chart_tooltip_embedded_in_point(client):
+    """tooltip 必须是点的子元素 —— 这是 0.2.12 的修复，防回归。
+
+    历史：0.2.10/0.2.11 用「全局一个 tip + JS 算 left」的方案，
+    tip 挂在 .chart-body、点在 .chart-plot（canvas 被拉宽到 984px），
+    两套定位上下文换算时写入的 left 恒为 644px（body 只有 324px），
+    气泡永远飞出卡片，用户看不到「12月」。改成内嵌后纯 CSS 定位，
+    不需要任何坐标计算。
+    """
+    status, body = _get(client, "/checkin")
+    assert status == 200
+    # 每个点内部要有 chart-tip
+    assert body.count('class="chart-tip"') == 12
+    # 不能再有全局单例 tip（直接挂在 chart-body 下的空 tip）
+    assert '<div class="chart-tip"></div>' not in body
+
+
+def test_chart_tooltip_has_first_last_markers(client):
+    """首尾两点必须有 is-first / is-last —— 气泡内收防出血。"""
+    status, body = _get(client, "/checkin")
+    assert status == 200
+    assert "is-first" in body
+    assert "is-last" in body
+
+
+def test_chart_yscale_css_defined():
+    """y 轴标尺三个 class 必须有 CSS 定义。
+
+    历史：模板写了 .chart-yscale / .chart-ymax / .chart-yzero，
+    CSS 里从未定义 → 它们是普通块级元素，最大值(579) 和 0 上下堆叠
+    显示在大数字下方，看起来像第二行「579 0」（用户反馈的核心 bug）。
+    """
+    css = (Path(__file__).parent.parent / "pylearn" / "static" / "app.css").read_text()
+    assert ".chart-yscale {" in css, "chart-yscale 缺样式"
+    assert ".chart-ymax" in css, "chart-ymax 缺样式"
+    assert ".chart-yzero" in css, "chart-yzero 缺样式"
+    # 必须是绝对定位（否则占文档流，会挤在大数字下面）
+    m = re.search(r"\.chart-yscale \{([^}]*)\}", css, re.S)
+    assert m and "position: absolute" in m.group(1), "chart-yscale 必须是 absolute"
+
+
+def test_chart_value_unit_and_month_have_css():
+    """「分钟」「12月」两个标签必须有独立字号。
+
+    历史：这两个 class 在 CSS 里从未定义 → 继承 .chart-value 的 34px/700，
+    与大数字一样大、挤成一坨。
+    """
+    css = (Path(__file__).parent.parent / "pylearn" / "static" / "app.css").read_text()
+    u = re.search(r"\.chart-value-unit \{([^}]*)\}", css, re.S)
+    m = re.search(r"\.chart-value-month \{([^}]*)\}", css, re.S)
+    assert u and "font-size" in u.group(1), "chart-value-unit 缺 font-size"
+    assert m and "font-size" in m.group(1), "chart-value-month 缺 font-size"
+
+
+def test_chart_value_not_overflow_hidden():
+    """.chart-value 不能 overflow:hidden —— 那会裁掉单位/月份标签。
+
+    历史：height:34px + overflow:hidden 把「分钟」「12月」裁掉只剩上半截，
+    用户截图里看到的「579 0」残影就是这么来的。
+    """
+    css = (Path(__file__).parent.parent / "pylearn" / "static" / "app.css").read_text()
+    m = re.search(r"\.chart-value \{([^}]*)\}", css, re.S)
+    assert m, "找不到 .chart-value"
+    assert "overflow: hidden" not in m.group(1), ".chart-value 不该 overflow:hidden"

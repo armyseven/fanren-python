@@ -3073,10 +3073,26 @@ html[data-theme="light"] {
    结果它们是普通块级元素，`579` 和 `0` 在文档流里上下堆叠，
    显示在大数字下方，看起来就像「579 0」第二行（用户一直以为数字渲染坏了）。
    现在改成绝对定位贴在图表左侧、竖排小字，不占文档流。 */
+/* ⚠️ top 不是魔法数。实测（390px 手机）：
+   .chart-wrap  top=0，.chart-value 高 43px，
+   折线区 .chart-scroll 从 43px 之后开始（还有间距）。
+   0.2.10 写 `top: 34px` 是从「canvas 的 padding-top」推的，但标尺是相对
+   **.chart-wrap** 定位的，于是它落在 value 区里，压在「579」左边。
+   正确锚点：value 高度 + 上间距。用 calc 写清楚，别拍脑袋。 */
+/* ⚠️ 定位上下文改为 .chart-scroll（见下），所以 top 从折线区顶部算起。
+   0.2.11 之前用 `top: calc(43px + ...)` 相对 .chart-wrap 定位，
+   实测各宽度下都比 value.bottom 高 4px（重叠），
+   因为 value 高度不是固定 43px（字号缩放/换行会变）。
+   锚到折线区本身，就与 value 高度彻底解耦。 */
+/* 定位上下文：标尺与折线共享同一个 top 基准 */
+.chart-body {
+  position: relative;
+}
+
 .chart-yscale {
   position: absolute;
   left: 0;
-  top: 34px;                 /* 让开 canvas 的 padding-top */
+  top: 0;
   bottom: 0;
   width: 34px;
   display: flex;
@@ -3148,6 +3164,19 @@ html[data-theme="light"] {
   overflow: hidden;
 }
 
+/* ⚠️ .chart-plot 在模板里只写了内联 `left:16px; right:16px`，
+   **CSS 里从未定义** —— 0.2.11 之前它是 static，内联的 left/right 完全无效，
+   子元素（tooltip）的百分比定位因此相对更外层的容器计算，
+   实测气泡 left=910px（卡片只有 374px 宽），飞出屏幕 500px。
+   补 position:absolute + 四个定位值，它才成为子元素的定位上下文。 */
+.chart-plot {
+  position: absolute;
+  top: 34px;          /* 对齐 canvas 的 padding-top */
+  bottom: 0;
+  left: 16px;
+  right: 16px;
+}
+
 /* 数据点。磁吸是靠 scroll-snap-align 实现的 ——
    不需要 JS 算位置，浏览器原生吸附，跟手且不会和惯性滚动打架。 */
 .chart-point {
@@ -3179,13 +3208,18 @@ html[data-theme="light"] {
 }
 
 /* 当前点的 tooltip */
+/* ⚠️ tooltip 内嵌在每个 .chart-point 里（0.2.12）。
+   0.2.10/0.2.11 用「全局一个 tip + JS 算 left」的方案折腾了 6 轮：
+   tip 在 .chart-body、点在 .chart-plot（canvas 被拉宽到 984px），
+   两套定位上下文换算时写入的 left 恒为 644px（body 只有 324px），
+   怎么 clamp 都飞出卡片。
+   现在 tooltip 是点的子元素，left:50% / bottom:100% 相对点自身定位 ——
+   天然跟着点走，不需要任何坐标计算。 */
 .chart-tip {
-  /* ⚠️ tooltip 必须限制在图表区域内，不能往上溢出到数字区。
-     它的 top 来自数据点的 top（y 是百分比，高点就在顶部），
-     再加上 `translate(-50%, -100%)` 会再往上抬一个自身高度 ——
-     最高点的 tooltip 就飘到了「月度趋势」大数字上面，压住读数。
-     用 top 偏移把它钉在 canvas 里，再靠 translate 做垂直居中。 */
   position: absolute;
+  left: 50%;
+  bottom: 100%;
+  margin-bottom: 10px;
   z-index: 5;
   padding: 6px 10px;
   background: var(--panel);
@@ -3195,9 +3229,8 @@ html[data-theme="light"] {
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  /* 只抬 100%（自身高度），配合 canvas 的 34px padding-top，
-     最高点的气泡正好落在预留空间里，既不出界也不压数字区。 */
-  transform: translate(-50%, -105%) scale(.9);
+  /* bottom:100% 已经把气泡放到点上方，这里只做水平居中 + 缩放。 */
+  transform: translate(-50%, 0) scale(.9);
   transition: opacity var(--dur) ease, transform var(--dur-spring) var(--ease-spring);
   box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
   /* 防止在极端情况下被裁掉（canvas 设了 overflow:hidden 的话） */
@@ -3770,6 +3803,32 @@ html.kb-open .content {
 
 
 /* 折线滚动区让开左侧 y 轴标尺的宽度，否则第一个点会被标尺压住 */
+/* ⚠️ 用 margin-left 会让 canvas 的 flex/grid 计算产生负偏移
+   （实测 canvas left = -37px）。改成 padding-left + box-sizing 更稳，
+   让内容区整体右移而不是把子元素推出去。 */
+/* ⚠️ position:relative 让 .chart-yscale 以它为基准定位（top:0 = 折线区顶）。
+   padding-left 34px 让开左侧标尺宽度。 */
 .chart-scroll {
-  margin-left: 34px;
+  position: relative;
+  padding-left: 34px;
+}
+
+
+/* 首尾两点：气泡容易出血，向内收。
+   is-first 让气泡左侧对齐点的左侧（不再往左伸半个气泡），
+   is-last 反之。配合 margin 留 4px 余量。 */
+.chart-point.is-first .chart-tip {
+  left: 0;
+  transform: translate(0, 0) scale(.9);
+}
+.chart-point.is-first .chart-tip.is-shown {
+  transform: translate(0, 0) scale(1);
+}
+.chart-point.is-last .chart-tip {
+  left: auto;
+  right: 0;
+  transform: translate(0, 0) scale(.9);
+}
+.chart-point.is-last .chart-tip.is-shown {
+  transform: translate(0, 0) scale(1);
 }
