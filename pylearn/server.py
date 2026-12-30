@@ -14,12 +14,13 @@ from datetime import datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from collections.abc import Callable
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, unquote, unquote_plus, urlparse
 
 from pylearn import config
 from pylearn.engine import progress
 from pylearn.platform import paths
-from pylearn.routes import api, checkin_routes, notes_api, pages, update_api, web_routes
+from pylearn.routes import (api, calendar_routes, checkin_routes, notes_api,
+                             pages, update_api, web_routes)
 
 ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("GET", re.compile(r"^/$"), pages.index),
@@ -78,6 +79,10 @@ ROUTES: list[tuple[str, re.Pattern, Callable[..., None]]] = [
     ("GET", re.compile(r"^/web/(?P<site>runoob|vbird)$"), web_routes.site_index),
     # 正文页：path 可以带多层目录和 .php/.html 后缀
     ("GET", re.compile(r"^/web/(?P<site>runoob|vbird)/(?P<path>.+)$"), web_routes.page),
+    # ---- 万年历 ----
+    ("GET", re.compile(r"^/calendar$"), calendar_routes.page),
+    ("POST", re.compile(r"^/calendar/note/add$"), calendar_routes.note_add),
+    ("POST", re.compile(r"^/calendar/note/del$"), calendar_routes.note_del),
 ]
 
 
@@ -134,6 +139,35 @@ class Handler(BaseHTTPRequestHandler):
             return {}
         return data if isinstance(data, dict) else {}
 
+    def read_form(self) -> dict:
+        """解析 HTML 表单提交（application/x-www-form-urlencoded）。
+
+        为什么不用 multipart：日历页的表单只有短文本，urlencoded 足够。
+        multipart 要处理 boundary、文件名、二进制，为了几个字段不值得。
+        返回值是「同名多值取最后一个」的扁平 dict，够用。
+        """
+        length = int(self.headers.get("Content-Length") or 0)
+        if not length:
+            return {}
+        raw = self.rfile.read(length)
+        ctype = (self.headers.get("Content-Type") or "").lower()
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            return {}
+        if "multipart/form-data" in ctype:
+            # 没做 multipart 解析：日历页不传文件，用不到
+            return {}
+        out: dict[str, str] = {}
+        for pair in text.split("&"):
+            if not pair:
+                continue
+            k, _, v = pair.partition("=")
+            if k:
+                out[unquote_plus(k)] = unquote_plus(v)
+        return out
+
+
     def log_message(self, format: str, *args) -> None:  # noqa: A002 —— 必须与基类同名
         """静音：日志交给 App 自己的控制台，不走 stderr。"""
         return
@@ -180,11 +214,12 @@ class Handler(BaseHTTPRequestHandler):
 
 def make_server(host: str = config.HOST, port: int = config.PORT) -> ThreadingHTTPServer:
     """创建服务器（不启动），方便测试里直接拿到 socket。"""
-    from pylearn.engine import checkin, notes
+    from pylearn.engine import calendar_lunar, checkin, notes
 
     paths.data_dir()
     progress.init()
     checkin.init()
+    calendar_lunar.init()
     notes.init()
     return Server((host, port), Handler)
 

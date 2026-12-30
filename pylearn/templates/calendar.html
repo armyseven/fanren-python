@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{# 万年历：公历/农历双历 + 中外节日 + 二十四节气 + 用户纪念日。
+
+   设计取舍
+   -------
+   · 日历网格用「周日开头」还是「周一开头」？中国习惯周一开始，
+     用 weekday()（0=周一）算偏移，表头也是「一二三四五六日」。
+   · 每年上下翻用 GET，不写 JS —— 没网、WebView 老版本都能用。
+   · 点日期切「当天详情」也走 GET（?date=...），一次请求搞定，
+     比 AJAX 少一层出错可能。
+#}
+{% block title %}万年历 · {{ app_name }}{% endblock %}
+
+{% block sidebar %}
+{# 万年历是「翻月日」的页面，侧栏只放一条回打卡页的入口就够 ——
+   再塞课程树会和日历抢注意力。 #}
+<div class="sidebar-head">
+  <h2 class="sidebar-title">万年历</h2>
+  <p class="sidebar-sub">公历 + 农历 · 节日节气 · 纪念日</p>
+</div>
+<nav class="sidebar-links">
+  <a href="/calendar">📅 本月日历</a>
+  <a href="/checkin">📊 打卡记录</a>
+  <a href="/me">← 返回我的</a>
+</nav>
+{% endblock %}
+
+{% block content %}
+<section class="block">
+  <div class="cal-toolbar">
+    <a class="btn btn-ghost" href="/calendar?year={{ prev_year }}&month={{ prev_month }}"
+       aria-label="上个月">‹ 上月</a>
+
+    <h2 class="cal-title">{{ month_name }}</h2>
+
+    <a class="btn btn-ghost" href="/calendar?year={{ next_year }}&month={{ next_month }}"
+       aria-label="下个月">下月 ›</a>
+  </div>
+
+  {# 年份快捷跳转：每 10 年一档，不放下拉框（200 项太长） #}
+  <nav class="cal-years" aria-label="年份跳转">
+    <a class="cal-year is-active" href="/calendar?year={{ year }}&month={{ month }}">{{ year }}</a>
+    {% for y in quick_years %}
+      {% if y != year %}
+      <a class="cal-year" href="/calendar?year={{ y }}&month={{ month }}">{{ y }}</a>
+      {% endif %}
+    {% endfor %}
+    <a class="cal-year" href="/calendar">回到今天</a>
+  </nav>
+</section>
+
+<section class="block">
+  <div class="cal-grid" role="grid" aria-label="{{ month_name }} 日历">
+    {% for wd in ["一","二","三","四","五","六","日"] %}
+      <div class="cal-wd {% if wd in ['六','日'] %}is-weekend{% endif %}" role="columnheader">{{ wd }}</div>
+    {% endfor %}
+
+    {% for c in cells %}
+      <a class="cal-cell{% if not c.in_month %} is-outside{% endif %}{% if c.is_today %} is-today{% endif %}{% if c.is_weekend %} is-weekend{% endif %}{% if c.festival %} has-festival{% endif %}{% if c.jieqi %} has-jieqi{% endif %}{% if c.notes %} has-note{% endif %}"
+         href="/calendar?year={{ year }}&month={{ month }}&date={{ c.date }}"
+         role="gridcell"
+         aria-label="{{ c.date }}{% if c.festival %} {{ c.festival }}{% endif %}{% if c.jieqi %} {{ c.jieqi }}{% endif %}">
+        <span class="cal-day">{{ c.day }}</span>
+        <span class="cal-lunar">{% if c.festival %}{{ c.festival }}{% elif c.jieqi %}{{ c.jieqi }}{% else %}{{ c.lunar }}{% endif %}</span>
+        {% if c.notes %}<span class="cal-dot" aria-hidden="true"></span>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+{# ============ 选中日期详情 ============ #}
+<section class="block">
+  <h3 class="section-title">
+    {{ sel_info.date.year }} 年 {{ sel_info.date.month }} 月 {{ sel_info.date.day }} 日
+    {% if sel_info.is_today %}<span class="cal-today-badge">今天</span>{% endif %}
+  </h3>
+
+  <div class="day-detail">
+    <div class="day-row">
+      <span class="day-key">农历</span>
+      <span class="day-val">
+        {{ sel_info.lunar_year }}{{ sel_info.zodiac }}年 · {{ sel_info.lunar }}
+        <span class="day-sub">干支 {{ sel_info.gan_zhi }}</span>
+      </span>
+    </div>
+
+    {% if sel_info.jieqi %}
+    <div class="day-row">
+      <span class="day-key">节气</span>
+      <span class="day-val is-accent">{{ sel_info.jieqi }}</span>
+    </div>
+    {% endif %}
+
+    {% if sel_info.festivals %}
+    <div class="day-row">
+      <span class="day-key">节日</span>
+      <span class="day-val is-accent">{{ sel_info.festivals | join(' · ') }}</span>
+    </div>
+    {% endif %}
+
+    {% if spring_in is not none %}
+    <div class="day-row">
+      <span class="day-key">距春节</span>
+      <span class="day-val">{{ spring_in }} 天</span>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ---- 当天已有纪念日 ---- #}
+  {% if sel_notes %}
+  <div class="note-list">
+    {% for n in sel_notes %}
+    <div class="note-item">
+      <span class="note-kind">{{ kinds.get(n.kind, '记事') }}</span>
+      <span class="note-title">{{ n.title }}</span>
+      {% if n.repeat_year %}<span class="note-repeat">每年</span>{% endif %}
+      {% if n.note %}<span class="note-text">{{ n.note }}</span>{% endif %}
+      <form method="post" action="/calendar/note/del" class="note-del-form">
+        <input type="hidden" name="id" value="{{ n.id }}">
+        <input type="hidden" name="year" value="{{ year }}">
+        <input type="hidden" name="month" value="{{ month }}">
+        <button type="submit" class="note-del" aria-label="删除 {{ n.title }}">删除</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="day-empty">这天还没有记录。</p>
+  {% endif %}
+
+  {# ---- 新增纪念日 ---- #}
+  <details class="cal-add" {% if sel_notes %}open{% endif %}>
+    <summary>给这天加个记录</summary>
+    <form method="post" action="/calendar/note/add" class="cal-form">
+      <input type="hidden" name="date" value="{{ sel_info.date.isoformat() }}">
+
+      <label class="cal-field">
+        <span>标题</span>
+        <input type="text" name="title" required maxlength="40"
+               placeholder="例如：结婚纪念日" autocomplete="off">
+      </label>
+
+      <label class="cal-field">
+        <span>类型</span>
+        <select name="kind">
+          {% for k, label in kinds.items() %}
+          <option value="{{ k }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="cal-check">
+        <input type="checkbox" name="repeat_year" value="1" checked>
+        <span>每年重复</span>
+      </label>
+
+      <label class="cal-field">
+        <span>备注</span>
+        <input type="text" name="note" maxlength="120" placeholder="可选" autocomplete="off">
+      </label>
+
+      <button type="submit" class="btn btn-primary">保存</button>
+    </form>
+  </details>
+</section>
+
+{# ============ 本月节日 ============ #}
+{% if festivals %}
+<section class="block">
+  <h3 class="section-title">本月节日</h3>
+  <ul class="fest-list">
+    {% for f in festivals %}
+    <li>
+      <span class="fest-day">{{ f.day }} 日</span>
+      <span class="fest-name">
+        {% if f.festivals %}{{ f.festivals | join(' · ') }}{% endif %}
+        {% if f.jieqi %}<span class="fest-jieqi">{{ f.jieqi }}</span>{% endif %}
+      </span>
+      <span class="fest-lunar">{{ f.lunar }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{# ============ 未来纪念日 ============ #}
+{% if upcoming %}
+<section class="block">
+  <h3 class="section-title">未来 90 天</h3>
+  <ul class="upcoming-list">
+    {% for u in upcoming %}
+    <li class="{% if u.days_left <= 7 %}is-near{% endif %}">
+      <span class="up-name">{{ u.title }}</span>
+      <span class="up-kind">{{ kinds.get(u.kind, '记事') }}</span>
+      <span class="up-when">
+        {{ u.next_date }}
+        {% if u.days_left == 0 %}就是今天{% else %}还有 {{ u.days_left }} 天{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+  {# 底部占位：让开悬浮 Tab 栏（它是 fixed，不吃文档流） #}
+  <div class="cal-bottom-pad" aria-hidden="true"></div>
+{% endblock %}
+
+{% block panel %}{% endblock %}

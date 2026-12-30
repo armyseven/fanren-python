@@ -3093,7 +3093,11 @@ html[data-theme="light"] {
   position: absolute;
   left: 0;
   top: 0;
-  bottom: 0;
+  /* ⚠️ bottom 不能是 0 —— .chart-body 里除了 canvas 还有 20px 高的横轴，
+     设 bottom:0 会让标尺的「0」延伸到横轴那一行，看起来像月份标签下面
+     多了个 0（用户截图里「2月」下面那个小 0 就是它）。
+     这里减去横轴高度，让标尺只覆盖折线绘制区。 */
+  bottom: 30px;
   width: 34px;
   display: flex;
   flex-direction: column;
@@ -3831,4 +3835,391 @@ html.kb-open .content {
 }
 .chart-point.is-last .chart-tip.is-shown {
   transform: translate(0, 0) scale(1);
+}
+
+/* ⚠️ .chart-axis / .chart-axis-track 在 CSS 里**从未定义**（0.2.12 发现）。
+   模板给了 .chart-axis 内联 width:984px，但它没有 display，默认 block 在
+   flex/block 布局里会被父容器（324px）压缩 —— 实测 axis 宽度虽读作 984，
+   内部的 .chart-axis-track 却只有 324px，于是 12 个标签按 324px 均匀排
+   （间距 31px），而数据点按 984px 排（间距 86px），越往后偏差越大
+   （1月 4.8px → 12月 606px）。用户看到的就是「月份标注错位」。
+   修法：让 track 撑满 axis，标签的 left:% 才会与点同一坐标系。 */
+.chart-axis {
+  flex: 0 0 auto;
+  height: 20px;
+}
+.chart-axis-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* 与 .chart-plot 的 left:16px / right:16px 一致 —— 标签首尾落在
+     16px 与 (width-16px) 上，和折线端点严格对齐。 */
+  margin: 0 16px;
+  width: calc(100% - 32px);
+}
+.chart-axis-track span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: var(--fs-11);
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   万年历（0.3.0）
+   数据：pylearn/engine/calendar_lunar.py
+   页面：pylearn/templates/calendar.html
+
+   布局要点
+   ------
+   · 日历网格 7 列 × 6 行 = 42 格，固定行高，不随内容撑开
+     （否则带节日的格子会变高，整月高低不齐）。
+   · 每个格子两行：上行公历数字，下行农历/节日/节气。
+     字号 10px 是能看清的下限，再小在手机上糊成一团。
+   · 节日/节气用强调色，和普通农历区分（用户一眼能扫到哪几天特殊）。
+   ═══════════════════════════════════════════════════════════════ */
+
+.cal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.cal-title {
+  margin: 0;
+  font-size: var(--fs-20);
+  font-weight: 700;
+  letter-spacing: .3px;
+  white-space: nowrap;
+}
+
+/* 年份跳转：横向可滑，不换行（200 年拉下来会很长） */
+.cal-years {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  padding-bottom: var(--sp-1);
+  /* ⚠️ 左右各留 2px：不然滚动到两端时按钮描边会被裁一半
+     （视觉模型反馈「右侧按钮被裁掉半个」就是它）。 */
+  padding-right: var(--sp-2);
+  padding-left: 2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.cal-years::-webkit-scrollbar { display: none; }
+.cal-year {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border-radius: var(--r-tag);
+  background: var(--panel);
+  border: 1px solid var(--glass-border);
+  color: var(--text-dim);
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  transition: color var(--dur) ease, border-color var(--dur) ease;
+}
+.cal-year.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---- 日历网格 ---- */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+  background: var(--glass-border);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+.cal-wd {
+  padding: var(--sp-2) 0;
+  background: var(--bg-elev, var(--panel));
+  text-align: center;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.cal-wd.is-weekend { color: var(--accent-2); }
+
+.cal-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 46px;
+  padding: var(--sp-1) 0;
+  background: var(--panel);
+  text-decoration: none;
+  color: inherit;
+  transition: background var(--dur) ease;
+  -webkit-tap-highlight-color: transparent;
+  /* ⚠️ 必须 min-width:0。默认 min-width:auto，长节日名（"抗战胜利纪念日"）
+     会把整列撑开：实测 grid 只有 358px，但第 7 列右边界跑到 401px，
+     周日那列被屏幕裁掉。加了 min-width:0 + overflow:hidden 后，
+     内容超出部分省略号收掉，7 列严格等宽。 */
+  min-width: 0;
+  overflow: hidden;
+}
+.cal-cell:active { background: var(--accent-soft); }
+.cal-day {
+  font-size: var(--fs-15);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+/* ⚠️ 不加 text-overflow:ellipsis —— 加上就会变成「抗战胜…」，
+   反而比完整短名更难认。改用：字号压到 9px + 允许缩放适应。
+   50px 宽的格子放 4 个汉字（"抗战胜利"）需要每字 ≤12px，
+   9px 字号下 4 字 = 36px，装得下。 */
+.cal-lunar {
+  font-size: 9px;
+  line-height: 1.15;
+  color: var(--text-faint);
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0 1px;
+  letter-spacing: -0.2px;
+}
+/* 非本月：淡出 */
+.cal-cell.is-outside { opacity: .34; }
+/* 周末 */
+.cal-cell.is-weekend .cal-day { color: var(--accent-2); }
+/* 今天：描边 + 亮底 */
+.cal-cell.is-today {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.cal-cell.is-today .cal-day { color: var(--accent); }
+/* 有节日/节气：农历行换强调色 */
+.cal-cell.has-festival .cal-lunar { color: var(--accent); font-weight: 600; }
+.cal-cell.has-jieqi .cal-lunar { color: var(--accent-2); font-weight: 600; }
+/* 有自定义记录：右上角小圆点 */
+.cal-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* ---- 当天详情 ---- */
+.cal-today-badge {
+  display: inline-block;
+  margin-left: var(--sp-2);
+  padding: 1px 8px;
+  border-radius: var(--r-tag);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: var(--fs-11);
+  font-weight: 700;
+  vertical-align: 2px;
+}
+.day-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.day-row {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: baseline;
+}
+.day-key {
+  flex: 0 0 56px;
+  font-size: var(--fs-13);
+  color: var(--text-faint);
+}
+.day-val {
+  font-size: var(--fs-14);
+  color: var(--text);
+}
+.day-val.is-accent { color: var(--accent); font-weight: 600; }
+.day-sub {
+  margin-left: var(--sp-2);
+  font-size: var(--fs-12);
+  color: var(--text-faint);
+}
+.day-empty {
+  margin: var(--sp-2) 0 var(--sp-3);
+  font-size: var(--fs-13);
+  color: var(--text-faint);
+}
+
+/* ---- 当天的记录列表 ---- */
+.note-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.note-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-input);
+  background: var(--panel);
+  border: 1px solid var(--glass-border);
+}
+.note-kind {
+  padding: 1px 6px;
+  border-radius: var(--r-tag);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-11);
+}
+.note-title { font-size: var(--fs-14); font-weight: 600; }
+.note-repeat {
+  padding: 1px 6px;
+  border-radius: var(--r-tag);
+  border: 1px solid var(--glass-border);
+  color: var(--text-faint);
+  font-size: var(--fs-11);
+}
+.note-text { font-size: var(--fs-12); color: var(--text-dim); }
+.note-del-form { margin-left: auto; }
+.note-del {
+  padding: 3px 10px;
+  border-radius: var(--r-tag);
+  border: 1px solid var(--danger, #CC4141);
+  background: transparent;
+  color: var(--danger, #CC4141);
+  font-size: var(--fs-11);
+  cursor: pointer;
+}
+
+/* ---- 新增表单 ---- */
+.cal-add {
+  border-top: 1px dashed var(--glass-border);
+  padding-top: var(--sp-3);
+}
+.cal-add summary {
+  font-size: var(--fs-14);
+  color: var(--accent);
+  cursor: pointer;
+  list-style: none;
+  padding: var(--sp-1) 0;
+}
+.cal-add summary::-webkit-details-marker { display: none; }
+.cal-add summary::before {
+  content: "+ ";
+  font-weight: 700;
+}
+.cal-add[open] summary::before { content: "− "; }
+
+.cal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+.cal-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.cal-field > span {
+  font-size: var(--fs-12);
+  color: var(--text-dim);
+}
+.cal-field input,
+.cal-field select {
+  width: 100%;
+  padding: 10px var(--sp-3);
+  border-radius: var(--r-input);
+  border: 1px solid var(--glass-border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--fs-15);
+  font-family: inherit;
+  box-sizing: border-box;
+}
+.cal-field input:focus,
+.cal-field select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.cal-check {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-14);
+  color: var(--text-dim);
+}
+.cal-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* ---- 本月节日列表 ---- */
+.fest-list,
+.upcoming-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fest-list li,
+.upcoming-list li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--panel);
+}
+.fest-day {
+  flex: 0 0 48px;
+  font-size: var(--fs-13);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.fest-name { font-size: var(--fs-14); }
+.fest-jieqi {
+  margin-left: var(--sp-2);
+  padding: 1px 6px;
+  border-radius: var(--r-tag);
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: var(--fs-11);
+}
+.fest-lunar {
+  margin-left: auto;
+  font-size: var(--fs-12);
+  color: var(--text-faint);
+}
+.up-name { font-size: var(--fs-14); font-weight: 600; }
+.up-kind {
+  padding: 1px 6px;
+  border-radius: var(--r-tag);
+  border: 1px solid var(--glass-border);
+  color: var(--text-faint);
+  font-size: var(--fs-11);
+}
+.up-when {
+  margin-left: auto;
+  font-size: var(--fs-12);
+  color: var(--text-dim);
+}
+.upcoming-list li.is-near .up-when { color: var(--accent); font-weight: 600; }
+.upcoming-list li.is-near { box-shadow: inset 2px 0 0 var(--accent); }
+
+/* 万年历：页面末尾要留出 Tab 栏高度，否则表单/列表被压在底下。
+   ⚠️ .tabbar 是 position:fixed，不占文档流，必须由内容自己补。
+   不用 :has()（老 WebView 支持差），直接在页面根加一个 spacer —— 
+   见 calendar.html 末尾的 .cal-bottom-pad。 */
+.cal-bottom-pad {
+  height: calc(var(--tabbar-h, 64px) + var(--sp-4));
 }

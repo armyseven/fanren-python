@@ -295,6 +295,11 @@
         {% endfor %}
         </div>{# /chart-plot #}
       </div>
+      {# ⚠️ 坐标轴必须和 chart-canvas **一起放在 .chart-scroll 里**。
+         0.2.11 之前它在 scroll 外面：宽度是 984px（12×82），但不参与横向滚动，
+         于是 12 个月份标签被压在 324px 的可视区里 —— 用户看到的是
+         「4月5月6月…12月」全挤成一团、还跟数据点对不齐。
+         放进 scroll 后，轴与折线共用同一个滚动容器，天然对齐。 #}
       {# 坐标轴：**左右各内缩 16px**，和上面的 chart-plot 一致。
          用一层 `padding: 0 16px` 的内层容器（.chart-axis-track）来缩 ——
          标签是 `absolute + left: N%`，`left` 的百分比基准就是**内层容器**的宽度，
@@ -308,7 +313,7 @@
           {% endfor %}
         </div>
       </div>
-    </div>
+    </div>{# /chart-scroll #}
     </div>{# /chart-body #}
   </div>
 </section>

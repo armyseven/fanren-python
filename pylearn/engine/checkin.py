@@ -337,11 +337,17 @@ def monthly_trend(db: Path | None = None, today: date | None = None,
 
 
 def years(db: Path | None = None, today: date | None = None) -> list[int]:
-    """右侧年份列表。有记录就从第一条记录的年份起，没有就只显示今年。"""
+    """右侧年份列表。
+
+    0.3.0 把「最多 10 年」放开到 100 年（万年历需求）。
+    取今年往前 100 年，或第一条记录的年份（更早的话），取更早者。
+    没有记录时默认给「今年往前 10 年」—— 空列表太长没意义。
+    """
     today = today or date.today()
     days = all_days(db)
-    first = date.fromisoformat(days[0]).year if days else today.year - 2
-    return list(range(today.year, max(first, today.year - 10) - 1, -1))
+    first = date.fromisoformat(days[0]).year if days else today.year - 10
+    oldest = max(first, today.year - 100)
+    return list(range(today.year, oldest - 1, -1))
 
 
 def subject_breakdown(year: int | None = None, db: Path | None = None) -> list[dict]:
