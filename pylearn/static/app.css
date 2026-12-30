@@ -3024,16 +3024,34 @@ html[data-theme="light"] {
 /* 顶部大数字：滚动计数器。
    每一位数字是一个 .odo-digit，里面竖排放 0-9，
    靠 translateY 滚动。这样数字是「滚」上去的，不是跳变。 */
+/* ⚠️ 不能用 `height: 34px; overflow: hidden` —— 那会把后面的
+   「分钟」「12月」两个标签裁掉，只剩上半截（用户截图里看到 "579 0"
+   就是这么来的）。数字本身是 JS 的 odo-digits 在滚动，容器高度交给内容撑开。 */
 .chart-value {
   display: flex;
   align-items: baseline;
-  gap: 2px;
+  gap: var(--sp-2);          /* 2px 太挤，改 8px */
   font-size: 34px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;   /* 等宽数字，否则滚动时宽度抖动 */
-  line-height: 1;
-  height: 34px;
-  overflow: hidden;
+  line-height: 1.2;
+  flex-wrap: wrap;
+}
+
+/* 单位「分钟」：比数字小两档，且不能继承 34px */
+.chart-value-unit {
+  font-size: var(--fs-14);
+  font-weight: 500;
+  color: var(--text-dim);
+  letter-spacing: .5px;
+}
+
+/* 月份「12月」：中等大小，与数字同一基线，靠右留一点空隙 */
+.chart-value-month {
+  font-size: var(--fs-16);
+  font-weight: 600;
+  color: var(--accent);
+  margin-left: var(--sp-1);
 }
 .odo-digit {
   display: inline-block;
@@ -3691,4 +3709,18 @@ html.kb-open .tabbar {
 /* 键盘弹出时，正在编辑的输入框上方的区块标题也不要贴边 */
 html.kb-open .content {
   scroll-padding-top: var(--sp-4);
+}
+
+
+/* ---- 折线末端标签出血修复（0.2.9） ----------------------------------
+   最后一个数据点的标签（如「12月」）贴在 canvas 最右缘，
+   而 canvas 宽度刚好等于容器宽 → 标签右侧被卡片裁掉一半。
+   给滚动容器补右内边距，让末端点有空间展开标签。 */
+.chart-scroll {
+  padding-right: var(--sp-6, 24px);
+}
+
+/* 学习数据区：最后一个 stat-row 不能被悬浮 Tab 盖住 */
+.stat-row {
+  margin-bottom: var(--sp-2);
 }
