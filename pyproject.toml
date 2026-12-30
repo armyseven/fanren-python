@@ -1,13 +1,15 @@
 [project]
 name = "pylearn"
-version = "0.2.11"
+version = "0.3.0"
 description = "交互式 Python 自学系统（Android APK 版）"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
+# ⚠️ 不要在这里加 lunar-python。它只发布 sdist（无 wheel），Chaquopy
+#    不会为 Android 编译源码包，加上去 APK 构建会直接失败。
+#    农历/节气用项目内置副本：pylearn/_vendor/lunar_python（MIT，见目录内 LICENSE）。
 dependencies = [
     "jinja2>=3.1",
-    "lunar-python>=1.5.2",
 ]
 
 [project.optional-dependencies]
@@ -24,7 +26,7 @@ filterwarnings = ["ignore::DeprecationWarning"]
 [tool.briefcase]
 project_name = "PyLearn"
 bundle = "com.pylearn"
-version = "0.2.11"
+version = "0.3.0"
 license = "MIT"
 license_files = ["LICENSE"]
 authors = [{ name = "armyseven", email = "army.seven@outlook.com" }]

@@ -21,7 +21,16 @@ from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 
-from lunar_python import Solar
+# ⚠️ 用**内置副本**（pylearn/_vendor/lunar_python），不装 PyPI 包。
+#    原因：lunar-python 只发布 sdist（无 wheel），Chaquopy 不会为 Android
+#    编译源码包 —— 写进 pyproject 依赖会让 APK 构建直接失败
+#    （"Could not find a version that satisfies the requirement"）。
+#    MIT 许可，源码内嵌在 pylearn/_vendor/ 下（440KB / 34 个 .py，无 C 扩展）。
+#    保留 fallback 是为了本地开发时装了 PyPI 包也能跑。
+try:
+    from pylearn._vendor.lunar_python import Lunar, Solar
+except ImportError:                                    # pragma: no cover
+    from lunar_python import Lunar, Solar
 
 # ── 固定日期节日（公历，月月日日 → 名称）────────────────────────────
 FIXED_SOLAR: dict[tuple[int, int], str] = {
@@ -181,7 +190,6 @@ def chunjie_offset(d: date) -> int | None:
 
 def _lunar_to_solar(year: int, month: int, day: int) -> date | None:
     """农历 → 公历。失败返回 None（如该年无此月）。"""
-    from lunar_python import Lunar
     try:
         l = Lunar.fromYmd(year, month, day)
         s = l.getSolar()
