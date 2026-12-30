@@ -74,7 +74,7 @@ def page(handler) -> None:
         next_y, next_m = year, month + 1
 
     # 年份快捷跳转：以当前年为锚点，往前 2 档、往后 2 档，每 10 年一档。
-    # ⚠️ 不能用 `decade = year//10*10` 再 range —— 那会让 2026 年渲染出
+    # ⚠️ 不能用 `decade = year//10*10` 再 range。那会让 2026 年渲染出
     #   2010/2020/2030/2040，既乱序又跳过了真正相邻的 2016/2036。
     quick_years = [y for y in (year - 20, year - 10, year, year + 10, year + 20)
                    if YEAR_MIN <= y <= YEAR_MAX]

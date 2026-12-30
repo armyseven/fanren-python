@@ -46,6 +46,8 @@ def _ctx(handler) -> dict:
         "checkin_today_text": checkin.human_minutes(checkin.day_minutes()),
         "checkin_cal": checkin.calendar(year),
         "checkin_years": checkin.years(),
+        # 折叠式年份选择器要用：当年永远常显，其余收进「往年」
+        "current_year": datetime.now().year,
         "checkin_year": year,
         "checkin_stats": checkin.summary(),
         "checkin_trend": checkin.monthly_trend(),

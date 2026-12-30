@@ -150,13 +150,42 @@
       <span class="heat-streak">{{ checkin_stats.streak }} 天连续</span>
       <span class="heat-year-note">{{ checkin_cal.days_with_record }} 天有记录</span>
     </h2>
-    {# 年份横排放在标题行右侧（原来做成竖排侧栏，卡片就得让出 78px，
-       右边缘和下方区块对不齐）。选中项是实心强调色块，和 GitHub 的年份按钮一致。 #}
+    {# 年份：**当年常显，其余折叠**。
+
+       0.3.0 之前是平铺全部年份。放开到 100 年后打卡页出现 2026→1926 一整屏，
+       把热力图挤出首屏（用户反馈"一长排年度把内容顶没了"）。而实际上
+       用户 99% 的时间只看今年，往年的记录是偶尔回看。
+
+       现在的做法：
+       · 当年永远是实心高亮块，一眼能确认在春节看哪一年
+       · 有别的年份才显示一个「更多」按钮，点开才展开（details/summary，
+         不用 JS，老 WebView 也认）
+       · 展开后当前选中的非当年（比如用户正在看 2025）也放在最前面
+
+       只有一年记录时**整个折叠区都不渲染** —— 只有一个年份谈不上折叠，
+       多一个按钮纯属干扰。 #}
+    {% set other_years = checkin_years | reject('equalto', checkin_year) | list %}
     <nav class="year-tabs" aria-label="按年查看">
-      {% for y in checkin_years %}
-      <a class="year-tab {% if y == checkin_year %}is-active{% endif %}"
-         href="/checkin?year={{ y }}">{{ y }}</a>
-      {% endfor %}
+      <a class="year-tab {% if checkin_year == current_year %}is-active{% endif %}"
+         href="/checkin?year={{ current_year }}">{{ current_year }}</a>
+
+      {% if other_years %}
+      <details class="year-more" {% if checkin_year != current_year %}open{% endif %}>
+        <summary class="year-more-btn">
+          {% if checkin_year != current_year %}
+            {{ checkin_year }}
+          {% else %}
+            往年
+          {% endif %}
+        </summary>
+        <div class="year-more-list">
+          {% for y in other_years %}
+          <a class="year-tab {% if y == checkin_year %}is-active{% endif %}"
+             href="/checkin?year={{ y }}">{{ y }}</a>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
     </nav>
   </div>
 

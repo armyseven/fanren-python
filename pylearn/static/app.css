@@ -4549,3 +4549,49 @@ html.kb-open .content {
   color: var(--text-faint);
   white-space: nowrap;
 }
+
+/* ---- 折叠式年份选择器（0.3.0）----
+   当年常显成实心块，其余收进「往年」。平铺全部年份的做法在放开到 100 年
+   之后会把热力图挤出首屏。用 details/summary 实现，不依赖 JS。 */
+.year-more {
+  display: inline-block;
+}
+.year-more-btn {
+  display: inline-block;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-tag);
+  font-size: var(--fs-12);
+  color: var(--text-dim);
+  cursor: pointer;
+  list-style: none;
+  min-width: 48px;
+  text-align: center;
+}
+.year-more-btn::-webkit-details-marker { display: none; }
+.year-more-btn::after {
+  content: " ▾";
+  font-size: 10px;
+  opacity: .7;
+}
+.year-more[open] .year-more-btn::after { content: " ▴"; }
+.year-more-btn:hover { color: var(--text); background: var(--card); }
+
+/* 展开后的往年列表。绝对定位浮在上面，不推开下面的热力图 ——
+   一推开首屏又会被顶跑，等于没折叠。 */
+.year-more-list {
+  position: absolute;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  max-width: 240px;
+  margin-top: var(--sp-1);
+  padding: var(--sp-2);
+  border-radius: var(--r-input);
+  background: var(--panel);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .4);
+}
+/* 浮层要挂在 .year-tabs 这个定位上下文里 */
+.year-tabs { position: relative; }

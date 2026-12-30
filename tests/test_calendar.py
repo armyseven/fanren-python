@@ -293,9 +293,36 @@ def test_calendar_me_has_entry(client):
     assert "/calendar" in body
 
 
-def test_checkin_years_span_100_years():
-    """打卡页年份列表要能到 100 年前（万年历需求）。"""
+def test_checkin_years_stops_at_first_record():
+    """打卡页年份只列到有记录的最早那年，不列没用过 App 的年份。
+
+    0.3.0 曾经无脑往前推 100 年（配合万年历的 1901-2100），结果打卡页
+    出现 2026 到 1926 一整屏，最老 70 年一条记录都没有。
+    """
     from pylearn.engine import checkin
     ys = checkin.years()
-    assert ys[0] >= date.today().year
-    assert len(ys) >= 11          # 至少 10 年
+    # 今年必须是第一项
+    assert ys[0] == date.today().year
+    # 不能凭空多出没有记录的年份：没数据时只该有今年
+    assert all(y <= date.today().year for y in ys)
+    # 严格递减
+    assert ys == sorted(ys, reverse=True)
+
+
+def test_checkin_years_with_history(db=None):
+    """有历史记录时，从今年列到最早那条记录的年份。"""
+    import tempfile
+    from pathlib import Path as P
+    from pylearn.engine import checkin
+
+    tmp = P(tempfile.mkdtemp()) / "t.db"
+    checkin.init(tmp)
+    # 造 2024 年的一条记录
+    with __import__("sqlite3").connect(tmp) as c:
+        c.execute("""INSERT INTO checkin_session
+                     (day,start_at,end_at,subject,subject_name,content,mastery,minutes,created_at)
+                     VALUES(?,?,?,?,?,?,?,?,?)""",
+                  ("2024-06-15", "2024-06-15T10:00:00", "2024-06-15T11:00:00",
+                   "py", "Python", "", "基本掌握", 60, "2024-06-15T10:00:00"))
+    ys = checkin.years(tmp, today=date(2026, 12, 30))
+    assert ys == [2026, 2025, 2024], f"应为 2026→2024，实得 {ys}"

@@ -1,41 +1,34 @@
 """薄弱点分析 + 错题复习计划。
 
-核心思路：**用规则，不用模型**。
-
-出题/讲解让 LLM 做容易一本正经胡说；但"哪科教得少、哪题型错得多、哪道错题
-该复习了"这些是**统计问题**，规则算出来比模型准，而且免费、离线、可解释。
+用规则算，不调模型。理由很实在：让 LLM 判断"哪科教得少、哪题型错得多"，
+它会一本正经地胡说。这几件事本来就是聚合统计，SQL 算出来比任何模型都准，
+而且离线、不花钱、每条结论都能指回具体数字。
 
 数据来源（全在本地 SQLite，不新增采集）
-----------------------------------------
-- `wrong_book`    错题：lesson_id / exercise_key / prompt / solved / updated_at
+- `wrong_book`      错题：lesson_id / exercise_key / prompt / solved / updated_at
 - `checkin_session` 打卡：subject / subject_name / mastery / minutes / day
-- `lesson_progress` 学习进度：lesson_id / status / score / max_score / attempts
+- `lesson_progress` 进度：lesson_id / status / score / max_score / attempts
 
 薄弱点怎么算
-------------
-用三个独立维度，**不加权揉成一个分数** —— 揉成一个数好看但没法解释，
-用户看到"你的薄弱指数 37"根本不知道该怎么办。分开给三条结论：
+只看三个维度，各自给结论，不加权成一个分数。合成一个数看着清爽，但用户
+看到"薄弱指数 37"没法行动。分开说，他才知道该去补哪科：
 
-1. **时间维度**：每科目学习时长占比。占比最低且低于均值一半 → "投入不足"
-2. **正确率维度**：每科目未解决错题数 ÷ 总错题数。占比高的 → "错题集中"
-3. **掌握度维度**：打卡时自评"没懂/有点懵"的次数占比 → "理解吃紧"
+1. 时间：本科时长占比低于平均的一半 → "投入不足"
+2. 正确率：本科未解决错题占比 ≥40% → "错题集中"
+3. 掌握度：自评"没懂/有点懵"占比 ≥1/3 → "理解吃紧"
 
-三条结论各自独立，可以多选（一个科目可能既投入少又错题多）。
+一个科目可以同时命中多条（既投入少又错题多，很常见），所以不做互斥。
 
 复习计划（间隔重复）
--------------------
-SM-2 的简化版，不用完整算法（完整 SM-2 要记每张卡的 ease factor 和 repetition
-次数，对一个错题本来说过重）：
+SM-2 的简化版。完整 SM-2 要维护每张卡的 ease factor 和连续正确次数，对一个
+错题本来说是过度设计，记错一个字段整条链就歪了。
 
-  第 1 次：错题当天
-  第 2 次：+1 天
-  第 3 次：+3 天
-  第 4 次：+7 天
-  第 5 次：+15 天
-  第 6 次：+30 天 → 之后每 30 天
+  首次：错题当天（当天再看一眼，不等）
+  之后：+3 天 → +7 天 → +15 天 → +30 天 → 之后固定 30 天
 
-用户答对就推进一档，答错退回第 1 档。这个节奏对"错题"够用，
-而且区间是人类能感知的（1/3/7/15/30），比 2.3 天、5.7 天这种好安排。
+答对升一档，间隔拉长；答错退回第一档，明天再来。REVIEW_INTERVALS 里那个
+1 天只给"答错"用。区间按 3/7/15/30 取整，因为人要安排时间，"2.3 天后来复习"
+没人记得住。
 """
 from __future__ import annotations
 
@@ -86,9 +79,9 @@ def init(db: Path | None = None) -> None:
             updated_at TEXT NOT NULL
         );
         """)
-        # 复习计划表。单独一张表而不往 wrong_book 加字段：
-        # wrong_book 是"这道题错过的记录"（一件事），review_state 是
-        # "这道题下次什么时候复习"（另一件事），生命周期不同。
+        # 复习计划单独一张表，不往 wrong_book 加字段。wrong_book 记的是
+        # "这道题错过"，review_state 记的是"下次什么时候复习"，两件事的
+        # 生命周期不一样：错题可能永久保留，复习计划会随掌握程度退出。
         conn.executescript("""
         CREATE TABLE IF NOT EXISTS review_state (
             exercise_key TEXT PRIMARY KEY,
@@ -272,8 +265,8 @@ def sync_from_wrong_book(db: Path | None = None,
 
     为什么需要这一步：wrong_book 是答题时自动写的（每次答错都记），
     review_state 是"复习计划"（要主动管理）。两张表生命周期不同，
-    用 sync 对齐，而不是在 add_wrong 里连带写复习状态 —— 后者会让
-    "记录错误"依赖"复习算法"，耦合。
+    用 sync 对齐，不在 add_wrong 里连带写复习状态。后者会让"记录错误"
+    依赖"复习算法"，两件事耦合在一起，改一个就可能弄坏另一个。
     """
     today = today or date.today()
     init(db)
@@ -431,8 +424,8 @@ def pace_forecast(db: Path | None = None, today: date | None = None,
         sessions = int(row[2] or 0)
 
         # 刷题数：run_history 里的成功次数。
-        # 这张表由 progress 模块建，单独跑 insights 时可能不存在 —— 
-        # 不存在就当 0（刷题数拿不到不该让整页崩）。
+        # 这张表由 progress 模块建，单独跑 insights 时可能不存在。
+        # 不存在就当 0，刷题数拿不到不该让整页崩。
         try:
             rr = conn.execute(
                 "SELECT COUNT(*) FROM run_history WHERE created_at >= ? AND ok = 1",

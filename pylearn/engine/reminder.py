@@ -3,8 +3,8 @@
 设计取舍
 --------
 1. **为什么不用系统通知栏**：Android 的定时通知要 AlarmManager + BroadcastReceiver
-   + 通知渠道，全是 Java/Kotlin 原生代码，Briefcase 里调不到。而且"提醒"这个
-   场景用户本来就会打开 App（学习类 App），打开时弹一条到位就够了。
+   + 通知渠道，全是 Java/Kotlin 原生代码，Briefcase 里调不到。而且学习类 App
+   用户反正会自己打开，打开时弹一条就够了。
    → 真要系统通知是另一个量级的工作，先不做。
 
 2. **提醒存 SQLite**，和打卡/错题同一个库（paths.db_path()），不另起文件。
@@ -125,9 +125,8 @@ def due(now: date | None = None, db: Path | None = None,
 def mark_shown(ids: list[int], on: date | None = None, db: Path | None = None) -> None:
     """标记"今天已弹过"，并推进重复提醒的 next_run。
 
-    ⚠️ 这里对 daily/weekly 是**推进 next_run**而不是简单置 done=1 ——
-       否则周期提醒弹一次就永久消失。
-       once 类则置 done=1（弹完就结束）。
+    ⚠️ daily/weekly 要推进 next_run，不能直接置 done=1，否则周期提醒
+       弹一次就永久消失。once 才置 done=1，弹完就结束。
     """
     on = on or date.today()
     if not ids:
@@ -181,8 +180,8 @@ def dismiss(rid: int, db: Path | None = None,
     """「稍后」：当天不再弹，但保留（下次到期还会来）。
 
     ⚠️ on 参数是可注入的（测试要用固定日期），默认今天。
-       注意它写的是 last_fired_on，不是推进 next_run ——
-       这样"稍后"只是不再骚扰今天，明天到期照常弹。
+       写 last_fired_on，不动 next_run。这样"稍后"只是今天不再骚扰，
+       明天到期照常弹。
     """
     init(db)
     with closing(_connect(db)) as conn, conn:

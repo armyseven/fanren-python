@@ -23,8 +23,8 @@ from pathlib import Path
 
 # ⚠️ 用**内置副本**（pylearn/_vendor/lunar_python），不装 PyPI 包。
 #    原因：lunar-python 只发布 sdist（无 wheel），Chaquopy 不会为 Android
-#    编译源码包 —— 写进 pyproject 依赖会让 APK 构建直接失败
-#    （"Could not find a version that satisfies the requirement"）。
+#    编译源码包。写进 pyproject 依赖会让 APK 构建直接失败，报
+#    "Could not find a version that satisfies the requirement"。
 #    MIT 许可，源码内嵌在 pylearn/_vendor/ 下（440KB / 34 个 .py，无 C 扩展）。
 #    保留 fallback 是为了本地开发时装了 PyPI 包也能跑。
 try:

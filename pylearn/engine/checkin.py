@@ -337,19 +337,18 @@ def monthly_trend(db: Path | None = None, today: date | None = None,
 
 
 def years(db: Path | None = None, today: date | None = None) -> list[int]:
-    """右侧年份列表。
+    """年份列表：从今年往前，只到有记录的最早那一年为止。
 
-    0.3.0 把「最多 10 年」放开到 100 年（万年历需求）。
-    取今年往前 100 年，或第一条记录的年份（更早的话），取更早者。
-    没有记录时默认给「今年往前 10 年」—— 空列表太长没意义。
+    不列「还没用过 App 的年份」。0.3.0 曾经无脑往前推 100 年（配合万年历
+    的 1901-2100），结果打卡页出现 2026 到 1926 一整屏年份，最老那 70 年
+    一条记录都没有，纯属噪声。用户的诉求很直接：装了 App 那年之后才有意义。
+
+    没有记录时只返回今年 —— 连第一天都没过，给更多年份没意义。
     """
     today = today or date.today()
     days = all_days(db)
-    first = date.fromisoformat(days[0]).year if days else today.year - 10
-    # ⚠️ 用 min 不用 max：max 会取较晚的年份，10 年 < 100 年限制，
-    #    结果永远只返回今年（0.3.0 踩过这个坑）。
-    oldest = min(first, today.year - 100)
-    return list(range(today.year, oldest - 1, -1))
+    first = date.fromisoformat(days[0]).year if days else today.year
+    return list(range(today.year, first - 1, -1))
 
 
 def subject_breakdown(year: int | None = None, db: Path | None = None) -> list[dict]:
